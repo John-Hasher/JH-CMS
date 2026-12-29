@@ -1,0 +1,116 @@
+<div class="profile-friends" id="tfriends">
+	<div class="profile-friends-bar">
+		<ul class="nav nav-pills profile-friends-tabs" role="tablist">
+			<li class="nav-item" role="presentation">
+				<button class="nav-link active" id="friends-tab"
+					data-bs-toggle="tab" data-bs-target="#friends" type="button" role="tab" aria-selected="true">
+					<i class="bi bi-people-fill" aria-hidden="true"></i>
+					<span>{=t('friends', 'social')}</span>
+					<span n:if="$friendCount > 0" class="profile-friends-count">{$friendCount}</span>
+				</button>
+			</li>
+			<li n:if="$isOwner" class="nav-item" role="presentation">
+				<button class="nav-link" id="request-tab"
+					data-bs-toggle="tab" data-bs-target="#requests" type="button" role="tab" aria-selected="false">
+					<i class="bi bi-person-plus-fill" aria-hidden="true"></i>
+					<span>{=t('reqs', 'social')}</span>
+					<span n:if="$requestCount > 0" class="profile-friends-count is-alert">{$requestCount}</span>
+				</button>
+			</li>
+		</ul>
+
+		<div n:if="($showFriends ?? true) && $friendCount >= 8" class="profile-friends-filter">
+			<i class="bi bi-search" aria-hidden="true"></i>
+			<input type="search" id="friendFilterInput" class="form-control form-control-sm"
+				placeholder="{=t('filter.placeholder', 'social')}" aria-label="{=t('filter.placeholder', 'social')}">
+		</div>
+	</div>
+
+	<div class="tab-content" id="tfriendsContent">
+		<div class="tab-pane fade show active" id="friends" role="tabpanel" aria-labelledby="friends-tab">
+			{if !($showFriends ?? true)}
+				<div class="profile-friends-empty">
+					<i class="bi bi-lock" aria-hidden="true"></i>
+					<span>{$lang->trans('profile.hidden', [], 'account')}</span>
+				</div>
+			{elseif $friends}
+				<div class="profile-friends-grid" id="friendsGrid">
+					<div n:foreach="$friends as $f" id="friend_card_{$f['id']}" class="profile-friend-card col" data-friend-name="{strtolower($f['name'])}">
+						<a href="{$f['url']}" class="profile-friend-avatar avatar">
+							<img src="{$f['avatar']}" alt="{$f['name']}" class="avatar-img" loading="lazy">
+							<span n:class="'avatar-status', $f['online'] ? 'status-online' : 'status-offline'"
+								role="img" aria-label="{$f['online'] ? 'Online' : 'Offline'}"></span>
+						</a>
+						<div class="profile-friend-info">
+							<a href="{$f['url']}" class="profile-friend-name text-truncate">{$f['nameHtml']|noescape}</a>
+							<div class="profile-friend-meta text-truncate">
+								<i class="bi bi-calendar-heart me-1" aria-hidden="true"></i>{$f['since']|noescape}
+							</div>
+						</div>
+						<div n:if="$isOwner" class="profile-friend-actions">
+							<button type="button"
+								class="btn-outline theme-danger btn-sm profile-friend-btn"
+								data-unfriend-id="{$f['id']}"
+								data-unfriend-user="{$f['name']}"
+								title="{=t('unfriend', 'social')}" aria-label="{=t('unfriend', 'social')}">
+								<i class="bi bi-person-x"></i>
+							</button>
+						</div>
+					</div>
+				</div>
+			{else}
+				<div class="profile-friends-empty">
+					<i class="bi bi-person-x" aria-hidden="true"></i>
+					<span>{$lang->trans('no.friends', [], 'social')}</span>
+				</div>
+			{/if}
+		</div>
+
+		<div n:if="$isOwner" class="tab-pane fade" id="requests" role="tabpanel" aria-labelledby="request-tab">
+			{if $requests}
+				<div class="profile-friends-grid">
+					<div n:foreach="$requests as $r" id="req_{$r['id']}" class="profile-friend-card">
+						<a href="{$r['url']}" class="profile-friend-avatar avatar">
+							<img src="{$r['avatar']}" alt="{$r['name']}" class="avatar-img" loading="lazy">
+							<span n:class="'avatar-status', $r['online'] ? 'status-online' : 'status-offline'"
+								role="img" aria-label="{$r['online'] ? 'Online' : 'Offline'}"></span>
+						</a>
+						<div class="profile-friend-info">
+							<a href="{$r['url']}" class="profile-friend-name text-truncate">{$r['nameHtml']|noescape}</a>
+							<div class="profile-friend-meta text-truncate">
+								<i class="bi bi-clock me-1" aria-hidden="true"></i>{$r['since']|noescape}
+							</div>
+						</div>
+						<div class="profile-friend-actions">
+							<button type="button" class="btn-solid theme-primary btn-sm profile-friend-btn"
+								data-resfriend-id="{$r['id']}"
+								data-resfriend-action="1"
+								title="{=t('accept', 'social')}" aria-label="{=t('accept', 'social')}">
+								<i class="bi bi-check-lg"></i>
+							</button>
+							<button type="button" class="btn-outline theme-danger btn-sm profile-friend-btn"
+								data-resfriend-id="{$r['id']}"
+								data-resfriend-action="0"
+								title="{=t('reject', 'social')}" aria-label="{=t('reject', 'social')}">
+								<i class="bi bi-x-lg"></i>
+							</button>
+						</div>
+					</div>
+				</div>
+			{else}
+				<div class="profile-friends-empty">
+					<i class="bi bi-envelope-open" aria-hidden="true"></i>
+					<span>{$lang->trans('no.reqs', [], 'social')}</span>
+				</div>
+			{/if}
+		</div>
+	</div>
+</div>
+<script n:if="($showFriends ?? true) && $friendCount >= 8" nonce="{$csp_nonce ?? null}">
+document.getElementById('friendFilterInput')?.addEventListener('input', function () {
+	const q = this.value.trim().toLowerCase();
+	document.querySelectorAll('#friendsGrid .profile-friend-card').forEach(function (card) {
+		card.style.display = !q || (card.dataset.friendName || '').includes(q) ? '' : 'none';
+	});
+});
+</script>

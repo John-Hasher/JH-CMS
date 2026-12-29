@@ -1,0 +1,76 @@
+{var $caps = $title}
+{var $icon = "bi bi-award-fill"}
+{block content}
+{embed '../main/frame.latte', caption: $caps, icon: $icon}
+    {block body}
+<div class="container-fluid">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <p class="fg-2 mb-0">{=t('achievements.subtitle', 'common')}</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+            <span class="badge rounded-pill text-bg-secondary px-3 py-2 fs-7">
+                <i class="bi bi-award me-1"></i>{$totalAchievements} {=t('achievements.total', 'common')}
+            </span>
+            <span n:if="$isLoggedIn" class="badge rounded-pill text-bg-success px-3 py-2 fs-7">
+                <i class="bi bi-check-circle-fill me-1"></i>{$userEarnedCount} / {$totalAchievements} {=t('achievements.unlocked', 'common')}
+            </span>
+        </div>
+    </div>
+
+    {if empty($categories)}
+        <div class="card border-0 shadow-sm rounded-4 p-5 text-center fg-2">
+            <i class="bi bi-trophy display-4 d-block mb-3 opacity-50"></i>
+            <h5 class="fw-semibold">{=t('achievements.none', 'common')}</h5>
+            <p class="mb-0">{=t('achievements.check_back', 'common')}</p>
+        </div>
+    {else}
+<dl class="achievement-categories-list">
+    {foreach $categories as $cat}
+        <!-- Category Item Header -->
+        <div class="category-group mb-4">
+            <dt class="d-flex align-items-center gap-2 mb-2">
+                <span class="badge achievement-badge caps achievement-{$cat['style_class']}">
+                    <span class="icon-wrapper"><i class="bi bi-award-fill"></i></span> {$cat['name']}
+                </span>
+                <span class="fg-2 small">({count($cat['achievements'])} {=t('achievements.count', 'common')})</span>
+            </dt>
+
+            <!-- Achievements Content List -->
+            <dd class="ps-2">
+                <ul class="list-unstyled d-flex flex-column gap-2 m-0">
+                    {foreach $cat['achievements'] as $ach}
+                        <li class="d-flex align-items-center flex-wrap gap-2 py-1">
+                            
+                            <!-- Slim Item Badge -->
+                            <span class="badge achievement-badge achievement-{$cat['style_class']}" title="{$ach['description']}">
+                                <span class="icon-wrapper"><i class="bi bi-award-fill"></i></span> {$ach['name']}
+                            </span>
+
+                            <!-- Earned Count Stat -->
+                            <span class="badge rounded-pill bg-2 fg-2 border px-2 py-1" title="{=t('achievements.users_earned', 'common')}">
+                                <i class="bi bi-people-fill me-1"></i>{$ach['earned_count']}
+                            </span>
+
+                            <!-- You Earned Status Check -->
+                            <span n:if="$ach['is_earned']" class="badge text-bg-success px-1.5 py-1" title="{=t('achievements.you_earned', 'common')},{\JH\Common\Time::elapsed($ach['earned_at'])|noescape}">
+                                <i class="bi bi-check-lg"></i>
+                            </span>
+
+                        </li>
+                    {/foreach}
+                </ul>
+            </dd>
+        </div>
+        
+        {if !$iterator->isLast()}
+            <hr class="my-4">
+        {/if}
+    {/foreach}
+</dl>
+
+    {/if}
+</div>
+    {/block}
+{/embed}
+{/block}

@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Globe">
+  <defs>
+    <radialGradient id="globeFill" cx="32%" cy="28%" r="74%">
+      <stop offset="0%" stop-color="#67e8f9"/>
+      <stop offset="48%" stop-color="#06b6d4"/>
+      <stop offset="100%" stop-color="#0369a1"/>
+    </radialGradient>
+    <linearGradient id="globeSheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.34"/>
+      <stop offset="55%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <clipPath id="globeClip">
+      <circle cx="32" cy="32" r="28"/>
+    </clipPath>
+  </defs>
+
+  <!-- Base sphere -->
+  <circle cx="32" cy="32" r="29" fill="url(#globeFill)" stroke="#0369a1" stroke-width="2"/>
+
+  <!-- Latitude / longitude grid clipped inside sphere -->
+  <g clip-path="url(#globeClip)" fill="none" stroke="#e0f2fe" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <ellipse cx="32" cy="32" rx="13" ry="29"/>
+    <line x1="32" y1="3" x2="32" y2="61"/>
+    <line x1="3" y1="32" x2="61" y2="32"/>
+    <path d="M7 20 Q32 25 57 20"/>
+    <path d="M7 44 Q32 39 57 44"/>
+  </g>
+
+  <!-- Subtle top highlight sheen -->
+  <ellipse cx="26" cy="18" rx="16" ry="9" fill="url(#globeSheen)"/>
+</svg>

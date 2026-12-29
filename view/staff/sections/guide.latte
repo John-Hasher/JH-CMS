@@ -1,0 +1,200 @@
+{if $mode === 'list'}
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+        <div>
+            <h4 class="fw-bold mb-1"><i n:class="'bi fg-primary me-2', $guide === 'faq' ? 'bi-question-circle-fill' : 'bi-journal-check'"></i>{=t($guide . '.title', 'staff')}</h4>
+            <p class="fg-2 mb-0">{=t($guide . '.description', 'staff')} <a href="{$publicUrl}" target="_blank" rel="noopener"><code>{$publicUrl}</code></a></p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{$base}new-category/" class="btn-outline theme-primary"><i class="bi bi-folder-plus me-1"></i>{=t('guide.category.add', 'staff')}</a>
+            <a n:if="$categories" href="{$base}new-page/" class="btn-solid theme-primary"><i class="bi bi-plus-lg me-1"></i>{=t('guide.page.add', 'staff')}</a>
+        </div>
+    </div>
+
+    <form n:if="$canImport" method="post" action="{$base}import/" class="alert theme-info d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+        <span>{=t('guide.import.help', 'staff')}</span>
+        <button type="submit" class="btn-solid theme-primary btn-sm"><i class="bi bi-download me-1"></i>{=t('guide.import', 'staff')}</button>
+    </form>
+
+    <p n:if="!$categories && !$canImport" class="text-center fg-2 py-4">{=t('guide.empty', 'staff')}</p>
+
+    <div n:if="$guide === 'faq' && $categories" class="card border border-warning bg-1 mb-4">
+        <div class="card-header bg-transparent d-flex flex-row align-items-center justify-content-between gap-2">
+            <span class="fw-semibold"><i class="bi bi-star-fill fg-warning me-2" aria-hidden="true"></i>Top Questions ({count($topPages ?? [])})</span>
+            <span class="small fg-2">Featured at the top of <code>/faq/</code></span>
+        </div>
+        <ul n:if="!empty($topPages)" class="list-group list-group-flush mb-0">
+            <li n:foreach="$topPages as $tp" class="list-group-item d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <span class="d-flex align-items-center gap-2 min-w-0">
+                    <i class="bi bi-star-fill fg-warning flex-shrink-0" aria-hidden="true"></i>
+                    <a href="/faq/show/{$tp['id']}/" target="_blank" rel="noopener" class="text-decoration-none fw-semibold text-truncate">{$tp['title']}</a>
+                    <code class="small fg-2">[faq={$tp['id']}]</code>
+                </span>
+                <form method="post" action="{$base}toggle-top/{$tp['id']}/" class="d-inline">
+                    <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                    <button type="submit" class="btn-outline theme-warning btn-sm" title="Remove from Top Questions">
+                        <i class="bi bi-star-fill me-1" aria-hidden="true"></i>Unpin
+                    </button>
+                </form>
+            </li>
+        </ul>
+        <div n:if="empty($topPages)" class="card-body py-3 small fg-2">
+            No top questions pinned yet. Click the star icon on any question below to feature it at the top of <code>/faq/</code>.
+        </div>
+    </div>
+
+    <div n:if="$guide === 'faq' && !empty($lowestRated)" class="card border border-danger bg-1 mb-4">
+        <div class="card-header bg-transparent d-flex flex-row align-items-center justify-content-between gap-2">
+            <span class="fw-semibold"><i class="bi bi-hand-thumbs-down-fill fg-danger me-2" aria-hidden="true"></i>Lowest-Rated FAQs</span>
+            <span class="small fg-2">Questions with the most downvotes</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead>
+                    <tr class="small fg-2">
+                        <th class="ps-3">Question</th>
+                        <th>Votes</th>
+                        <th>Recent Feedback</th>
+                        <th class="pe-3 text-end">Edit</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr n:foreach="$lowestRated as $lr">
+                        <td class="ps-3"><a href="/faq/show/{$lr['id']}/" target="_blank" rel="noopener" class="text-decoration-none fw-semibold">{$lr['title']}</a></td>
+                        <td class="text-nowrap small">
+                            <span class="fg-success me-2"><i class="bi bi-hand-thumbs-up"></i> {$lr['up_votes']}</span>
+                            <span class="fg-danger"><i class="bi bi-hand-thumbs-down"></i> {$lr['down_votes']}</span>
+                        </td>
+                        <td class="small fg-2 text-break">{!empty($lr['reasons']) ? $lr['reasons'] : '—'}</td>
+                        <td class="pe-3 text-end">
+                            <a class="btn-outline theme-secondary btn-sm" href="{$base}edit-page/{$lr['id']}/" aria-label="{=t('guide.page.edit', 'staff')}"><i class="bi bi-pencil"></i></a>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div n:foreach="$categories as $category" class="border rounded-3 mb-3">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 p-3 bg-2 rounded-top-3">
+            <div class="fw-semibold">
+                <i class="bi bi-folder-fill me-1"></i>{$category['title']}
+                <span n:if="$category['visible'] === 'no'" class="badge badge-subtle theme-secondary ms-2">{=t('guide.hidden', 'staff')}</span>
+                <span class="fg-2 small ms-2">#{$category['sort']}</span>
+            </div>
+            <div class="text-nowrap">
+                <a class="btn-outline theme-primary btn-sm" href="{$base}new-page/?category={$category['id']}"><i class="bi bi-plus-lg"></i> {=t('guide.page.add', 'staff')}</a>
+                <a class="btn-outline theme-secondary btn-sm" href="{$base}edit-category/{$category['id']}/" aria-label="{=t('guide.category.edit', 'staff')}"><i class="bi bi-pencil"></i></a>
+                <form method="post" action="{$base}delete-category/{$category['id']}/" class="d-inline"><input type="hidden" name="{$csrfKey}" value="{$csrfToken}"><button class="btn-outline theme-danger btn-sm" type="submit" aria-label="{=t('guide.category.delete', 'staff')}" n:attr="disabled: count($category['pages']) > 0"><i class="bi bi-trash"></i></button></form>
+            </div>
+        </div>
+        <ul class="list-group list-group-flush mb-0">
+            <li n:foreach="$category['pages'] as $page" class="list-group-item d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <span class="d-flex flex-wrap align-items-center gap-2">
+                    {if $guide === 'faq'}
+                        <a href="/faq/show/{$page['id']}/" target="_blank" rel="noopener" class="text-decoration-none">{$page['title']}</a>
+                        <span n:if="!empty($page['is_top'])" class="badge badge-subtle theme-warning"><i class="bi bi-star-fill me-1" aria-hidden="true"></i>Top</span>
+                        <code class="small fg-2">[faq={$page['id']}]</code>
+                    {else}
+                        {$page['title']}
+                    {/if}
+                    <span n:if="$page['visible'] === 'no'" class="badge badge-subtle theme-secondary">{=t('guide.hidden', 'staff')}</span>
+                    <span class="fg-2 small">#{$page['sort']}</span>
+                </span>
+                <span class="text-nowrap">
+                    <form n:if="$guide === 'faq'" method="post" action="{$base}toggle-top/{$page['id']}/" class="d-inline">
+                        <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                        <button class="{!empty($page['is_top']) ? 'btn-solid theme-warning' : 'btn-outline theme-warning'} btn-sm" type="submit" title="{!empty($page['is_top']) ? 'Remove from Top Questions' : 'Pin as Top Question'}" aria-label="{!empty($page['is_top']) ? 'Remove from Top Questions' : 'Pin as Top Question'}">
+                            <i n:class="'bi', !empty($page['is_top']) ? 'bi-star-fill' : 'bi-star'"></i>
+                        </button>
+                    </form>
+                    <a class="btn-outline theme-secondary btn-sm" href="{$base}edit-page/{$page['id']}/" aria-label="{=t('guide.page.edit', 'staff')}"><i class="bi bi-pencil"></i></a>
+                    <form method="post" action="{$base}delete-page/{$page['id']}/" class="d-inline"><input type="hidden" name="{$csrfKey}" value="{$csrfToken}"><button class="btn-outline theme-danger btn-sm" type="submit" aria-label="{=t('guide.page.delete', 'staff')}"><i class="bi bi-trash"></i></button></form>
+                </span>
+            </li>
+            <li n:if="!$category['pages']" class="list-group-item fg-2">{=t('guide.category.empty', 'staff')}</li>
+        </ul>
+    </div>
+{elseif $mode === 'category-form'}
+    <div class="mb-4">
+        <a href="{$base}" class="btn-outline theme-secondary btn-sm mb-3"><i class="bi bi-arrow-left me-1"></i>{=t($guide . '.title', 'staff')}</a>
+        <h4 class="fw-bold">{=t($category['id'] ? 'guide.category.edit' : 'guide.category.add', 'staff')}</h4>
+    </div>
+    <div n:if="$errors" class="alert theme-danger" role="alert"><ul class="mb-0"><li n:foreach="$errors as $error">{$error}</li></ul></div>
+    <form method="post" action="{$formAction}" class="vstack gap-3">
+        <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+        <div>
+            <label for="guide-category-title" class="form-label">{=t('guide.field.title', 'staff')}</label>
+            <input id="guide-category-title" name="title" class="form-control" maxlength="120" required value="{$category['title']}">
+        </div>
+        <div class="row g-3">
+            <div class="col-12 md:col-6">
+                <label for="guide-category-sort" class="form-label">{=t('guide.field.sort', 'staff')}</label>
+                <input id="guide-category-sort" name="sort" type="number" min="0" max="65535" class="form-control" required value="{$category['sort']}">
+            </div>
+            <div class="col-12 md:col-6">
+                <label for="guide-category-visible" class="form-label">{=t('guide.field.visible', 'staff')}</label>
+                <select id="guide-category-visible" name="visible" class="form-control">
+                    <option value="yes" n:attr="selected: $category['visible'] === 'yes'">{=t('yes', 'staff')}</option>
+                    <option value="no" n:attr="selected: $category['visible'] === 'no'">{=t('no', 'staff')}</option>
+                </select>
+            </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2 pt-2">
+            <button type="submit" class="btn-solid theme-primary"><i class="bi bi-check2 me-1"></i>{=t('save.changes', 'staff')}</button>
+            <a href="{$base}" class="btn-outline theme-secondary">{=t('close', 'staff')}</a>
+        </div>
+    </form>
+{else}
+    <div class="mb-4">
+        <a href="{$base}" class="btn-outline theme-secondary btn-sm mb-3"><i class="bi bi-arrow-left me-1"></i>{=t($guide . '.title', 'staff')}</a>
+        <h4 class="fw-bold">{=t($page['id'] ? 'guide.page.edit' : 'guide.page.add', 'staff')}</h4>
+    </div>
+    <div n:if="$errors" class="alert theme-danger" role="alert"><ul class="mb-0"><li n:foreach="$errors as $error">{$error}</li></ul></div>
+    <form method="post" action="{$formAction}" class="vstack gap-3">
+        <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+        <div class="row g-3">
+            <div class="col-12 md:col-6">
+                <label for="guide-page-category" class="form-label">{=t('guide.field.category', 'staff')}</label>
+                <select id="guide-page-category" name="category_id" class="form-control">
+                    <option n:foreach="$categories as $category" value="{$category['id']}" n:attr="selected: (int) $page['category_id'] === (int) $category['id']">{$category['title']}</option>
+                </select>
+            </div>
+            <div class="col-12 md:col-6">
+                <label for="guide-page-title" class="form-label">{=t('guide.field.title', 'staff')}</label>
+                <input id="guide-page-title" name="title" class="form-control" maxlength="200" required value="{$page['title']}">
+            </div>
+        </div>
+        <div>
+            <label for="body" class="form-label">{=t('guide.field.content', 'staff')}</label>
+            {$editor|noescape}
+        </div>
+        <div class="row g-3">
+            <div class="col-12 md:col-6">
+                <label for="guide-page-sort" class="form-label">{=t('guide.field.sort', 'staff')}</label>
+                <input id="guide-page-sort" name="sort" type="number" min="0" max="65535" class="form-control" required value="{$page['sort']}">
+            </div>
+            <div class="col-12 md:col-6">
+                <label for="guide-page-visible" class="form-label">{=t('guide.field.visible', 'staff')}</label>
+                <select id="guide-page-visible" name="visible" class="form-control">
+                    <option value="yes" n:attr="selected: $page['visible'] === 'yes'">{=t('yes', 'staff')}</option>
+                    <option value="no" n:attr="selected: $page['visible'] === 'no'">{=t('no', 'staff')}</option>
+                </select>
+            </div>
+        </div>
+        <div n:if="$guide === 'faq'">
+            <label for="guide-page-tags" class="form-label">Tags <span class="small fg-2">(comma-separated, optional)</span></label>
+            <input id="guide-page-tags" name="tags" class="form-control" maxlength="255" placeholder="e.g. ratio, seeding, magnet" value="{$page['tags'] ?? ''}">
+        </div>
+        <div n:if="$guide === 'faq'" class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" id="guide-page-is-top" name="is_top" value="1" n:attr="checked: !empty($page['is_top'])">
+            <label class="form-check-label" for="guide-page-is-top">
+                <i class="bi bi-star-fill fg-warning me-1" aria-hidden="true"></i>Show in Top Questions on <code>/faq/</code>
+            </label>
+        </div>
+        <div class="d-flex flex-wrap gap-2 pt-2">
+            <button type="submit" class="btn-solid theme-primary"><i class="bi bi-check2 me-1"></i>{=t('save.changes', 'staff')}</button>
+            <a href="{$base}" class="btn-outline theme-secondary">{=t('close', 'staff')}</a>
+        </div>
+    </form>
+{/if}

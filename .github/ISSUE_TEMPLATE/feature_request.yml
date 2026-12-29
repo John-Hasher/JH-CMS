@@ -1,0 +1,45 @@
+name: Feature Request
+description: Suggest a new feature or enhancement for JH CMS
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or Use Case
+      description: What problem does this feature solve, or what goal are you trying to achieve?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution
+      description: Describe how you would like this feature to work.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: module
+    attributes:
+      label: Module / Area
+      options:
+        - Core / Auth / Security
+        - Torrents / Catalog / Browse
+        - Search (Manticore)
+        - Community / Forums
+        - Blogs / News / FAQ
+        - Direct Messages / Notifications / Push
+        - Gallery / Attachments
+        - Staff Panel / Mod Panel
+        - API / RSS / Atom
+        - Documentation / DX
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives Considered
+      description: Any alternative approaches or workarounds you considered.

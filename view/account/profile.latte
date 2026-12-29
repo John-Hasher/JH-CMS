@@ -1,0 +1,176 @@
+{block head}
+<link rel="stylesheet" href="{=asset('/static/css/flag-icon.min.css')}">
+{/block}
+{block content}
+<div class="container profile-page py-3 py-lg-4">
+
+    <div n:if="$alert"
+         class="alert theme-{$alert['type']} shadow-sm border-0 rounded-4 mb-4" role="status">
+        {$alert['text']}
+    </div>
+
+    {if $accountStatus['deleted']}
+        <div class="alert theme-danger shadow-sm border-0 rounded-4 mb-4" role="alert">
+            <i class="bi bi-trash3-fill me-2"></i><strong>{=t('status.deleted', 'account')}</strong>
+            <span n:if="$isStaff && $accountStatus['delete_reason'] !== ''"> {=t('status.reason', 'account')}: {$accountStatus['delete_reason']}</span>
+        </div>
+    {/if}
+    {if $accountStatus['banned']}
+        <div class="alert theme-danger shadow-sm border-0 rounded-4 mb-4" role="alert">
+            <i class="bi bi-slash-circle-fill me-2"></i><strong>{=t('status.banned', 'account')}</strong>
+            {if $accountStatus['ban_until']}{=t('status.banned.until', 'account')} {$accountStatus['ban_until']}{else}{=t('status.banned.permanent', 'account')}{/if}
+            <span n:if="$accountStatus['ban_reason'] !== ''"> {=t('status.reason', 'account')}: {$accountStatus['ban_reason']}</span>
+        </div>
+    {/if}
+    <div n:if="$isStaff && $accountStatus['watched']" class="alert theme-warning shadow-sm border-0 rounded-4 mb-4" role="alert">
+        <i class="bi bi-eye-fill me-2"></i>{=t('status.watched', 'account')}
+    </div>
+
+    {include partials/_header.latte}
+
+	<nav n:if="!($hideTabsBar ?? false)" class="profile-tabbar" aria-label="{$lang->trans('profile', [], 'account')}">
+		{include partials/_navigation.latte}
+	</nav>
+
+	<div class="profile-tab-content">
+
+            {switch $tab}
+
+                {case profile}
+                    {include partials/tabs/profile.latte}
+
+                {case uploads}
+                    {include partials/tabs/uploads.latte}
+
+                {case friends}
+                    {include partials/tabs/friends.latte}
+
+                {case blog}
+                    {include partials/tabs/blog.latte}
+
+				{case reputation}
+					{include partials/tabs/reputation.latte}
+
+                {case prcontrol}
+                    {include partials/tabs/prcontrol.latte}
+
+            {/switch}
+
+        </div>
+
+    {if $tab === 'profile' && ($site_config['comments_enabled'] ?? true) && !($hideProfileWall ?? false)}
+		<section id="wallSection" class="profile-wall mt-4" data-poid="{$wallPid}" data-maxpg="{$wallPages}">
+			<div class="profile-section-heading">
+				<div>
+					<h2 class="h4 mb-0 fw-bold"><i class="bi bi-chat-square-text-fill me-2"></i>{$lang->trans('user.wall', ['%name%' => $name], 'account')}</h2>
+				</div>
+				<span class="profile-wall-mark" aria-hidden="true"><i class="bi bi-chat-left-quote-fill"></i></span>
+			</div>
+			{include '../main/_comments.latte',
+				pid: $wallPid,
+				pages: $wallPages,
+				pgt: 'l',
+				formType: 'uwall',
+				textbox: $wallTextbox,
+				canPost: true,
+				postLabel: $lang->trans('post.wall', [], 'account'),
+				moreLabel: $lang->trans('more.btn', [], 'comment'),
+				allLabel: $lang->trans('all.btn', [], 'comment'),
+				loadingLabel: $lang->trans('loading', [], 'common'),
+				csrfKey: $csrf_key,
+				csrfToken: $csrf_token,
+				formWrapClass: 'w-100 mb-3',
+				submitWrapClass: 'mt-3',
+				submitBtnClass: 'btn-solid theme-primary btn-sm rounded-pill px-3',
+				dividerClass: 'profile-divider'
+			}
+		</section>
+    {/if}
+
+</div>
+{/block}
+{block js}
+	document.addEventListener("DOMContentLoaded", () => {
+		const wall = document.getElementById("wallSection");
+		if (wall && typeof ckcmt === "function") {
+			ckcmt(wall.dataset.maxpg, wall.dataset.poid, "1", "l", "1");
+		}
+{if $isOwner}
+		const modalEl = document.getElementById("editStatusModal");
+		if (!modalEl) return;
+		const wrapper  = document.getElementById("modalStatusWrapper");
+		const saveBtn  = document.getElementById("saveStatusBtn");
+		const spinner  = document.getElementById("saveSpinner");
+		const alertBox = document.getElementById("modalAlert");
+		const wallBox  = document.getElementById("wallStatusContent");
+		const dialog   = bootstrap.Dialog.getOrCreateInstance(modalEl);
+		const taId     = "sTB";
+		const csrf     = modalEl.dataset.csrf;
+
+		const showError = (msg) => {
+			alertBox.textContent = msg;
+			alertBox.classList.remove("d-none");
+		};
+
+modalEl.addEventListener("show.bs.dialog", async () => {
+            alertBox.classList.add("d-none");
+            wrapper.innerHTML = '<div class="text-center p-3">' + wrapper.dataset.loading + '</div>';
+            try {
+                const res  = await fetch("/account/update/wall/?init=init", {
+                    headers: { "X-Requested-With": "XMLHttpRequest", "Accept": "application/json", "X-CSRF-Token": csrf }
+                });
+                const data = await res.json();
+                
+                if (data.success) {
+                    try {
+                        const editorHtml = await textbbcode("0", taId, data.wall_status || "", 5);
+                        wrapper.innerHTML = editorHtml;
+                    } catch (e) {
+                        showError(data.message || wrapper.dataset.fetchFailed);
+                    }
+                } else {
+                    showError(data.message || wrapper.dataset.fetchFailed);
+                }
+            } catch (e) {
+                showError(wrapper.dataset.fetchError);
+            }
+        });
+
+		saveBtn.addEventListener("click", async () => {
+			const ta = document.getElementById("cbody_" + taId);
+			if (!ta) return;
+
+			saveBtn.disabled = true;
+			spinner.classList.remove("d-none");
+			alertBox.classList.add("d-none");
+
+			const fd = new FormData();
+			fd.append("status", ta.value.trim());
+
+			try {
+				const res  = await fetch("/account/update/wall/", {
+					method: "POST",
+					headers: { "X-Requested-With": "XMLHttpRequest", "X-CSRF-Token": csrf, "X-AJAX-Token": typeof jh_a !== "undefined" ? String(jh_a) : "" },
+					body: fd
+				});
+				const data = await res.json();
+				if (data.success) {
+					wallBox.innerHTML = data.formatted_content;
+					document.getElementById("wallOn").innerHTML = data.on;
+					new Timeago("time.timeago");
+					dialog.hide();
+				} else {
+					showError(data.message || "Failed to save status.");
+				}
+			} catch (e) {
+				showError("error while saving changes.");
+			} finally {
+				saveBtn.disabled = false;
+				spinner.classList.add("d-none");
+			}
+		});
+{/if}
+    bootstrap.Tooltip.Default.allowList.time = ['datetime', 'title', /^data-[\w-]+$/i];
+    new bootstrap.Tooltip(document.body, { selector: '[data-bs-toggle="tooltip"]' });
+	});
+{/block}

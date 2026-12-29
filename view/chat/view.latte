@@ -1,0 +1,167 @@
+{default $conversations = []}
+{default $messages = []}
+{default $hasMore = false}
+{default $oldestId = 0}
+{default $newestId = 0}
+{default $isBot = false}
+{default $isDeleted = false}
+{default $canMessage = true}
+{default $messageBlockReason = null}
+
+{block content}
+<section class="msg-page">
+    {include '../main/_breadcrumb.latte',
+        variant: 'catalog',
+        ariaLabel: t('breadcrumb', 'common'),
+        class: '',
+        items: [
+            ['label' => t('home', 'common'), 'url' => '/home/', 'icon' => 'bi-house-fill'],
+            ['label' => t('msg', 'common'), 'url' => '/messages/'],
+            ['label' => $userName, 'raw' => true],
+        ]
+    }
+
+    <div class="msg-shell"
+         data-chat-app
+         data-thread-url="{$threadUrl}"
+         data-oldest-id="{$oldestId}"
+         data-newest-id="{$newestId}"
+         data-csrf-key="{$csrfKey}"
+         data-csrf-token="{$csrfToken}">
+
+        {* Left Conversation Sidebar (hidden on narrow mobile) *}
+        <aside class="msg-sidebar" aria-label="{=t('recent', 'chat')}">
+            <div class="msg-sidebar-head">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <h2 class="h6 m-0 fw-bold"><i class="bi bi-chat-dots-fill fg-primary me-2" aria-hidden="true"></i>{=t('recent', 'chat')}</h2>
+                    <a class="small text-decoration-none fg-2" href="/messages/">{=t('back.inbox', 'chat')}</a>
+                </div>
+                <div class="msg-inbox-search">
+                    <i class="bi bi-search" aria-hidden="true"></i>
+                    <input type="search" class="msg-search-input" placeholder="{=t('filter.conversations', 'chat')}" data-chat-filter autocomplete="off">
+                </div>
+            </div>
+            <div class="msg-sidebar-list">
+                <a n:foreach="$conversations as $conv"
+                   n:class="'msg-inbox-item', (int) $conv['partnerId'] === $partnerId ? 'is-active', $conv['unreadCount'] > 0 ? 'is-unread'"
+                   href="{$conv['url']}"
+                   data-chat-user="{$conv['username']}">
+                    <span class="msg-avatar-wrap">
+                        <img src="{$conv['avatar']}" class="msg-avatar" alt="" width="42" height="42" loading="lazy" decoding="async">
+                        <span class="msg-online-dot">{$conv['onlineIcon']|noescape}</span>
+                    </span>
+                    <span class="msg-inbox-body">
+                        <span class="msg-inbox-top">
+                            <span class="msg-inbox-name">{$conv['displayNameHtml']|noescape}</span>
+                            <span class="msg-inbox-time">{$conv['lastTimeHtml']|noescape}</span>
+                        </span>
+                        <span class="msg-inbox-bottom">
+                            <span class="msg-inbox-preview">
+                                <span n:if="$conv['previewMine']" class="fg-2">{=t('you', 'chat')}: </span>{$conv['previewText']}
+                            </span>
+                            <span n:if="$conv['unreadCount'] > 0" class="badge theme-primary rounded-pill">{$conv['unreadCount']}</span>
+                        </span>
+                    </span>
+                </a>
+            </div>
+        </aside>
+
+        {* Right Active Thread Pane *}
+        <div class="msg-thread">
+            <header class="msg-header">
+                <div class="msg-header-user">
+                    <a class="btn-outline theme-secondary btn-sm rounded-circle msg-back-btn" href="/messages/" title="{=t('back.inbox', 'chat')}" aria-label="{=t('back.inbox', 'chat')}">
+                        <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                    </a>
+                    <span class="msg-avatar-wrap">
+                        <img src="{$partnerAvatar}" class="msg-avatar" alt="" width="44" height="44" loading="lazy" decoding="async">
+                        <span class="msg-online-dot">{$onlineIcon|noescape}</span>
+                    </span>
+                    <div class="min-w-0">
+                        <h1 class="msg-header-name">{$userName|noescape}</h1>
+                        <div class="msg-header-status">{$onlineText|noescape}</div>
+                    </div>
+                </div>
+                <div class="msg-header-actions">
+                    <a class="btn-outline theme-secondary btn-sm rounded-pill px-3" href="{$partnerProfileUrl}">
+                        <i class="bi bi-person me-1" aria-hidden="true"></i>
+                        <span class="d-none sm:d-inline">{=t('view.profile', 'chat')}</span>
+                    </a>
+                </div>
+            </header>
+
+            <div class="msg-stream" id="msgStream" role="log" aria-live="polite">
+                <div n:if="$hasMore" class="msg-load-more-wrap" id="msgLoadMoreWrap">
+                    <button type="button" class="btn-outline theme-secondary btn-sm rounded-pill px-3" data-chat-load-older>
+                        <i class="bi bi-arrow-up-circle me-1" aria-hidden="true"></i><span>{=t('load.older', 'chat')}</span>
+                    </button>
+                </div>
+
+                <div class="msg-list" id="msgList">
+                    <div n:if="empty($messages)" class="msg-empty-thread" id="msgEmptyNotice">
+                        <i class="bi bi-chat-heart fg-primary fs-2" aria-hidden="true"></i>
+                        <p class="m-0 small fg-2">{=t('start.conversation', 'chat')}</p>
+                    </div>
+
+                    {var $lastDateKey = ''}
+                    {foreach $messages as $m}
+                        {if $m['dateKey'] !== $lastDateKey}
+                            <div class="msg-date-sep" data-date-key="{$m['dateKey']}">
+                                <span>{$m['dateLabel']}</span>
+                            </div>
+                            {var $lastDateKey = $m['dateKey']}
+                        {/if}
+                        <article n:class="'msg-row', $m['mine'] ? 'msg-row--mine', $m['grouped'] ? 'msg-row--grouped'"
+                                 data-msg-id="{$m['id']}"
+                                 data-date-key="{$m['dateKey']}">
+                            <img n:if="!$m['mine']" src="{$m['avatar']}" class="msg-bubble-avatar" alt="" width="34" height="34" loading="lazy" decoding="async">
+                            <div class="msg-bubble-col">
+                                <div class="msg-bubble">
+                                    <div class="msg-bubble-text">{$m['html']|noescape}</div>
+                                </div>
+                                <div class="msg-meta" title="{$m['added']}">
+                                    <span>{$m['clock']}</span>
+                                </div>
+                            </div>
+                        </article>
+                    {/foreach}
+                </div>
+            </div>
+
+            <footer class="msg-composer" id="nmsgbox">
+                {if $isBot}
+                    <div class="msg-thread-notice">
+                        <i class="bi bi-info-circle-fill me-1" aria-hidden="true"></i>{=t('automated.thread', 'chat')}
+                    </div>
+                {elseif $isDeleted}
+                    <div class="msg-thread-notice">
+                        <i class="bi bi-person-x-fill me-1" aria-hidden="true"></i>{=t('deleted.thread', 'chat')}
+                    </div>
+                {elseif !$canMessage}
+                    <div class="msg-thread-notice">
+                        <i class="bi bi-shield-lock-fill me-1" aria-hidden="true"></i>{=t($messageBlockReason === 'friends_only' ? 'privacy.friends.only' : 'privacy.staff.only', 'chat')}
+                    </div>
+                {else}
+                    <form method="post" action="{$threadUrl}" id="chatComposerForm">
+                        <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                        <div class="msg-composer-box">
+                            <label class="visually-hidden" for="msgbox">{=t('type.message', 'chat')}</label>
+                            <textarea class="msg-composer-input" maxlength="300" minlength="2" rows="1" name="msg"
+                                      placeholder="{=t('type.message', 'chat')}" id="msgbox" required></textarea>
+                            <button name="msbtn" type="submit" title="{=t('send.message', 'chat')}" aria-label="{=t('send.message', 'chat')}"
+                                    class="btn-solid theme-primary msg-send-btn" id="msgSendBtn">
+                                <i class="bi bi-send-fill" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                        <div class="msg-composer-foot">
+                            <span class="msg-composer-hint d-none md:d-inline">{=t('enter.hint', 'chat')}</span>
+                            <span class="msg-char-count ms-auto" id="msgCharCount">0 / 300</span>
+                        </div>
+                        <div class="small fg-danger mt-1" id="msgComposerError" hidden role="alert"></div>
+                    </form>
+                {/if}
+            </footer>
+        </div>
+    </div>
+</section>
+{/block}

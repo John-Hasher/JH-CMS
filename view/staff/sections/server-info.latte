@@ -1,0 +1,532 @@
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <h4 class="fw-bold m-0 d-flex flex-wrap align-items-center gap-2">
+        <span><i class="bi {$sectionIcon} fg-primary me-2"></i>{$sectionTitle}</span>
+        <span class="badge badge-subtle theme-primary rounded-pill fw-semibold" style="font-size: .75rem;">JH CMS version 1</span>
+    </h4>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <a href="{$base}" class="btn-outline theme-primary btn-sm">
+            <i class="bi bi-arrow-clockwise me-1"></i>{=t('serverinfo.refresh', 'staff')}
+        </a>
+        <form n:if="$php['opcacheResetAvailable']" method="post" action="{$base}opcache-reset/" class="d-inline">
+            <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+            <button type="submit" class="btn-solid theme-primary btn-sm">
+                <i class="bi bi-lightning-charge me-1"></i>{=t('serverinfo.opcache.reset', 'staff')}
+            </button>
+        </form>
+    </div>
+</div>
+
+{* Top quick health strip *}
+<div class="row g-3 mb-3">
+    <div class="col-6 md:col-4 xl:col-2">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body p-3">
+                <div class="small fg-2">{=t('serverinfo.field.php_version', 'staff')}</div>
+                <div class="fw-bold">{$php['version']}</div>
+                <span class="badge theme-success mt-1">{$php['sapi']}</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 md:col-4 xl:col-2">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body p-3">
+                <div class="small fg-2">{=t('serverinfo.card.database', 'staff')}</div>
+                <div class="fw-bold text-truncate" title="{$db['version']}">{$db['version']}</div>
+                <span n:if="$db['connected']" class="badge theme-success mt-1">{$db['latencyMs']} ms</span>
+                <span n:if="!$db['connected']" class="badge theme-danger mt-1">{=t('serverinfo.status.offline', 'staff')}</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 md:col-4 xl:col-2">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body p-3">
+                <div class="small fg-2">{=t('serverinfo.card.cache', 'staff')}</div>
+                <div class="fw-bold text-uppercase">{$cache['activeDriver']}</div>
+                <span n:if="!$cache['fallback']" class="badge theme-success mt-1">{=t('serverinfo.status.online', 'staff')}</span>
+                <span n:if="$cache['fallback']" class="badge theme-warning mt-1">{=t('serverinfo.status.fallback', 'staff')}</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 md:col-4 xl:col-2">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body p-3">
+                <div class="small fg-2">{=t('serverinfo.card.search', 'staff')}</div>
+                <div class="fw-bold text-truncate">{$search['monitor']['host']}:{$search['monitor']['port']}</div>
+                <span n:if="$search['monitor']['connected']" class="badge theme-success mt-1">{=t('serverinfo.status.online', 'staff')}</span>
+                <span n:if="!$search['monitor']['connected']" class="badge theme-warning mt-1">{=t('serverinfo.status.offline', 'staff')}</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 md:col-4 xl:col-2">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body p-3">
+                <div class="small fg-2">{=t('serverinfo.field.worker_status', 'staff')}</div>
+                <div class="fw-bold">{$services['pendingMessages']} {=t('serverinfo.field.queue_pending', 'staff')}</div>
+                <span n:if="$services['workerOnline']" class="badge theme-success mt-1">PID {$services['workerPid']}</span>
+                <span n:if="!$services['workerOnline']" class="badge theme-warning mt-1">{=t('serverinfo.status.offline', 'staff')}</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 md:col-4 xl:col-2">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body p-3">
+                <div class="small fg-2">Web Push / Mail</div>
+                <div class="fw-bold">{$services['mailDriver']}</div>
+                <span n:if="$services['webpushEnabled']" class="badge theme-success mt-1">Push: {$services['webpushSubscribers']}</span>
+                <span n:if="!$services['webpushEnabled']" class="badge theme-warning mt-1">Push: {=t('serverinfo.status.disabled', 'staff')}</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    {* Web Server & Host *}
+    <div class="col-12 xl:col-6">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-header bg-transparent fw-semibold">
+                <i class="bi bi-globe2 fg-primary me-2"></i>{=t('serverinfo.card.web', 'staff')}
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <tbody>
+                        <tr>
+                            <th scope="row" class="ps-3 fg-2 fw-normal">Platform</th>
+                            <td class="pe-3 fw-semibold">JH CMS version 1</td>
+                        </tr>
+                        <tr>
+                            <th scope="row" class="ps-3 fg-2 fw-normal">{=t('serverinfo.field.webserver', 'staff')}</th>
+                            <td class="pe-3 text-break">{$web['software']}</td>
+                        </tr>
+                        <tr>
+                            <th scope="row" class="ps-3 fg-2 fw-normal">{=t('serverinfo.field.protocol', 'staff')}</th>
+                            <td class="pe-3">
+                                {$web['protocol']}
+                                <span n:if="$web['https']" class="badge theme-success ms-1">HTTPS</span>
+                                <span n:if="!$web['https']" class="badge theme-warning ms-1">HTTP</span>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th scope="row" class="ps-3 fg-2 fw-normal">{=t('serverinfo.field.os', 'staff')}</th>
+                            <td class="pe-3 text-break">{$web['os']}</td>
+                        </tr>
+                        <tr>
+                            <th scope="row" class="ps-3 fg-2 fw-normal">{=t('serverinfo.field.hostname', 'staff')}</th>
+                            <td class="pe-3">{$web['hostname']}</td>
+                        </tr>
+                        <tr>
+                            <th scope="row" class="ps-3 fg-2 fw-normal">{=t('serverinfo.field.server_datetime', 'staff')}</th>
+                            <td class="pe-3">
+                                <div class="fw-semibold">{$web['defaultServerTime']}</div>
+                                <div class="small fg-2">{$web['utcTime']} · php.ini: <code>{$web['defaultServerTz']}</code></div>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th scope="row" class="ps-3 fg-2 fw-normal">{=t('serverinfo.field.app_datetime', 'staff')}</th>
+                            <td class="pe-3">{$web['appTime']} <span class="small fg-2">(PHP: {$web['phpTimezone']} / site: {$web['siteTimezone']})</span></td>
+                        </tr>
+                        <tr>
+                            <th scope="row" class="ps-3 fg-2 fw-normal">{=t('serverinfo.field.docroot', 'staff')}</th>
+                            <td class="pe-3 small font-monospace text-break">{$web['appPath']}</td>
+                        </tr>
+                        <tr>
+                            <th scope="row" class="ps-3 fg-2 fw-normal">{=t('serverinfo.field.disk', 'staff')}</th>
+                            <td class="pe-3">{$web['diskFree']} / {$web['diskTotal']}{if $web['diskUsedPct'] !== null} ({$web['diskUsedPct']}% used){/if}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    {* PHP Runtime & OPcache *}
+    <div class="col-12 xl:col-6">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-header bg-transparent fw-semibold">
+                <i class="bi bi-filetype-php fg-primary me-2"></i>{=t('serverinfo.card.php', 'staff')}
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <tbody>
+                        <tr>
+                            <th scope="row" class="ps-3 fg-2 fw-normal">{=t('serverinfo.field.php_version', 'staff')}</th>
+                            <td class="pe-3 fw-semibold">{$php['version']}</td>
+                        </tr>
+                        <tr>
+                            <th scope="row" class="ps-3 fg-2 fw-normal">{=t('serverinfo.field.sapi', 'staff')}</th>
+                            <td class="pe-3">{$php['sapi']} (Zend {$php['zendVersion']})</td>
+                        </tr>
+                        <tr>
+                            <th scope="row" class="ps-3 fg-2 fw-normal">{=t('serverinfo.field.limits', 'staff')}</th>
+                            <td class="pe-3">{$php['memoryLimit']} / {$php['maxExecutionTime']}</td>
+                        </tr>
+                        <tr>
+                            <th scope="row" class="ps-3 fg-2 fw-normal">{=t('serverinfo.field.uploads', 'staff')}</th>
+                            <td class="pe-3">{$php['uploadMaxFilesize']} / {$php['postMaxSize']}</td>
+                        </tr>
+                        <tr>
+                            <th scope="row" class="ps-3 fg-2 fw-normal">{=t('serverinfo.field.input_vars', 'staff')}</th>
+                            <td class="pe-3">
+                                {$php['maxInputVars']} /
+                                <span n:class="badge, $php['displayErrors'] ? 'theme-warning' : 'theme-success'">display_errors: {$php['displayErrors'] ? 'On' : 'Off'}</span>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th scope="row" class="ps-3 fg-2 fw-normal">{=t('serverinfo.field.opcache', 'staff')}</th>
+                            <td class="pe-3">
+                                <span n:if="$php['opcacheEnabled']" class="badge theme-success">{=t('serverinfo.status.enabled', 'staff')}</span>
+                                <span n:if="!$php['opcacheEnabled']" class="badge theme-warning">{=t('serverinfo.status.disabled', 'staff')}</span>
+                                <span n:if="$php['jitEnabled']" class="badge theme-success ms-1">JIT</span>
+                            </td>
+                        </tr>
+                        <tr n:if="$php['opcacheEnabled']">
+                            <th scope="row" class="ps-3 fg-2 fw-normal">{=t('serverinfo.field.opcache_stats', 'staff')}</th>
+                            <td class="pe-3">{$php['cachedScripts']} scripts{if $php['hitRate'] !== null} ({$php['hitRate']}% hit rate){/if}</td>
+                        </tr>
+                        <tr n:if="$php['opcacheEnabled'] && $php['memUsed'] !== null">
+                            <th scope="row" class="ps-3 fg-2 fw-normal">{=t('serverinfo.field.opcache_mem', 'staff')}</th>
+                            <td class="pe-3">{$php['memUsed']} / {$php['memFree']}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    {* SQL & Database Status *}
+    <div class="col-12 xl:col-6">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-header bg-transparent fw-semibold d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-database-fill fg-primary me-2"></i>{=t('serverinfo.card.database', 'staff')}</span>
+                <span n:if="$db['connected']" class="badge theme-success">{=t('serverinfo.status.online', 'staff')}</span>
+                <span n:if="!$db['connected']" class="badge theme-danger">{=t('serverinfo.status.offline', 'staff')}</span>
+            </div>
+            <div n:if="$db['error']" class="card-body">
+                <div class="alert theme-danger mb-0">{$db['error']}</div>
+            </div>
+            <div n:if="$db['connected']" class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <tbody>
+                        <tr>
+                            <th scope="row" class="ps-3 fg-2 fw-normal">{=t('serverinfo.field.db_version', 'staff')}</th>
+                            <td class="pe-3">{$db['version']}{if $db['comment']} <span class="small fg-2">({$db['comment']})</span>{/if}</td>
+                        </tr>
+                        <tr>
+                            <th scope="row" class="ps-3 fg-2 fw-normal">{=t('serverinfo.field.db_name', 'staff')}</th>
+                            <td class="pe-3"><code>{$db['database']}</code> ({$db['charset']} / {$db['collation']})</td>
+                        </tr>
+                        <tr>
+                            <th scope="row" class="ps-3 fg-2 fw-normal">{=t('serverinfo.field.db_datetime', 'staff')}</th>
+                            <td class="pe-3">{$db['serverTime']} <span class="small fg-2">({$db['systemTimezone']} / session: {$db['sessionTimezone']})</span></td>
+                        </tr>
+                        <tr>
+                            <th scope="row" class="ps-3 fg-2 fw-normal">{=t('serverinfo.field.db_latency', 'staff')}</th>
+                            <td class="pe-3">{$db['latencyMs']} ms / {$db['uptime']}</td>
+                        </tr>
+                        <tr>
+                            <th scope="row" class="ps-3 fg-2 fw-normal">{=t('serverinfo.field.db_threads', 'staff')}</th>
+                            <td class="pe-3">{$db['threadsConnected']} ({$db['threadsRunning']} running) / max {$db['maxConnections']}</td>
+                        </tr>
+                        <tr>
+                            <th scope="row" class="ps-3 fg-2 fw-normal">{=t('serverinfo.field.db_queries', 'staff')}</th>
+                            <td class="pe-3">{number_format($db['queries'])} / slow: {$db['slowQueries']}</td>
+                        </tr>
+                        <tr>
+                            <th scope="row" class="ps-3 fg-2 fw-normal">{=t('serverinfo.field.db_size', 'staff')}</th>
+                            <td class="pe-3">{$db['tableCount']} tables · ~{number_format($db['estimatedRows'])} rows · {$db['totalSize']} (data {$db['dataSize']} + idx {$db['indexSize']})</td>
+                        </tr>
+                        <tr>
+                            <th scope="row" class="ps-3 fg-2 fw-normal">{=t('serverinfo.field.db_innodb', 'staff')}</th>
+                            <td class="pe-3">{$db['innodbBufferPool']}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    {* Cache Engine Status *}
+    <div class="col-12 xl:col-6">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-header bg-transparent fw-semibold d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-hdd-network-fill fg-primary me-2"></i>{=t('serverinfo.card.cache', 'staff')}</span>
+                <span n:if="!$cache['fallback']" class="badge theme-success">{$cache['status']}</span>
+                <span n:if="$cache['fallback']" class="badge theme-warning">{=t('serverinfo.status.fallback', 'staff')}</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <tbody>
+                        <tr>
+                            <th scope="row" class="ps-3 fg-2 fw-normal">{=t('serverinfo.field.cache_configured', 'staff')}</th>
+                            <td class="pe-3 text-uppercase fw-semibold">{$cache['configuredDriver']}</td>
+                        </tr>
+                        <tr>
+                            <th scope="row" class="ps-3 fg-2 fw-normal">{=t('serverinfo.field.cache_active', 'staff')}</th>
+                            <td class="pe-3 text-uppercase fw-semibold">{$cache['activeDriver']}</td>
+                        </tr>
+                        <tr>
+                            <th scope="row" class="ps-3 fg-2 fw-normal">{=t('serverinfo.field.cache_ping', 'staff')}</th>
+                            <td class="pe-3">
+                                <span n:if="$cache['pingOk']" class="badge theme-success">{$cache['pingMs']} ms</span>
+                                <span n:if="!$cache['pingOk']" class="badge theme-danger">{=t('serverinfo.status.offline', 'staff')}</span>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th scope="row" class="ps-3 fg-2 fw-normal">{=t('serverinfo.field.cache_prefix', 'staff')}</th>
+                            <td class="pe-3"><code>{$cache['prefix']}</code></td>
+                        </tr>
+                        <tr n:if="$cache['directory'] !== null">
+                            <th scope="row" class="ps-3 fg-2 fw-normal">{=t('cache.disk.writable', 'staff')}</th>
+                            <td class="pe-3">
+                                <span n:if="$cache['writable']" class="badge theme-success">{=t('serverinfo.status.writable', 'staff')}</span>
+                                <span n:if="!$cache['writable']" class="badge theme-danger">{=t('serverinfo.status.readonly', 'staff')}</span>
+                                <div class="small fg-2 font-monospace text-break mt-1">{$cache['directory']}</div>
+                            </td>
+                        </tr>
+                        <tr n:if="$cache['error']">
+                            <td colspan="2" class="px-3 py-2">
+                                <div class="alert theme-warning mb-0">{$cache['error']}</div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    {* Manticore Search *}
+    <div class="col-12 xl:col-6">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-header bg-transparent fw-semibold d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-search fg-primary me-2"></i>{=t('serverinfo.card.search', 'staff')}</span>
+                <span n:if="$search['monitor']['connected']" class="badge theme-success">{=t('serverinfo.status.online', 'staff')}</span>
+                <span n:if="!$search['monitor']['connected']" class="badge theme-warning">{=t('serverinfo.status.offline', 'staff')}</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <tbody>
+                        <tr>
+                            <th scope="row" class="ps-3 fg-2 fw-normal">{=t('serverinfo.field.search_endpoint', 'staff')}</th>
+                            <td class="pe-3"><code>{$search['monitor']['host']}:{$search['monitor']['port']}</code> ({$search['monitor']['index']})</td>
+                        </tr>
+                        <tr n:if="$search['consistency'] !== null">
+                            <th scope="row" class="ps-3 fg-2 fw-normal">{=t('serverinfo.field.search_index', 'staff')}</th>
+                            <td class="pe-3">
+                                DB: {$search['consistency']['db']} · Index: {$search['consistency']['index']}
+                                <span n:if="$search['consistency']['ok']" class="badge theme-success ms-1">{=t('search.consistency.ok', 'staff')}</span>
+                                <span n:if="!$search['consistency']['ok']" class="badge theme-warning ms-1">{=t('search.consistency.out', 'staff')} ({$search['consistency']['diff']})</span>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th scope="row" class="ps-3 fg-2 fw-normal">{=t('serverinfo.field.search_queue', 'staff')}</th>
+                            <td class="pe-3">{$search['queuePending']}</td>
+                        </tr>
+                        <tr n:if="$search['monitor']['error'] || $search['monitor']['indexError']">
+                            <td colspan="2" class="px-3 py-2">
+                                <div class="alert theme-warning mb-0 small">{$search['monitor']['error'] ?: $search['monitor']['indexError']}</div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    {* Background Services, Mail & Web Push *}
+    <div class="col-12 xl:col-6">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-header bg-transparent fw-semibold">
+                <i class="bi bi-gear-wide-connected fg-primary me-2"></i>{=t('serverinfo.card.services', 'staff')}
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <tbody>
+                        <tr>
+                            <th scope="row" class="ps-3 fg-2 fw-normal">{=t('serverinfo.field.worker_status', 'staff')}</th>
+                            <td class="pe-3">
+                                <span n:if="$services['workerOnline']" class="badge theme-success">{=t('serverinfo.status.online', 'staff')} (PID {$services['workerPid']})</span>
+                                <span n:if="!$services['workerOnline']" class="badge theme-warning">{=t('serverinfo.status.offline', 'staff')}</span>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th scope="row" class="ps-3 fg-2 fw-normal">{=t('serverinfo.field.queue_pending', 'staff')}</th>
+                            <td class="pe-3">{$services['pendingMessages']} total · {$services['scrapeReady']} scrape ready</td>
+                        </tr>
+                        <tr>
+                            <th scope="row" class="ps-3 fg-2 fw-normal">{=t('serverinfo.field.mail_driver', 'staff')}</th>
+                            <td class="pe-3"><span class="fw-semibold">{$services['mailDriver']}</span> · <code>{$services['mailEndpoint']}</code></td>
+                        </tr>
+                        <tr>
+                            <th scope="row" class="ps-3 fg-2 fw-normal">{=t('serverinfo.field.webpush_status', 'staff')}</th>
+                            <td class="pe-3">
+                                <span n:if="$services['webpushEnabled']" class="badge theme-success">{=t('serverinfo.status.enabled', 'staff')}</span>
+                                <span n:if="!$services['webpushEnabled']" class="badge theme-warning">{=t('serverinfo.status.disabled', 'staff')}</span>
+                                <span class="ms-1">{$services['webpushSubscribers']}</span>
+                            </td>
+                        </tr>
+                        <tr n:if="isset($geoip)">
+                            <th scope="row" class="ps-3 fg-2 fw-normal">{=t('serverinfo.field.geoip', 'staff')}</th>
+                            <td class="pe-3">
+                                <span n:if="$geoip['available']" class="badge theme-success">{$geoip['type']}</span>
+                                <span n:if="!$geoip['available']" class="badge theme-warning">{=t('serverinfo.status.missing', 'staff')}</span>
+                                <span n:if="$geoip['path']" class="small font-monospace fg-2 ms-1">{$geoip['path']}</span>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+{* Largest Database Tables *}
+<div n:if="$db['largestTables']" class="card border-0 shadow-sm rounded-4 mb-3">
+    <div class="card-header bg-transparent fw-semibold">
+        <i class="bi bi-table fg-primary me-2"></i>{=t('serverinfo.card.tables', 'staff')}
+    </div>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th class="ps-3">Table</th>
+                    <th>Engine</th>
+                    <th class="text-end">Rows</th>
+                    <th class="text-end">Data</th>
+                    <th class="text-end">Index</th>
+                    <th class="text-end pe-3">Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr n:foreach="$db['largestTables'] as $tbl">
+                    <td class="ps-3"><code>{$tbl['name']}</code></td>
+                    <td class="small fg-2">{$tbl['engine']}</td>
+                    <td class="text-end">{number_format($tbl['rows'])}</td>
+                    <td class="text-end">{$tbl['dataSize']}</td>
+                    <td class="text-end">{$tbl['indexSize']}</td>
+                    <td class="text-end pe-3 fw-semibold">{$tbl['totalSize']}</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{* PHP Extensions & Storage Permissions *}
+<div class="row g-3 mb-3">
+    <div class="col-12 xl:col-6">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-header bg-transparent fw-semibold">
+                <i class="bi bi-puzzle fg-primary me-2"></i>{=t('serverinfo.card.extensions', 'staff')}
+            </div>
+            <div class="card-body d-flex flex-wrap gap-2">
+                <span n:foreach="$extensions as $ext" n:class="badge, $ext['loaded'] ? 'theme-success' : 'theme-warning'">
+                    <i n:class="bi, me-1, $ext['loaded'] ? 'bi-check2' : 'bi-dash'"></i>{$ext['name']}
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 xl:col-6">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-header bg-transparent fw-semibold">
+                <i class="bi bi-folder-check fg-primary me-2"></i>{=t('serverinfo.card.storage', 'staff')}
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <tbody>
+                        <tr n:foreach="$storage as $dir">
+                            <th scope="row" class="ps-3 fw-semibold">{$dir['label']}</th>
+                            <td class="small font-monospace fg-2 text-break">{$dir['path']}</td>
+                            <td class="text-end pe-3">
+                                <span n:if="!$dir['exists']" class="badge theme-danger">{=t('serverinfo.status.missing', 'staff')}</span>
+                                <span n:if="$dir['exists'] && $dir['writable']" class="badge theme-success">{=t('serverinfo.status.writable', 'staff')}</span>
+                                <span n:if="$dir['exists'] && !$dir['writable']" class="badge theme-warning">{=t('serverinfo.status.readonly', 'staff')}</span>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+{* Automated Maintenance & Security / Dependencies *}
+<div class="row g-3">
+    <div class="col-12 xl:col-6">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-header bg-transparent fw-semibold d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-broom fg-primary me-2" aria-hidden="true"></i>Automated Maintenance</span>
+                <form method="post" action="{$base}maintenance-run/" class="m-0">
+                    <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                    <button type="submit" class="btn-outline theme-primary btn-sm">Run Maintenance Now</button>
+                </form>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <tbody>
+                        <tr>
+                            <th scope="row" class="ps-3 fg-2 fw-normal">Schedule</th>
+                            <td class="pe-3">Hourly via <code>symfony/scheduler</code></td>
+                        </tr>
+                        <tr>
+                            <th scope="row" class="ps-3 fg-2 fw-normal">Last run</th>
+                            <td class="pe-3">{$maintenance['last_run'] ?? 'Not yet run'}</td>
+                        </tr>
+                        <tr n:if="$maintenance !== null">
+                            <th scope="row" class="ps-3 fg-2 fw-normal">Last sweep</th>
+                            <td class="pe-3 small">
+                                Disk cache: <strong>{$maintenance['disk_cache_purged'] ?? 0}</strong> &middot;
+                                Temp: <strong>{$maintenance['temp_files_purged'] ?? 0}</strong> &middot;
+                                Guests: <strong>{$maintenance['guests_purged'] ?? 0}</strong> &middot;
+                                Sessions: <strong>{$maintenance['sessions_purged'] ?? 0}</strong>
+                                ({$maintenance['duration_ms'] ?? 0} ms)
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 xl:col-6">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-header bg-transparent fw-semibold d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-shield-check fg-primary me-2" aria-hidden="true"></i>Security &amp; Dependencies</span>
+                <form method="post" action="{$base}composer-audit/" class="m-0">
+                    <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                    <button type="submit" class="btn-outline theme-secondary btn-sm">Run Composer Audit</button>
+                </form>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <tbody>
+                        <tr>
+                            <th scope="row" class="ps-3 fg-2 fw-normal">SecretBox Keyring</th>
+                            <td class="pe-3">
+                                {if $security['secretBox']['configured']}
+                                    <span class="badge theme-success">Active ({$security['secretBox']['active_kid']})</span>
+                                    <span class="small fg-2 ms-1">Rotated keys: {$security['secretBox']['rotated_keys']}</span>
+                                {else}
+                                    <span class="badge theme-warning">APP_KEY not set</span>
+                                {/if}
+                            </td>
+                        </tr>
+                        <tr>
+                            <th scope="row" class="ps-3 fg-2 fw-normal">SRI Manifest</th>
+                            <td class="pe-3">{$security['sriAssets']} hashed CSS/JS assets (SHA-384)</td>
+                        </tr>
+                        <tr>
+                            <th scope="row" class="ps-3 fg-2 fw-normal">CVE Guard / PHPUnit</th>
+                            <td class="pe-3">
+                                <span n:class="'badge me-1', $security['roaveAdvisories'] ? 'theme-success' : 'theme-secondary'">roave/security-advisories</span>
+                                <span n:class="'badge', $security['phpunit'] ? 'theme-success' : 'theme-secondary'">phpunit/phpunit</span>
+                            </td>
+                        </tr>
+                        <tr n:if="$security['audit'] !== null">
+                            <th scope="row" class="ps-3 fg-2 fw-normal">Last Composer Audit</th>
+                            <td class="pe-3 small">{$security['audit']['summary']} ({$security['audit']['checked_at']})</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

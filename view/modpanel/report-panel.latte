@@ -1,0 +1,391 @@
+{default $canControl = false}
+{default $pinnedAlerts = []}
+{default $activeAlerts = []}
+{default $manageAlerts = []}
+{default $modContext = null}
+{default $boardCsrfToken = ''}
+{default $pendingByTab = []}
+{default $permittedTabs = []}
+{default $sectionData = null}
+{default $sectionHtml = null}
+{var $alertIcons = ['info' => 'bi-info-circle-fill', 'warning' => 'bi-exclamation-triangle-fill', 'danger' => 'bi-exclamation-octagon-fill', 'success' => 'bi-check-circle-fill']}
+{var $pendingTotal = array_sum($pendingByTab)}
+
+{block content}
+<div class="container-fluid">
+    <input type="hidden" id="report-manage-csrf" value="{$reportCsrfToken}">
+    <ul class="nav nav-tabs flex-nowrap overflow-auto" aria-label="Moderation sections">
+        <li class="nav-item flex-shrink-0">
+            <a href="/modpanel/" n:class="'nav-link', $welcome ? active" aria-current="{$welcome ? 'page' : null}">
+                <i class="bi bi-shield-check me-1" aria-hidden="true"></i>Panel
+            </a>
+        </li>
+        <li n:foreach="$tabs as $key => $tab" class="nav-item flex-shrink-0">
+            <a href="/modpanel/{$key}/" n:class="'nav-link d-inline-flex align-items-center', $activeTab === $key ? active" aria-current="{$activeTab === $key ? 'page' : null}">
+                <i n:class="str_starts_with($tab['icon'], 'bi-') ? 'bi ' . $tab['icon'] : $tab['icon'], 'me-1'" aria-hidden="true"></i><span>{$tab['label']}</span>
+                <span n:if="($pendingByTab[$key] ?? 0) > 0" class="badge theme-danger rounded-pill ms-1">{$pendingByTab[$key]}</span>
+            </a>
+        </li>
+    </ul>
+
+    <div class="pt-3">
+        {* Pinned alerts appear on every report tab *}
+        <div n:if="!$welcome && $pinnedAlerts !== []" class="vstack gap-2 mb-3">
+            <div n:foreach="$pinnedAlerts as $a" class="alert theme-{$a['level']} mb-0 d-flex align-items-start gap-2" role="status">
+                <i class="bi {$alertIcons[$a['level']] ?? 'bi-info-circle-fill'} flex-shrink-0 mt-1" aria-hidden="true"></i>
+                <div class="flex-grow-1 text-break">
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                        <strong n:if="!empty($a['title'])">{$a['title']}</strong>
+                        <span class="badge badge-subtle theme-secondary">Pinned</span>
+                    </div>
+                    <div>{$a['html']|noescape}</div>
+                </div>
+            </div>
+        </div>
+
+        {if $welcome}
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <h2 class="h5 mb-0">Moderation Overview</h2>
+                <div n:if="$canControl" class="d-flex flex-wrap gap-2">
+                    <button type="button" class="btn-solid theme-primary btn-sm" data-bs-toggle="dialog" data-bs-target="#modAlertCreateDialog">
+                        <i class="bi bi-plus-circle me-1" aria-hidden="true"></i>Add Alert
+                    </button>
+                    <button type="button" class="btn-outline theme-secondary btn-sm" data-bs-toggle="dialog" data-bs-target="#modContextDialog">
+                        <i class="bi bi-pencil-square me-1" aria-hidden="true"></i>Edit Context
+                    </button>
+                </div>
+            </div>
+
+            {* Open reports queue summary cards *}
+            <section n:if="$permittedTabs !== []" class="mb-3" aria-label="Open report queues">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                    <h3 class="h6 fw-semibold mb-0">
+                        <i class="bi bi-flag-fill fg-danger me-1" aria-hidden="true"></i>Open Reports Queue
+                    </h3>
+                    <span n:if="$pendingTotal === 0" class="badge badge-subtle theme-success">All clear &mdash; no pending reports</span>
+                    <span n:if="$pendingTotal > 0" class="badge theme-danger rounded-pill">{$pendingTotal} pending</span>
+                </div>
+                <div class="row g-2">
+                    <div n:foreach="$permittedTabs as $qKey" class="col-6 sm:col-4 md:col-3 xl:col-2">
+                        <a href="/modpanel/{$qKey}/" class="card border shadow-sm text-decoration-none h-100">
+                            <div class="card-body py-2 px-3 d-flex align-items-center justify-content-between gap-2">
+                                <span class="d-inline-flex align-items-center gap-2 small fw-semibold fg-body text-truncate">
+                                    <i n:class="str_starts_with($tabs[$qKey]['icon'], 'bi-') ? 'bi ' . $tabs[$qKey]['icon'] : $tabs[$qKey]['icon'], 'fg-primary flex-shrink-0'" aria-hidden="true"></i>
+                                    <span class="text-truncate">{$tabs[$qKey]['label']}</span>
+                                </span>
+                                <span n:class="'badge rounded-pill', ($pendingByTab[$qKey] ?? 0) > 0 ? 'theme-danger' : 'badge-subtle theme-secondary'">{$pendingByTab[$qKey] ?? 0}</span>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+            </section>
+
+            {* Active alerts stack *}
+            <div n:if="$activeAlerts !== []" class="vstack gap-2 mb-3" aria-label="Moderation alerts">
+                <div n:foreach="$activeAlerts as $a" class="alert theme-{$a['level']} mb-0 d-flex align-items-start gap-2" role="status">
+                    <i class="bi {$alertIcons[$a['level']] ?? 'bi-info-circle-fill'} flex-shrink-0 mt-1" aria-hidden="true"></i>
+                    <div class="flex-grow-1 text-break">
+                        <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                            <strong n:if="!empty($a['title'])">{$a['title']}</strong>
+                            <span n:if="!empty($a['pinned'])" class="badge badge-subtle theme-secondary">Pinned</span>
+                        </div>
+                        <div>{$a['html']|noescape}</div>
+                        <div class="small fg-2 mt-1">
+                            {if !empty($a['updated_by_name'])}By {$a['updated_by_name']} &middot; {/if}
+                            Updated {$a['updated_at']}
+                            {if !empty($a['expires_at'])} &middot; Expires {$a['expires_at']}{/if}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {* Editable moderation context card *}
+            <section class="card border shadow-sm mb-3" aria-labelledby="mod-context-heading">
+                <div class="card-body">
+                    <h3 id="mod-context-heading" class="h6 fw-semibold mb-2">
+                        <i class="bi bi-journal-text fg-primary me-1" aria-hidden="true"></i>
+                        {$modContext['title'] ?? 'Moderation Guidelines & Context'}
+                    </h3>
+                    {if !empty($modContext['html'])}
+                        <div class="text-break">{$modContext['html']|noescape}</div>
+                    {else}
+                        <p class="fg-2 mb-0">Welcome to the Moderation Panel. Select a category above to view reported content.</p>
+                    {/if}
+                    <div n:if="!empty($modContext['updated_at'])" class="small fg-2 mt-3 pt-2 border-top">
+                        Last updated {$modContext['updated_at']}{if !empty($modContext['updated_by_name'])} by {$modContext['updated_by_name']}{/if}
+                    </div>
+                </div>
+            </section>
+
+            {* Manage all alerts (mod.panel.control only) *}
+            <section n:if="$canControl && $manageAlerts !== []" class="card border shadow-sm" aria-labelledby="mod-alerts-manage-heading">
+                <div class="card-body">
+                    <h3 id="mod-alerts-manage-heading" class="h6 fw-semibold mb-3">
+                        <i class="bi bi-bell-fill fg-warning me-1" aria-hidden="true"></i>Manage Alerts
+                    </h3>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Alert</th>
+                                    <th>Level</th>
+                                    <th>Status</th>
+                                    <th>Expires</th>
+                                    <th class="text-end">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr n:foreach="$manageAlerts as $a">
+                                    <td class="text-break">
+                                        <strong>{$a['title'] ?: '(No title)'}</strong>
+                                        <span n:if="!empty($a['pinned'])" class="badge badge-subtle theme-secondary ms-1">Pinned</span>
+                                        <div class="small fg-2 text-truncate" style="max-width: 28rem;">{$a['message']}</div>
+                                    </td>
+                                    <td><span class="badge badge-subtle theme-{$a['level']} text-uppercase">{$a['level']}</span></td>
+                                    <td>
+                                        {if !$a['active']}
+                                            <span class="badge badge-subtle theme-secondary">Hidden</span>
+                                        {elseif !empty($a['is_expired'])}
+                                            <span class="badge badge-subtle theme-warning">Expired</span>
+                                        {else}
+                                            <span class="badge badge-subtle theme-success">Active</span>
+                                        {/if}
+                                    </td>
+                                    <td class="small fg-2">{$a['expires_at'] ?? 'Never'}</td>
+                                    <td class="text-end">
+                                        <div class="d-inline-flex flex-wrap justify-content-end gap-1">
+                                            <button type="button" class="btn-outline theme-secondary btn-sm"
+                                                    data-mod-alert-edit
+                                                    data-alert-id="{$a['id']}"
+                                                    data-alert-title="{$a['title']}"
+                                                    data-alert-level="{$a['level']}"
+                                                    data-alert-message="{$a['message']}"
+                                                    data-alert-expires="{$a['expires_input']}"
+                                                    data-alert-pinned="{$a['pinned'] ? '1' : '0'}"
+                                                    data-alert-active="{$a['active'] ? '1' : '0'}">
+                                                Edit
+                                            </button>
+                                            <form method="post" action="/modpanel/" class="d-inline">
+                                                <input type="hidden" name="modpanel_board_token" value="{$boardCsrfToken}">
+                                                <input type="hidden" name="action" value="toggle_alert">
+                                                <input type="hidden" name="alert_id" value="{$a['id']}">
+                                                <button type="submit" class="btn-outline theme-primary btn-sm">{$a['active'] ? 'Disable' : 'Enable'}</button>
+                                            </form>
+                                            <form method="post" action="/modpanel/" class="d-inline" data-confirm="Delete this moderation alert?">
+                                                <input type="hidden" name="modpanel_board_token" value="{$boardCsrfToken}">
+                                                <input type="hidden" name="action" value="delete_alert">
+                                                <input type="hidden" name="alert_id" value="{$a['id']}">
+                                                <button type="submit" class="btn-outline theme-danger btn-sm">Delete</button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        {/if}
+
+        <div n:if="$sectionData !== null" class="tab-pane container active">
+            {include '_report_table.latte', data: $sectionData}
+        </div>
+        <div n:if="$sectionData === null && $sectionHtml !== null" class="tab-pane container active">
+            {$sectionHtml|noescape}
+        </div>
+        <section n:if="$history !== null" aria-labelledby="history-heading">
+            <h2 id="history-heading" class="h5">Resolved report history</h2>
+            <p class="fg-2">Previously closed reports, limited to sections you can moderate. Review shows the item's current status and moderator updates.</p>
+            <form method="get" action="/modpanel/history/" class="d-flex flex-wrap gap-2 mb-3">
+                <label for="history-type" class="visually-hidden">Report category</label>
+                <select id="history-type" name="type" class="form-control w-auto">
+                    <option value="">All permitted categories</option>
+                    <option n:foreach="$historyTypes as $type => $label" value="{$type}" n:attr="selected: $historyType === $type">{$label}</option>
+                </select>
+                <button type="submit" class="btn-outline theme-primary">Filter</button>
+            </form>
+            <p>{$history['total']} resolved {if $history['total'] === 1}report{else}reports{/if} &middot; Page {$history['page']} of {$history['pages']}</p>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover">
+                    <thead><tr><th>Category / item</th><th>Reason</th><th>Reported by / on</th><th>Closed by / on</th><th>Action</th></tr></thead>
+                    <tbody>
+                        <tr n:foreach="$history['rows'] as $entry">
+                            <td>{$historyTypes[$entry['type']]} #{$entry['votedfor']}</td>
+                            <td class="text-break">{$entry['reason']}</td>
+                            <td>{$entry['reporter'] ?? 'Unknown'}<br><small>{$entry['addedon']}</small></td>
+                            <td>{$entry['reviewer'] ?? 'Unknown'}<br><small>{$entry['reviewon'] ?? 'Unknown date'}</small></td>
+                            <td>
+                                <button n:if="$entry['type'] !== 'forum'" type="button" class="btn-outline theme-secondary btn-sm"
+                                    data-history="true" data-report-title="{$historyTypes[$entry['type']]} #{$entry['votedfor']}"
+                                    data-report-manage-id="{$entry['votedfor']}" data-report-manage-type="{$entry['type']}">Review</button>
+                                <span n:if="$entry['type'] === 'forum'">Unavailable</span>
+                            </td>
+                        </tr>
+                        <tr n:if="$history['rows'] === []"><td colspan="5" class="text-center">No resolved reports found.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            {include '../main/_pager.latte',
+                mode: 'window',
+                ellipsis: true,
+                page: $history['page'],
+                pages: $history['pages'],
+                mt: '',
+                ariaLabel: 'History pages',
+                pageUrl: fn($p) => '/modpanel/history/?type=' . urlencode($historyType) . '&page=' . $p
+            }
+        </section>
+        <div n:if="$sectionError" class="alert alert-danger m-4" role="alert">
+            You don't have the clearance to moderate this section.
+        </div>
+        <div n:if="$invalidTab" class="alert alert-warning m-4" role="alert">
+            Invalid moderation section selected.
+        </div>
+    </div>
+</div>
+
+<dialog n:if="$sectionData !== null || $sectionHtml !== null" class="dialog" id="modBulkCloseDialog" aria-labelledby="modBulkCloseTitle">
+    <div class="dialog-header">
+        <h2 class="dialog-title h5" id="modBulkCloseTitle">Close Selected Reports</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="dialog" aria-label="Close"></button>
+    </div>
+    <div class="dialog-body">
+        <p class="mb-3">Close <strong id="modBulkCloseCount">0</strong> selected report(s)?</p>
+        <label for="modBulkCloseReason" class="form-label">Closing remark (optional)</label>
+        <textarea id="modBulkCloseReason" class="form-control" rows="3" maxlength="1000" placeholder="Bulk closed by moderator"></textarea>
+    </div>
+    <div class="dialog-footer">
+        <button type="button" class="btn-outline theme-secondary" data-bs-dismiss="dialog">Cancel</button>
+        <button type="button" id="modBulkCloseConfirm" class="btn-solid theme-danger">Close Reports</button>
+    </div>
+</dialog>
+
+{if $welcome && $canControl}
+<dialog class="dialog dialog-scrollable dialog-lg" id="modContextDialog" aria-labelledby="modContextDialogTitle">
+    <form method="post" action="/modpanel/">
+        <input type="hidden" name="modpanel_board_token" value="{$boardCsrfToken}">
+        <input type="hidden" name="action" value="save_context">
+        <div class="dialog-header">
+            <h2 class="dialog-title h5" id="modContextDialogTitle">Edit Moderation Context</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="dialog" aria-label="Close"></button>
+        </div>
+        <div class="dialog-body">
+            <div class="mb-3">
+                <label for="modContextTitle" class="form-label">Heading</label>
+                <input id="modContextTitle" name="context_title" type="text" class="form-control" maxlength="160" value="{$modContext['title'] ?? 'Moderation Guidelines & Context'}">
+            </div>
+            <div class="mb-2">
+                <label for="modContextBody" class="form-label">Content (BBCode supported)</label>
+                <textarea id="modContextBody" name="context_body" class="form-control" rows="8" maxlength="65535">{$modContext['body'] ?? ''}</textarea>
+            </div>
+        </div>
+        <div class="dialog-footer">
+            <button type="button" class="btn-outline theme-secondary" data-bs-dismiss="dialog">Cancel</button>
+            <button type="submit" class="btn-solid theme-primary">Save Context</button>
+        </div>
+    </form>
+</dialog>
+
+<dialog class="dialog dialog-scrollable" id="modAlertCreateDialog" aria-labelledby="modAlertCreateTitle">
+    <form method="post" action="/modpanel/">
+        <input type="hidden" name="modpanel_board_token" value="{$boardCsrfToken}">
+        <input type="hidden" name="action" value="create_alert">
+        <div class="dialog-header">
+            <h2 class="dialog-title h5" id="modAlertCreateTitle">Add Moderation Alert</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="dialog" aria-label="Close"></button>
+        </div>
+        <div class="dialog-body">
+            <div class="mb-3">
+                <label for="modAlertNewTitle" class="form-label">Title (optional)</label>
+                <input id="modAlertNewTitle" name="title" type="text" class="form-control" maxlength="160" placeholder="e.g. Spam wave notice">
+            </div>
+            <div class="mb-3">
+                <label for="modAlertNewLevel" class="form-label">Severity</label>
+                <select id="modAlertNewLevel" name="level" class="form-control">
+                    <option value="info">Info</option>
+                    <option value="warning">Warning</option>
+                    <option value="danger">Danger / Urgent</option>
+                    <option value="success">Success / Resolved</option>
+                </select>
+            </div>
+            <div class="mb-3">
+                <label for="modAlertNewMessage" class="form-label">Message (BBCode supported)</label>
+                <textarea id="modAlertNewMessage" name="message" class="form-control" rows="4" maxlength="5000" required></textarea>
+            </div>
+            <div class="mb-3">
+                <label for="modAlertNewExpires" class="form-label">Expires at (optional)</label>
+                <input id="modAlertNewExpires" name="expires_at" type="datetime-local" class="form-control">
+            </div>
+            <div class="d-flex flex-wrap gap-3">
+                <div class="form-check">
+                    <input id="modAlertNewPinned" name="pinned" type="checkbox" value="1" class="form-check-input">
+                    <label for="modAlertNewPinned" class="form-check-label">Pin across all modpanel tabs</label>
+                </div>
+                <div class="form-check">
+                    <input id="modAlertNewActive" name="active" type="checkbox" value="1" class="form-check-input" checked>
+                    <label for="modAlertNewActive" class="form-check-label">Active</label>
+                </div>
+            </div>
+        </div>
+        <div class="dialog-footer">
+            <button type="button" class="btn-outline theme-secondary" data-bs-dismiss="dialog">Cancel</button>
+            <button type="submit" class="btn-solid theme-primary">Add Alert</button>
+        </div>
+    </form>
+</dialog>
+
+<dialog class="dialog dialog-scrollable" id="modAlertEditDialog" aria-labelledby="modAlertEditTitle">
+    <form method="post" action="/modpanel/">
+        <input type="hidden" name="modpanel_board_token" value="{$boardCsrfToken}">
+        <input type="hidden" name="action" value="update_alert">
+        <input type="hidden" name="alert_id" id="modAlertEditId" value="">
+        <div class="dialog-header">
+            <h2 class="dialog-title h5" id="modAlertEditTitle">Edit Moderation Alert</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="dialog" aria-label="Close"></button>
+        </div>
+        <div class="dialog-body">
+            <div class="mb-3">
+                <label for="modAlertEditTitleInput" class="form-label">Title (optional)</label>
+                <input id="modAlertEditTitleInput" name="title" type="text" class="form-control" maxlength="160">
+            </div>
+            <div class="mb-3">
+                <label for="modAlertEditLevel" class="form-label">Severity</label>
+                <select id="modAlertEditLevel" name="level" class="form-control">
+                    <option value="info">Info</option>
+                    <option value="warning">Warning</option>
+                    <option value="danger">Danger / Urgent</option>
+                    <option value="success">Success / Resolved</option>
+                </select>
+            </div>
+            <div class="mb-3">
+                <label for="modAlertEditMessage" class="form-label">Message (BBCode supported)</label>
+                <textarea id="modAlertEditMessage" name="message" class="form-control" rows="4" maxlength="5000" required></textarea>
+            </div>
+            <div class="mb-3">
+                <label for="modAlertEditExpires" class="form-label">Expires at (optional)</label>
+                <input id="modAlertEditExpires" name="expires_at" type="datetime-local" class="form-control">
+            </div>
+            <div class="d-flex flex-wrap gap-3">
+                <div class="form-check">
+                    <input id="modAlertEditPinned" name="pinned" type="checkbox" value="1" class="form-check-input">
+                    <label for="modAlertEditPinned" class="form-check-label">Pin across all modpanel tabs</label>
+                </div>
+                <div class="form-check">
+                    <input id="modAlertEditActive" name="active" type="checkbox" value="1" class="form-check-input">
+                    <label for="modAlertEditActive" class="form-check-label">Active</label>
+                </div>
+            </div>
+        </div>
+        <div class="dialog-footer">
+            <button type="button" class="btn-outline theme-secondary" data-bs-dismiss="dialog">Cancel</button>
+            <button type="submit" class="btn-solid theme-primary">Save Changes</button>
+        </div>
+    </form>
+</dialog>
+{/if}
+{/block}
+
+{block page_scripts}
+<script src="{=asset('/static/js/purify.min.js')}" integrity="{=sri('/static/js/purify.min.js')}" crossorigin="anonymous" nonce="{$csp_nonce ?? null}"></script>
+<script src="{=asset('/static/js/modpanel.min.js')}" integrity="{=sri('/static/js/modpanel.min.js')}" crossorigin="anonymous" nonce="{$csp_nonce ?? null}"></script>
+{/block}

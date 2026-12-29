@@ -1,0 +1,538 @@
+{* staff/sections/user-accounts.latte: search, filter, and edit user accounts from the staff panel *}
+
+{if $view === 'list'}
+
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <div>
+        <div class="d-flex align-items-center gap-2">
+            <h4 class="fw-bold m-0"><i class="bi bi-person-lines-fill fg-primary me-2"></i>{=t('accounts.title', 'staff')}</h4>
+            <span class="badge badge-subtle theme-secondary rounded-pill">{=t('accounts.summary', 'staff', ['%count%' => $total])}</span>
+        </div>
+        <p class="fg-2 mb-0 small">{=t('accounts.description', 'staff')}</p>
+    </div>
+
+    <form method="get" action="{$base}" class="d-flex flex-wrap gap-2">
+        <input n:if="$filter !== 'all'" type="hidden" name="filter" value="{$filter}">
+        <div class="input-group input-group-sm" style="width: 18rem;">
+            <input type="search" class="form-control" name="q" value="{$q}" placeholder="{=t('accounts.search.placeholder', 'staff')}" aria-label="{=t('accounts.search.placeholder', 'staff')}" maxlength="80">
+            <button class="btn-outline theme-secondary" type="submit" aria-label="{=t('search', 'staff')}"><i class="bi bi-search"></i></button>
+        </div>
+        <a n:if="$q !== '' || $filter !== 'all'" href="{$base}" class="btn-outline theme-secondary btn-sm">{=t('clear', 'common')}</a>
+    </form>
+</div>
+
+{* Filter pills *}
+<div class="d-flex flex-wrap gap-1 mb-3">
+    <a n:foreach="$filters as $f"
+       href="{$base}?{http_build_query(array_filter(['q' => $q, 'filter' => $f !== 'all' ? $f : null]))}"
+       n:class="$filter === $f ? 'btn-solid theme-primary btn-sm rounded-pill px-3' : 'btn-outline theme-secondary btn-sm rounded-pill px-3'">
+        {=t('accounts.filter.' . $f, 'staff')}
+    </a>
+</div>
+
+<div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr class="small fg-2">
+                    <th class="ps-4">{=t('user', 'staff')}</th>
+                    <th>{=t('role', 'staff')}</th>
+                    <th class="d-none lg:d-table-cell">{=t('accounts.col.activity', 'staff')}</th>
+                    <th>{=t('status', 'staff')}</th>
+                    <th class="text-end pe-4">{=t('blocks.actions', 'staff')}</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr n:foreach="$users as $u">
+                    <td class="ps-4">
+                        <div>
+                            <a href="/user/{$u['username']|escapeUrl}/" class="fw-semibold text-decoration-none">{$u['username']}</a>
+                            <span class="badge badge-subtle theme-secondary rounded-pill ms-1">#{$u['id']}</span>
+                        </div>
+                        <div class="small fg-2 text-break">{$u['email']}</div>
+                    </td>
+                    <td>
+                        {if $u['role_name'] !== ''}{$u['role_name']}{else}<span class="fg-danger">{=t('user.no.role', 'staff', ['%class%' => $u['class']])}</span>{/if}
+                    </td>
+                    <td class="d-none lg:d-table-cell small fg-2">
+                        <div n:if="!empty($u['last_access'])">{=t('accounts.last.seen', 'staff')}: {$u['last_access']}</div>
+                        <div n:if="!empty($u['ip'])" class="font-monospace">{$u['ip']}</div>
+                    </td>
+                    <td>
+                        <div class="d-flex flex-wrap gap-1">
+                            <span n:class="'badge badge-subtle rounded-pill', $u['enabled'] === 'yes' ? theme-success : theme-secondary">
+                                {$u['enabled'] === 'yes' ? t('enabled', 'staff') : t('accounts.disabled', 'staff')}
+                            </span>
+                            <span n:if="$u['status'] === 'pending'" class="badge badge-subtle theme-warning rounded-pill">{=t('accounts.filter.pending', 'staff')}</span>
+                            <span n:if="$u['ban_active']" class="badge badge-subtle theme-danger rounded-pill">{=t('watchlist.banned', 'staff')}</span>
+                            <span n:if="(int) $u['password_locked'] === 1" class="badge badge-subtle theme-danger rounded-pill"><i class="bi bi-lock-fill me-1"></i>{=t('accounts.filter.locked', 'staff')}</span>
+                            <span n:if="$u['warned'] === 'yes'" class="badge badge-subtle theme-warning rounded-pill">{=t('accounts.filter.warned', 'staff')}</span>
+                            <span n:if="$u['watched']" class="badge badge-subtle theme-info rounded-pill"><i class="bi bi-eye-fill me-1"></i>{=t('watchlist.title', 'staff')}</span>
+                            <span n:if="(int) $u['deleted'] === 1" class="badge badge-subtle theme-danger rounded-pill">{=t('watchlist.deleted', 'staff')}</span>
+                        </div>
+                    </td>
+                    <td class="text-end pe-4">
+                        <div class="d-inline-flex flex-wrap justify-content-end gap-1">
+                            {if (int) $u['id'] === $me}
+                                <span class="small fg-2 align-self-center px-2">{=t('you', 'staff')}</span>
+                            {else}
+                                <a href="{$base}edit/{$u['id']}/" class="btn-outline theme-primary btn-sm rounded-pill px-3">
+                                    <i class="bi bi-pencil-square me-1"></i>{=t('role.edit', 'staff')}
+                                </a>
+                                <a n:if="$canAssignRole" href="{$rolesBase}edit/{$u['id']}/" class="btn-outline theme-secondary btn-sm rounded-pill px-3">
+                                    <i class="bi bi-shield-lock me-1"></i>{=t('role', 'staff')}
+                                </a>
+                            {/if}
+                        </div>
+                    </td>
+                </tr>
+                <tr n:if="!$users">
+                    <td colspan="5" class="text-center fg-2 py-4">{=t('users.empty', 'staff')}</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{include '../../main/_pager.latte',
+    mode: 'window',
+    page: $page,
+    pages: $totalPages,
+    arrows: true,
+    pill: true,
+    prevLabel: t('pagination.prev', 'staff'),
+    nextLabel: t('pagination.next', 'staff'),
+    summary: t('logs.page', 'staff', ['%page%' => $page, '%pages%' => $totalPages]),
+    ariaLabel: t('users.pages.aria', 'staff'),
+    pageUrl: fn($p) => $base . '?' . http_build_query(array_filter(['q' => $q, 'filter' => $filter !== 'all' ? $filter : null, 'page' => $p > 1 ? $p : null]))
+}
+
+{elseif $view === 'form'}
+
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <div>
+        <h4 class="fw-bold m-0">
+            <i class="bi bi-person-lines-fill fg-primary me-2"></i>{$target['username']}
+            <span class="badge badge-subtle theme-secondary rounded-pill fs-6 ms-1">#{$target['id']}</span>
+            <span n:if="$target['role_name'] !== ''" class="badge badge-subtle theme-info rounded-pill fs-6 ms-1">{$target['role_name']}</span>
+        </h4>
+        <div class="small fg-2 mt-1">
+            {=t('accounts.joined', 'staff')}: {$target['added'] ?: '-'}
+            &middot; {=t('accounts.last.seen', 'staff')}: {$target['last_access'] ?: '-'}
+            &middot; IP: <span class="font-monospace">{$target['ip'] ?: '-'}</span>
+        </div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="/user/{$target['username']|escapeUrl}/" class="btn-outline theme-secondary btn-sm rounded-pill px-3" target="_blank" rel="noopener">
+            <i class="bi bi-box-arrow-up-right me-1"></i>{=t('profile', 'common')}
+        </a>
+        <a n:if="$canAssignRole && !$isSelf" href="{$roleEditUrl}" class="btn-outline theme-primary btn-sm rounded-pill px-3">
+            <i class="bi bi-shield-lock me-1"></i>{=t('users.title', 'staff')}
+        </a>
+        <a href="{$base}" class="btn-outline theme-secondary btn-sm rounded-pill px-3">
+            <i class="bi bi-arrow-left me-1"></i>{=t('users.all', 'staff')}
+        </a>
+    </div>
+</div>
+
+{* Status badges strip *}
+<div class="d-flex flex-wrap gap-1 mb-3">
+    <span n:class="'badge badge-subtle rounded-pill', $target['enabled'] === 'yes' ? theme-success : theme-secondary">
+        {$target['enabled'] === 'yes' ? t('enabled', 'staff') : t('accounts.disabled', 'staff')}
+    </span>
+    <span n:if="$target['status'] === 'pending'" class="badge badge-subtle theme-warning rounded-pill">{=t('accounts.filter.pending', 'staff')}</span>
+    <span n:if="$accountStatus['banned']" class="badge badge-subtle theme-danger rounded-pill">{=t('watchlist.banned', 'staff')}</span>
+    <span n:if="$accountStatus['password_locked']" class="badge badge-subtle theme-danger rounded-pill"><i class="bi bi-lock-fill me-1"></i>{=t('accounts.filter.locked', 'staff')}</span>
+    <span n:if="$target['warned'] === 'yes'" class="badge badge-subtle theme-warning rounded-pill">{=t('accounts.filter.warned', 'staff')}</span>
+    <span n:if="$target['forumbanned'] === 'yes'" class="badge badge-subtle theme-secondary rounded-pill">{=t('accounts.forum.banned', 'staff')}</span>
+    <span n:if="$accountStatus['watched']" class="badge badge-subtle theme-info rounded-pill"><i class="bi bi-eye-fill me-1"></i>{=t('watchlist.title', 'staff')}</span>
+    <span n:if="$accountStatus['deleted']" class="badge badge-subtle theme-danger rounded-pill">{=t('watchlist.deleted', 'staff')}</span>
+    <span n:if="$hasTotp" class="badge badge-subtle theme-success rounded-pill"><i class="bi bi-shield-check me-1"></i>2FA</span>
+    <span n:if="$passkeyCount > 0" class="badge badge-subtle theme-info rounded-pill"><i class="bi bi-key-fill me-1"></i>{$passkeyCount} Passkey(s)</span>
+</div>
+
+<div n:if="$errors" class="alert theme-danger" role="alert">
+    <ul class="mb-0 ps-3">
+        <li n:foreach="$errors as $e">{$e}</li>
+    </ul>
+</div>
+
+<div n:if="$isSelf" class="alert theme-secondary" role="alert">
+    <i class="bi bi-lock-fill me-1"></i>{=t('accounts.self.denied', 'staff')}
+</div>
+<div n:if="!$isSelf && !$manageable" class="alert theme-secondary" role="alert">
+    <i class="bi bi-lock-fill me-1"></i>{=t('user.view.only', 'staff')}
+</div>
+
+{* ---- 1. Account & Profile Details ---- *}
+<form method="post" action="{$base}edit/{$target['id']}/" class="card border-0 shadow-sm rounded-4 mb-4">
+    <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+    <div class="card-body p-4">
+        <h5 class="fw-bold mb-3"><i class="bi bi-person-gear fg-primary me-2"></i>{=t('accounts.section.profile', 'staff')}</h5>
+        <div class="row g-3">
+            <div class="col-12 md:col-6">
+                <label for="ua_username" class="form-label small fw-bold">{=t('accounts.field.username', 'staff')}</label>
+                <input type="text" id="ua_username" name="username" value="{$form['username']}" maxlength="40" class="form-control" required n:attr="disabled => !$editable">
+            </div>
+            <div class="col-12 md:col-6">
+                <label for="ua_email" class="form-label small fw-bold">{=t('accounts.field.email', 'staff')}</label>
+                <input type="email" id="ua_email" name="email" value="{$form['email']}" maxlength="80" class="form-control" required n:attr="disabled => !$editable">
+            </div>
+            <div class="col-12 md:col-6">
+                <label for="ua_title" class="form-label small fw-bold">{=t('accounts.field.title', 'staff')}</label>
+                <input type="text" id="ua_title" name="title" value="{$form['title']}" maxlength="30" class="form-control" n:attr="disabled => !$editable">
+            </div>
+            <div class="col-12 md:col-6">
+                <label for="ua_avatar" class="form-label small fw-bold">{=t('accounts.field.avatar', 'staff')}</label>
+                <input type="text" id="ua_avatar" name="avatar" value="{$form['avatar']}" maxlength="100" class="form-control" placeholder="/image/.../thumb/ or leave blank" n:attr="disabled => !$editable">
+            </div>
+            <div class="col-12 md:col-4">
+                <label for="ua_country" class="form-label small fw-bold">{=t('accounts.field.country', 'staff')}</label>
+                <select id="ua_country" name="country" class="form-control" n:attr="disabled => !$editable">
+                    <option value="0">{=t('none', 'staff')}</option>
+                    <option n:foreach="$countries as $c" value="{$c['id']}" n:attr="selected => (int) $c['id'] === (int) $form['country']">{$c['name']}</option>
+                </select>
+            </div>
+            <div class="col-12 md:col-4">
+                <label for="ua_privacy" class="form-label small fw-bold">{=t('accounts.field.privacy', 'staff')}</label>
+                <select id="ua_privacy" name="privacy" class="form-control" n:attr="disabled => !$editable">
+                    <option n:foreach="['normal', 'low', 'strong'] as $pv" value="{$pv}" n:attr="selected => $form['privacy'] === $pv">{ucfirst($pv)}</option>
+                </select>
+            </div>
+            <div class="col-12 md:col-4">
+                <label for="ua_status" class="form-label small fw-bold">{=t('status', 'staff')}</label>
+                <select id="ua_status" name="status" class="form-control" n:attr="disabled => !$editable">
+                    <option value="confirmed" n:attr="selected => $form['status'] === 'confirmed'">Confirmed</option>
+                    <option value="pending" n:attr="selected => $form['status'] === 'pending'">Pending</option>
+                </select>
+            </div>
+            <div class="col-12">
+                <label for="ua_signature" class="form-label small fw-bold">{=t('accounts.field.signature', 'staff')}</label>
+                <textarea id="ua_signature" name="signature" rows="2" maxlength="200" class="form-control" n:attr="disabled => !$editable">{$form['signature']}</textarea>
+            </div>
+
+            {* Password reset *}
+            <div class="col-12 pt-2 border-top">
+                <div class="row g-3 align-items-end">
+                    <div class="col-12 md:col-6">
+                        <label for="ua_new_password" class="form-label small fw-bold">{=t('accounts.field.new_password', 'staff')}</label>
+                        <input type="password" id="ua_new_password" name="new_password" value="" autocomplete="new-password" maxlength="256" class="form-control" placeholder="{=t('keep.secret.placeholder', 'staff')}" n:attr="disabled => !$editable">
+                        <div class="form-text">{=t('accounts.password.help', 'staff')}</div>
+                    </div>
+                    <div class="col-12 md:col-6 pb-2">
+                        <label class="d-inline-flex align-items-center gap-2 small fw-semibold">
+                            <div class="switch"><input type="checkbox" role="switch" switch name="change_password" value="1" id="ua_change_password" n:attr="disabled => !$editable"></div>
+                            <span>{=t('accounts.field.change_password', 'staff')}</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            {* Account flags *}
+            <div class="col-12 pt-2 border-top">
+                <div class="row g-3">
+                    <div class="col-12 sm:col-6 lg:col-3">
+                        <input type="hidden" name="enabled" value="no">
+                        <label class="d-inline-flex align-items-center gap-2 small fw-bold">
+                            <div class="switch"><input type="checkbox" role="switch" switch name="enabled" value="yes" n:attr="checked => $form['enabled'] === 'yes', disabled => !$editable"></div>
+                            <span>{=t('accounts.flag.enabled', 'staff')}</span>
+                        </label>
+                    </div>
+                    <div class="col-12 sm:col-6 lg:col-3">
+                        <input type="hidden" name="warned" value="no">
+                        <label class="d-inline-flex align-items-center gap-2 small fw-bold">
+                            <div class="switch"><input type="checkbox" role="switch" switch name="warned" value="yes" n:attr="checked => $form['warned'] === 'yes', disabled => !$editable"></div>
+                            <span>{=t('accounts.filter.warned', 'staff')}</span>
+                        </label>
+                    </div>
+                    <div class="col-12 sm:col-6 lg:col-3">
+                        <input type="hidden" name="forumbanned" value="no">
+                        <label class="d-inline-flex align-items-center gap-2 small fw-bold">
+                            <div class="switch"><input type="checkbox" role="switch" switch name="forumbanned" value="yes" n:attr="checked => $form['forumbanned'] === 'yes', disabled => !$editable"></div>
+                            <span>{=t('accounts.forum.banned', 'staff')}</span>
+                        </label>
+                    </div>
+                    <div class="col-12 sm:col-6 lg:col-3">
+                        <input type="hidden" name="hideshoutbox" value="no">
+                        <label class="d-inline-flex align-items-center gap-2 small fw-bold">
+                            <div class="switch"><input type="checkbox" role="switch" switch name="hideshoutbox" value="yes" n:attr="checked => $form['hideshoutbox'] === 'yes', disabled => !$editable"></div>
+                            <span>{=t('accounts.flag.hideshoutbox', 'staff')}</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            {* Profile Visibility Overrides *}
+            <div class="col-12 pt-3 border-top">
+                <div class="fw-bold small text-uppercase fg-2 mb-2">
+                    <i class="bi bi-eye-slash me-1" aria-hidden="true"></i>{=t('accounts.section.profile_visibility', 'staff')}
+                </div>
+                <div class="row g-3 mb-3">
+                    <div class="col-12 sm:col-6 lg:col-4">
+                        <input type="hidden" name="profile_hide_tabs" value="0">
+                        <label class="d-inline-flex align-items-center gap-2 small fw-bold">
+                            <div class="switch"><input type="checkbox" role="switch" switch name="profile_hide_tabs" value="1" n:attr="checked => !empty($profileHide['hide_tabs']), disabled => !$editable"></div>
+                            <span>{=t('accounts.flag.hide_profile_tabs', 'staff')}</span>
+                        </label>
+                    </div>
+                    <div class="col-12 sm:col-6 lg:col-4">
+                        <input type="hidden" name="profile_hide_message" value="0">
+                        <label class="d-inline-flex align-items-center gap-2 small fw-bold">
+                            <div class="switch"><input type="checkbox" role="switch" switch name="profile_hide_message" value="1" n:attr="checked => !empty($profileHide['hide_message']), disabled => !$editable"></div>
+                            <span>{=t('accounts.flag.hide_message_btn', 'staff')}</span>
+                        </label>
+                    </div>
+                    <div class="col-12 sm:col-6 lg:col-4">
+                        <input type="hidden" name="profile_hide_report" value="0">
+                        <label class="d-inline-flex align-items-center gap-2 small fw-bold">
+                            <div class="switch"><input type="checkbox" role="switch" switch name="profile_hide_report" value="1" n:attr="checked => !empty($profileHide['hide_report']), disabled => !$editable"></div>
+                            <span>{=t('accounts.flag.hide_report_btn', 'staff')}</span>
+                        </label>
+                    </div>
+                    <div class="col-12 sm:col-6 lg:col-4">
+                        <input type="hidden" name="profile_hide_add_friend" value="0">
+                        <label class="d-inline-flex align-items-center gap-2 small fw-bold">
+                            <div class="switch"><input type="checkbox" role="switch" switch name="profile_hide_add_friend" value="1" n:attr="checked => !empty($profileHide['hide_add_friend']), disabled => !$editable"></div>
+                            <span>{=t('accounts.flag.hide_friend_btn', 'staff')}</span>
+                        </label>
+                    </div>
+                    <div class="col-12 sm:col-6 lg:col-4">
+                        <input type="hidden" name="profile_hide_reputation" value="0">
+                        <label class="d-inline-flex align-items-center gap-2 small fw-bold">
+                            <div class="switch"><input type="checkbox" role="switch" switch name="profile_hide_reputation" value="1" n:attr="checked => !empty($profileHide['hide_reputation']), disabled => !$editable"></div>
+                            <span>{=t('accounts.flag.hide_reputation', 'staff')}</span>
+                        </label>
+                    </div>
+                    <div class="col-12 sm:col-6 lg:col-4">
+                        <input type="hidden" name="profile_hide_grid" value="0">
+                        <label class="d-inline-flex align-items-center gap-2 small fw-bold">
+                            <div class="switch"><input type="checkbox" role="switch" switch name="profile_hide_grid" value="1" n:attr="checked => !empty($profileHide['hide_profile_grid']), disabled => !$editable"></div>
+                            <span>{=t('accounts.flag.hide_profile_grid', 'staff')}</span>
+                        </label>
+                    </div>
+                    <div class="col-12 sm:col-6 lg:col-4">
+                        <input type="hidden" name="profile_hide_wall" value="0">
+                        <label class="d-inline-flex align-items-center gap-2 small fw-bold">
+                            <div class="switch"><input type="checkbox" role="switch" switch name="profile_hide_wall" value="1" n:attr="checked => !empty($profileHide['hide_profile_wall']), disabled => !$editable"></div>
+                            <span>{=t('accounts.flag.hide_profile_wall', 'staff')}</span>
+                        </label>
+                    </div>
+                </div>
+                <div class="small fw-semibold fg-2 mb-1">{=t('accounts.field.hide_specific_tabs', 'staff')}</div>
+                <div class="d-flex flex-wrap gap-3">
+                    <label n:foreach="['friends' => 'Friends', 'blog' => 'Blog', 'uploads' => 'Uploads', 'reputation' => 'Reputation'] as $tabKey => $tabLabel" class="d-inline-flex align-items-center gap-2 small">
+                        <input type="checkbox" class="check" name="profile_hidden_tabs[]" value="{$tabKey}" n:attr="checked => in_array($tabKey, $profileHide['hidden_tabs'] ?? [], true), disabled => !$editable">
+                        <span>{$tabLabel}</span>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <div n:if="$editable" class="mt-4">
+            <button type="submit" class="btn-solid theme-primary rounded-pill px-4">
+                <i class="bi bi-check-lg me-1"></i>{=t('save.changes', 'staff')}
+            </button>
+            <span class="small fg-2 ms-2">{=t('user.session.notice', 'staff')}</span>
+        </div>
+    </div>
+</form>
+
+{* ---- 2. Security & Quick Tools ---- *}
+<div n:if="$editable" class="card border-0 shadow-sm rounded-4 mb-4">
+    <div class="card-body p-4">
+        <h5 class="fw-bold mb-3"><i class="bi bi-shield-lock fg-primary me-2"></i>{=t('accounts.section.security', 'staff')}</h5>
+        <form method="post" action="{$base}tool/{$target['id']}/" class="row g-3">
+            <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+            <div n:if="$target['status'] === 'pending' || $target['enabled'] !== 'yes'" class="col-12 md:col-6 xl:col-3">
+                <button type="submit" name="ctl" value="confirm" class="btn-outline theme-success w-100">
+                    <i class="bi bi-patch-check me-1"></i>{=t('accounts.btn.confirm', 'staff')}
+                </button>
+                <div class="form-text">{=t('accounts.btn.confirm.help', 'staff')}</div>
+            </div>
+            <div n:if="$accountStatus['password_locked'] || $accountStatus['failed_logins'] > 0" class="col-12 md:col-6 xl:col-3">
+                <button type="submit" name="ctl" value="unlock_password" class="btn-outline theme-warning w-100">
+                    <i class="bi bi-unlock me-1"></i>{=t('accounts.btn.unlock', 'staff')} ({$accountStatus['failed_logins']})
+                </button>
+                <div class="form-text">{=t('accounts.btn.unlock.help', 'staff')}</div>
+            </div>
+            <div class="col-12 md:col-6 xl:col-3">
+                <button type="submit" name="ctl" value="logout" class="btn-outline theme-secondary w-100">
+                    <i class="bi bi-box-arrow-right me-1"></i>{=t('accounts.btn.logout', 'staff')}
+                </button>
+                <div class="form-text">{=t('accounts.btn.logout.help', 'staff')}</div>
+            </div>
+            <div class="col-12 md:col-6 xl:col-3">
+                <button type="submit" name="ctl" value="reset2fa" class="btn-outline theme-secondary w-100"
+                        data-confirm="{=t('accounts.btn.reset2fa.confirm', 'staff')}">
+                    <i class="bi bi-shield-x me-1"></i>{=t('accounts.btn.reset2fa', 'staff')}
+                </button>
+                <div class="form-text">{=t('accounts.btn.reset2fa.help', 'staff')}</div>
+            </div>
+        </form>
+
+        {* Watch list toggle *}
+        <div class="pt-3 mt-3 border-top">
+            {if $accountStatus['watched']}
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                    <span class="small fw-semibold"><i class="bi bi-eye-fill fg-primary me-1"></i>{=t('accounts.watched.active', 'staff')}</span>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a href="{$watchlistUrl}" class="btn-outline theme-info btn-sm rounded-pill px-3">
+                            <i class="bi bi-journal-text me-1"></i>{=t('watchlist.view', 'staff')}
+                        </a>
+                        <form method="post" action="{$base}tool/{$target['id']}/">
+                            <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                            <button type="submit" name="ctl" value="unwatch" class="btn-outline theme-secondary btn-sm rounded-pill px-3">
+                                <i class="bi bi-eye-slash me-1"></i>{=t('accounts.btn.unwatch', 'staff')}
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            {else}
+                <form method="post" action="{$base}tool/{$target['id']}/" class="d-flex flex-wrap align-items-end gap-2">
+                    <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                    <div class="flex-grow-1" style="min-width: 14rem;">
+                        <label for="ua_watch_reason" class="form-label small fw-bold mb-1">{=t('watchlist.title', 'staff')} &mdash; {=t('watchlist.reason', 'staff')}</label>
+                        <input type="text" id="ua_watch_reason" name="reason" maxlength="500" class="form-control form-control-sm" placeholder="{=t('optional', 'staff')}">
+                    </div>
+                    <button type="submit" name="ctl" value="watch" class="btn-outline theme-warning btn-sm rounded-pill px-3">
+                        <i class="bi bi-eye me-1"></i>{=t('accounts.btn.watch', 'staff')}
+                    </button>
+                </form>
+            {/if}
+        </div>
+    </div>
+</div>
+
+{* ---- 3. Moderation: Ban, Warn & Soft Delete ---- *}
+<div n:if="$editable || $canDelete" class="row g-3 mb-4">
+    <div n:if="$editable" class="col-12 lg:col-6">
+        <form method="post" action="{$base}tool/{$target['id']}/" class="card border-0 shadow-sm rounded-4 h-100">
+            <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+            <div class="card-body p-4">
+                <h6 class="fw-bold mb-3"><i class="bi bi-slash-circle-fill text-danger me-1"></i>{=t('accounts.section.ban', 'staff')}</h6>
+                {if $accountStatus['banned']}
+                    <div class="alert theme-danger">
+                        {=t('watchlist.banned', 'staff')}{if $accountStatus['ban_until']} &mdash; {$accountStatus['ban_until']}{else} ({=t('accounts.ban.permanent', 'staff')}){/if}
+                        <div n:if="$accountStatus['ban_reason'] !== ''" class="small mt-1">{$accountStatus['ban_reason']}</div>
+                    </div>
+                    <button type="submit" name="ctl" value="unban" class="btn-solid theme-success rounded-pill px-4">
+                        <i class="bi bi-unlock me-1"></i>{=t('accounts.btn.unban', 'staff')}
+                    </button>
+                {else}
+                    <label for="ua_ban_reason" class="form-label small fw-bold">{=t('watchlist.reason', 'staff')}</label>
+                    <input type="text" id="ua_ban_reason" name="reason" maxlength="500" class="form-control mb-3" required>
+                    <div class="row g-2">
+                        <div class="col-7">
+                            <label for="ua_ban_days" class="form-label small fw-bold">{=t('accounts.ban.duration', 'staff')}</label>
+                            <select id="ua_ban_days" name="ban_days" class="form-control">
+                                <option n:foreach="[1, 3, 7, 14, 30, 90, 365] as $d" value="{$d}" n:attr="selected => $d === 7">{$d}d</option>
+                                <option value="perm">{=t('accounts.ban.permanent', 'staff')}</option>
+                            </select>
+                        </div>
+                        <div class="col-5">
+                            <label for="ua_ban_custom" class="form-label small fw-bold">{=t('accounts.ban.custom_days', 'staff')}</label>
+                            <input type="number" id="ua_ban_custom" name="ban_custom" min="1" max="3650" class="form-control">
+                        </div>
+                    </div>
+                    <button type="submit" name="ctl" value="ban" class="btn-solid theme-danger rounded-pill px-4 mt-3">
+                        <i class="bi bi-slash-circle me-1"></i>{=t('accounts.btn.ban', 'staff')}
+                    </button>
+                {/if}
+            </div>
+        </form>
+    </div>
+
+    <div n:if="$editable" class="col-12 lg:col-6">
+        <form method="post" action="{$base}tool/{$target['id']}/" class="card border-0 shadow-sm rounded-4 h-100">
+            <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+            <input type="hidden" name="ctl" value="warn">
+            <div class="card-body p-4">
+                <h6 class="fw-bold mb-3"><i class="bi bi-exclamation-triangle-fill text-warning me-1"></i>{=t('accounts.section.warn', 'staff')}</h6>
+                <label for="ua_warn_reason" class="form-label small fw-bold">{=t('watchlist.reason', 'staff')}</label>
+                <input type="text" id="ua_warn_reason" name="reason" maxlength="500" class="form-control mb-3" required>
+                <div class="row g-2">
+                    <div class="col-6">
+                        <label for="ua_warn_expiry" class="form-label small fw-bold">{=t('accounts.warn.days', 'staff')}</label>
+                        <input type="number" id="ua_warn_expiry" name="expiry" min="1" max="3650" value="7" class="form-control" required>
+                    </div>
+                    <div class="col-6">
+                        <label for="ua_warn_type" class="form-label small fw-bold">{=t('accounts.warn.type', 'staff')}</label>
+                        <input type="text" id="ua_warn_type" name="type" maxlength="50" placeholder="Warning" class="form-control">
+                    </div>
+                </div>
+                <button type="submit" class="btn-outline theme-warning rounded-pill px-4 mt-3">
+                    <i class="bi bi-exclamation-triangle me-1"></i>{=t('accounts.btn.warn', 'staff')}
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <div n:if="$canDelete" class="col-12">
+        <form method="post" action="{$base}tool/{$target['id']}/" class="card border border-danger shadow-sm rounded-4">
+            <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+            <div class="card-body p-4">
+                <h6 class="fw-bold text-danger mb-2"><i class="bi bi-trash3-fill me-1"></i>{=t('accounts.section.danger', 'staff')}</h6>
+                {if $accountStatus['deleted']}
+                    <div class="alert theme-danger">
+                        {=t('watchlist.deleted', 'staff')} ({$accountStatus['deleted_at'] ?? '-'})
+                        <div n:if="$accountStatus['delete_reason'] !== ''" class="small mt-1">{$accountStatus['delete_reason']}</div>
+                    </div>
+                    <button type="submit" name="ctl" value="restore" class="btn-solid theme-success rounded-pill px-4">
+                        <i class="bi bi-arrow-counterclockwise me-1"></i>{=t('accounts.btn.restore', 'staff')}
+                    </button>
+                {else}
+                    <p class="small fg-2 mb-2">{=t('accounts.delete.help', 'staff')}</p>
+                    <div class="d-flex flex-wrap gap-2">
+                        <input type="text" name="reason" maxlength="500" class="form-control flex-grow-1" style="min-width: 14rem;" placeholder="{=t('watchlist.reason', 'staff')}" required>
+                        <button type="submit" name="ctl" value="delete" class="btn-solid theme-danger rounded-pill px-4"
+                                data-confirm="{=t('accounts.btn.delete.confirm', 'staff')}">
+                            <i class="bi bi-trash3 me-1"></i>{=t('accounts.btn.delete', 'staff')}
+                        </button>
+                    </div>
+                {/if}
+            </div>
+        </form>
+    </div>
+</div>
+
+{* Recent Ban & Warning History *}
+<div n:if="$banHistory || $warnings" class="row g-3">
+    <div n:if="$banHistory" class="col-12 xl:col-6">
+        <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+            <div class="card-header bg-transparent border-0 pt-3 px-4 fw-semibold">{=t('accounts.history.bans', 'staff')}</div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead><tr class="small fg-2"><th class="ps-4">{=t('when', 'staff')}</th><th>{=t('accounts.ban.until', 'staff')}</th><th>{=t('watchlist.reason', 'staff')}</th><th class="pe-4">{=t('staff', 'staff')}</th></tr></thead>
+                    <tbody>
+                        <tr n:foreach="$banHistory as $b">
+                            <td class="ps-4 text-nowrap small">{$b['created_at']}</td>
+                            <td class="small">{$b['ban_until'] ?: t('accounts.ban.permanent', 'staff')}{if $b['lifted_at']} <span class="fg-2">(lifted)</span>{/if}</td>
+                            <td class="small text-break">{$b['reason']}</td>
+                            <td class="pe-4 small">{$b['by_name']}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div n:if="$warnings" class="col-12 xl:col-6">
+        <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+            <div class="card-header bg-transparent border-0 pt-3 px-4 fw-semibold">{=t('accounts.history.warnings', 'staff')}</div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead><tr class="small fg-2"><th class="ps-4">{=t('when', 'staff')}</th><th>{=t('accounts.warn.expires', 'staff')}</th><th>{=t('watchlist.reason', 'staff')}</th><th class="pe-4">{=t('staff', 'staff')}</th></tr></thead>
+                    <tbody>
+                        <tr n:foreach="$warnings as $w">
+                            <td class="ps-4 text-nowrap small">{$w['added']}</td>
+                            <td class="text-nowrap small">{$w['expiry']}</td>
+                            <td class="small text-break">{$w['reason']}</td>
+                            <td class="pe-4 small">{$w['by_name']}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+{/if}

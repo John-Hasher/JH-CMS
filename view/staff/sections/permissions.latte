@@ -1,0 +1,87 @@
+{if $view === 'list'}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <div>
+        <h4 class="fw-bold m-0"><i class="bi bi-key-fill fg-primary me-2"></i>{=t('permissions.title', 'staff')}</h4>
+        <p class="small fg-2 mb-0">{=t('permissions.help', 'staff')}</p>
+    </div>
+    <a href="{$base}new/" class="btn-solid theme-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>{=t('permission.new', 'staff')}</a>
+</div>
+
+<div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr class="small fg-2">
+                    <th class="ps-4">{=t('permission', 'staff')}</th>
+                    <th>{=t('category', 'staff')}</th>
+                    <th>{=t('legacy.column', 'staff')}</th>
+                    <th class="text-center">{=t('roles', 'staff')}</th>
+                    <th class="text-center">{=t('overrides', 'staff')}</th>
+                    <th class="text-end pe-4"></th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr n:foreach="$permissions as $p">
+                    <td class="ps-4">
+                        <div class="fw-semibold">{$p['label']}</div>
+                        <code class="small fg-2">{$p['perm_key']}</code>
+                    </td>
+                    <td>{$p['category']}</td>
+                    <td><code class="small">{$p['legacy_column'] ?? ''}</code></td>
+                    <td class="text-center">{$p['role_count']}</td>
+                    <td class="text-center">{$p['user_override_count']}</td>
+                    <td class="text-end pe-4">
+                        <a href="{$base}edit/{$p['id']}/" class="btn-outline theme-secondary btn-sm" aria-label="{=t('permission.edit.aria', 'staff', ['%key%' => $p['perm_key']])}" title="{=t('permission.edit.title', 'staff')}">
+                            <i class="bi bi-pencil-square"></i>
+                        </a>
+                    </td>
+                </tr>
+                <tr n:if="!$permissions">
+                    <td colspan="6" class="text-center fg-2 py-4">{=t('permissions.empty', 'staff')}</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{else}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <h4 class="fw-bold m-0"><i class="bi bi-key-fill fg-primary me-2"></i>{=t($isNew ? 'permission.create.title' : 'permission.edit.heading', 'staff')}</h4>
+    <a href="{$base}" class="btn-outline theme-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>{=t('permissions.all', 'staff')}</a>
+</div>
+
+<div n:if="$errors" class="alert theme-danger" role="alert">
+    <ul class="mb-0"><li n:foreach="$errors as $error">{$error}</li></ul>
+</div>
+
+<form method="post" action="{$isNew ? $base . 'new/' : $base . 'edit/' . $permission['id'] . '/'}">
+    <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+    <div class="card border-0 shadow-sm rounded-4">
+        <div class="card-body p-4">
+            <div class="row g-3">
+                <div class="col-12">
+                    <label for="perm_key" class="form-label small fw-semibold">{=t('permission.key', 'staff')}</label>
+                    <input type="text" id="perm_key" name="perm_key" class="form-control font-monospace" maxlength="64" value="{$permission['perm_key']}" required n:attr="readonly => !$isNew">
+                    <div class="form-text">{=t('permission.key.help', 'staff', ['%example%' => 'reports.view'])}</div>
+                </div>
+                <div class="col-12 md:col-6">
+                    <label for="perm_label" class="form-label small fw-semibold">{=t('permission.label', 'staff')}</label>
+                    <input type="text" id="perm_label" name="label" class="form-control" maxlength="100" value="{$permission['label']}" required>
+                </div>
+                <div class="col-12 md:col-6">
+                    <label for="perm_category" class="form-label small fw-semibold">{=t('permission.category', 'staff')}</label>
+                    <input type="text" id="perm_category" name="category" class="form-control" maxlength="32" value="{$permission['category']}" required>
+                </div>
+                <div class="col-12">
+                    <label for="perm_legacy" class="form-label small fw-semibold">{=t('legacy.column', 'staff')} <span class="fg-2 fw-normal">{=t('optional', 'staff')}</span></label>
+                    <input type="text" id="perm_legacy" name="legacy_column" class="form-control font-monospace" maxlength="64" value="{$permission['legacy_column']}" placeholder="{=t('legacy.column.placeholder', 'staff')}">
+                    <div class="form-text">{=t('legacy.column.help', 'staff')}</div>
+                </div>
+            </div>
+        </div>
+        <div class="card-footer bg-transparent border-0 px-4 pb-4">
+            <button type="submit" class="btn-solid theme-primary"><i class="bi bi-check-lg me-1"></i>{=t($isNew ? 'permission.create' : 'save.changes', 'staff')}</button>
+        </div>
+    </div>
+</form>
+{/if}

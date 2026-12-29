@@ -1,0 +1,100 @@
+{block content}
+<header class="card bg-subtle-primary border-0 rounded-9 mb-4">
+    <div class="card-body p-3 sm:p-4">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+            <div class="d-flex align-items-center gap-3">
+                <span class="bg-primary fg-contrast-primary rounded-5 p-3 d-flex align-items-center justify-content-center">
+                    <i class="bi bi-people-fill fs-4" aria-hidden="true"></i>
+                </span>
+                <div>
+                    <h1 class="h3 fw-bold mb-0">{=t('title', 'community')}</h1>
+                </div>
+            </div>
+            <div n:if="$site_config['rss_enabled'] ?? true" class="d-flex gap-2">
+                <a href="/rss/community/" target="_blank" rel="noopener" class="btn-outline theme-secondary btn-sm" title="Community RSS">
+                    <i class="bi bi-rss-fill fg-warning me-1" aria-hidden="true"></i>RSS
+                </a>
+            </div>
+        </div>
+    </div>
+</header>
+
+<form class="card shadow-sm rounded-9 mb-4" action="/community/" method="get" role="search">
+    <div class="card-body d-flex flex-column sm:flex-row gap-2">
+        <label class="visually-hidden" for="community-search">{=t('search.community', 'community')}</label>
+        <input id="community-search" class="form-control" type="search" name="query" value="{$query}"
+               placeholder="{=t('search.community', 'community')}" maxlength="100">
+        <button type="submit" class="btn-solid theme-primary flex-shrink-0">
+            <i class="bi bi-search me-1" aria-hidden="true"></i>{=t('search', 'common')}
+        </button>
+    </div>
+</form>
+
+{if $query !== ''}
+    <section class="card shadow-sm rounded-9 overflow-hidden mb-4" aria-label="{=t('search.results', 'community')}">
+        <div class="card-body bg-1 border-bottom p-3 sm:p-4">
+            <h2 class="h5 fw-bold mb-0">{=t('search.results.for', 'community', ['%query%' => $query])}</h2>
+        </div>
+        <div class="list-group list-group-flush">
+            <div n:foreach="$topics as $topic" class="list-group-item p-3 sm:p-4">
+                <div class="d-flex align-items-start gap-3">
+                    <span class="bg-subtle-primary fg-primary rounded-5 p-2 flex-shrink-0">
+                        <i class="bi bi-chat-square-text fs-5" aria-hidden="true"></i>
+                    </span>
+                    <div class="text-break" style="min-width: 0;">
+                        <a class="fw-semibold text-decoration-none" href="/community/topic/{$topic['topic_slug']}/1/">{$topic['subject']}</a>
+                        <div class="small fg-secondary">{=t('in.forum', 'community')} {$topic['forum_name']}</div>
+                        <div class="small fg-secondary">
+                            {=t('started.by', 'community')} {$topic['author_name'] ?? 'Unknown'} &middot;
+                            {$topic['reply_count']} {=t('replies', 'community')} &middot;
+                            <i class="bi bi-eye me-1" aria-hidden="true"></i>{$topic['views']} {=t('views', 'community')}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div n:if="!$topics" class="list-group-item text-center fg-secondary py-5">{=t('search.no.results', 'community')}</div>
+        </div>
+    </section>
+{else}
+<section n:foreach="$groups as $group" class="card shadow-sm rounded-9 overflow-hidden mb-4">
+    <div class="card-body bg-1 border-bottom p-3 sm:p-4">
+        <h2 class="h5 fw-bold mb-1 text-break">{$group['name']}</h2>
+        <p n:if="$group['description'] !== ''" class="small fg-secondary mb-0 text-break">{$group['description']}</p>
+    </div>
+    <div class="list-group list-group-flush">
+        <div n:foreach="$group['forums'] as $forum" class="list-group-item p-3 sm:p-4">
+            <div class="row align-items-center g-3">
+                <div class="col-12 md:col-6">
+                    <div class="d-flex align-items-start gap-3">
+                        <span class="bg-subtle-primary fg-primary rounded-5 p-2 flex-shrink-0">
+                            <i class="bi bi-chat-square-text fs-5" aria-hidden="true"></i>
+                        </span>
+                        <div class="text-break" style="min-width: 0;">
+                            <a class="fw-semibold text-decoration-none" href="/community/{$forum['slug']}/">{$forum['name']}</a>
+                            <div class="small fg-secondary">{$forum['description']}</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 md:col-2">
+                    <div class="d-flex flex-wrap gap-3 small">
+                        <div><span class="fw-semibold">{$forum['topic_count']}</span> <span class="fg-secondary">{=t('topics', 'community')}</span></div>
+                        <div><span class="fw-semibold">{$forum['post_count']}</span> <span class="fg-secondary">{=t('posts', 'community')}</span></div>
+                    </div>
+                </div>
+                <div class="col-12 md:col-4 small text-break">
+                    <div class="fg-secondary mb-1">{=t('latest.topic', 'community')}</div>
+                    <a n:if="$forum['last_topic_id']" class="fw-semibold text-decoration-none" href="/community/topic/{$forum['last_topic_slug']}/1/">{$forum['last_topic_subject']}</a>
+                    <span n:if="!$forum['last_topic_id']" class="fg-secondary">{=t('no.topics', 'community')}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div n:if="!$groups" class="card shadow-sm rounded-9">
+    <div class="card-body text-center fg-secondary py-5">{=t('no.forums', 'community')}</div>
+</div>
+{/if}
+
+{$paginationHtml|noescape}
+{/block}

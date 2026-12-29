@@ -1,0 +1,369 @@
+<div id="prcontrol">
+	{* Status strip *}
+	<div class="card border-0 shadow-sm rounded-4 mb-3">
+		<div class="card-body d-flex flex-wrap align-items-center justify-content-between gap-3">
+			<div class="d-flex align-items-center gap-2">
+				<i class="bi bi-shield-lock-fill fs-4 text-warning" aria-hidden="true"></i>
+				<div>
+					<h2 class="h5 fw-bold mb-0">{=t('staffonly', 'common')}</h2>
+					<div class="small fg-2">{=t('ip.last.used', 'account')}: <span class="fw-semibold">{$ip}</span></div>
+				</div>
+			</div>
+			<div class="d-flex flex-wrap gap-1">
+				<span n:class="'badge badge-subtle rounded-pill', $user->activated() === 'yes' ? theme-success : theme-secondary">{$user->activated() === 'yes' ? t('badge.enabled', 'account') : t('badge.disabled', 'account')}</span>
+				<span n:if="$user->userstatus() === 'pending'" class="badge badge-subtle theme-warning rounded-pill">{=t('badge.pending', 'account')}</span>
+				<span n:if="$accountStatus['banned']" class="badge badge-subtle theme-danger rounded-pill">{=t('status.banned', 'account')}</span>
+				<span n:if="$accountStatus['password_locked']" class="badge badge-subtle theme-danger rounded-pill"><i class="bi bi-lock-fill me-1"></i>{=t('status.password.locked', 'account')}</span>
+				<span n:if="$accountStatus['deleted']" class="badge badge-subtle theme-danger rounded-pill">{=t('status.deleted', 'account')}</span>
+				<span n:if="$accountStatus['watched']" class="badge badge-subtle theme-warning rounded-pill"><i class="bi bi-eye-fill me-1"></i>{=t('watch.title', 'account')}</span>
+				<span n:if="$user->warned() === 'yes'" class="badge badge-subtle theme-warning rounded-pill">{=t('staff.warned', 'account')}</span>
+				<span n:if="$user->forumban() === 'yes'" class="badge badge-subtle theme-secondary rounded-pill">{=t('staff.forum.banned', 'account')}</span>
+			</div>
+		</div>
+	</div>
+
+	<div class="card shadow-sm border-0 rounded-4 overflow-hidden">
+		<div class="card-header bg-body border-0 p-0">
+			<ul class="nav nav-underline flex-nowrap overflow-x-auto border-bottom px-3 pt-2" role="tablist" aria-label="{=t('staffonly', 'common')}">
+				<li class="nav-item" role="presentation">
+					<button class="nav-link text-nowrap active" id="pc-overview-tab" data-bs-toggle="tab" data-bs-target="#pane-overview" type="button" role="tab" aria-controls="pane-overview" aria-selected="true"><i class="bi bi-speedometer2 me-1"></i>{=t('tab.overview', 'account')}</button>
+				</li>
+				<li class="nav-item" role="presentation">
+					<button class="nav-link text-nowrap" id="pc-account-tab" data-bs-toggle="tab" data-bs-target="#pane-account" type="button" role="tab" aria-controls="pane-account" aria-selected="false"><i class="bi bi-person-gear me-1"></i>{=t('tab.account', 'account')}</button>
+				</li>
+				<li class="nav-item" role="presentation">
+					<button class="nav-link text-nowrap" id="pc-bans-tab" data-bs-toggle="tab" data-bs-target="#pane-bans" type="button" role="tab" aria-controls="pane-bans" aria-selected="false"><i class="bi bi-slash-circle me-1"></i>{=t('tab.bans', 'account')}</button>
+				</li>
+				<li class="nav-item" role="presentation">
+					<button class="nav-link text-nowrap" id="pc-watch-tab" data-bs-toggle="tab" data-bs-target="#pane-watch" type="button" role="tab" aria-controls="pane-watch" aria-selected="false"><i class="bi bi-eye me-1"></i>{=t('watch.title', 'account')}</button>
+				</li>
+				<li class="nav-item" role="presentation">
+					<button class="nav-link text-nowrap" id="pc-tools-tab" data-bs-toggle="tab" data-bs-target="#pane-tools" type="button" role="tab" aria-controls="pane-tools" aria-selected="false"><i class="bi bi-tools me-1"></i>{=t('tab.tools', 'account')}</button>
+				</li>
+			</ul>
+		</div>
+
+		<div class="card-body tab-content p-3 md:p-4">
+
+			{* ============ Overview ============ *}
+			<section class="tab-pane fade show active" id="pane-overview" role="tabpanel" aria-labelledby="pc-overview-tab" tabindex="0">
+				<div class="row g-3">
+					<div class="col-12 lg:col-4">
+						<div class="card h-100 border rounded-4">
+							<div class="card-header bg-transparent border-0 fw-semibold pb-0"><i class="bi bi-megaphone-fill fg-primary me-1"></i> {=t('moderation.updates', 'account')}</div>
+							<div class="card-body overflow-auto" style="max-height: 250px;">{$modComments|noescape}</div>
+						</div>
+					</div>
+					<div class="col-12 lg:col-4">
+						<div class="card h-100 border rounded-4">
+							<div class="card-header bg-transparent border-0 fw-semibold pb-0"><i class="bi bi-clock-history fg-primary me-1"></i> {=t('change.logs', 'account')}</div>
+							<div class="card-body overflow-auto" style="max-height: 250px;">{$changeLog|noescape}</div>
+						</div>
+					</div>
+					<div class="col-12 lg:col-4">
+						<div class="card h-100 border rounded-4">
+							<div class="card-header bg-transparent border-0 fw-semibold pb-0"><i class="bi bi-flag-fill text-danger me-1"></i> {=t('reports', 'account')}</div>
+							<div class="card-body overflow-auto" style="max-height: 250px;">
+								{foreach $reports as $r}
+									<div class="alert theme-secondary p-2 mb-2" role="note">
+										<div class="fw-semibold small">
+											{$r['text']}
+											<p class="fg-2 mb-0" style="font-size: 11px;">{=t('report.added.by', 'account')} {$r['by']|noescape} {=t('on', 'account')} {$r['on']|noescape}</p>
+										</div>
+									</div>
+								{else}
+									<span class="fg-2 small">{=t('reports.none.user', 'account')}</span>
+								{/foreach}
+							</div>
+						</div>
+					</div>
+				</div>
+				<div class="mt-3 fg-2 small">{=t('reports.total.status', 'account', ['%total%' => $reportTotal, '%status%' => $reportStatus])}</div>
+			</section>
+
+			{* ============ Account ============ *}
+			<section class="tab-pane fade" id="pane-account" role="tabpanel" aria-labelledby="pc-account-tab" tabindex="0">
+				{if $canEdit && ($isOwner || $canManage)}
+				<form method="post" action="{$base}prcontrol/">
+					<input type="hidden" name="{$csrf_key}" value="{$csrf_token}">
+					<input type="hidden" name="subtab" value="pane-account">
+					<div class="row g-3">
+						<div class="col-12 md:col-6">
+							<label for="staff_uname" class="form-label small fw-bold">{=t('staff.username', 'account')}</label>
+							<input class="form-control" name="uname" type="text" value="{$name}" id="staff_uname">
+						</div>
+						<div class="col-12 md:col-6">
+							<label for="staff_title" class="form-label small fw-bold">{=t('staff.title', 'account')}</label>
+							<input class="form-control" name="title" type="text" value="{$staffTitle}" id="staff_title">
+						</div>
+						<div class="col-12 md:col-6">
+							<label for="staff_email" class="form-label small fw-bold">{=t('staff.email', 'account')}</label>
+							<input class="form-control" name="email" type="email" value="{$staffEmail}" id="staff_email">
+						</div>
+						<div class="col-12 md:col-6">
+							<label for="staff_avatar" class="form-label small fw-bold">{=t('staff.avatar.url', 'account')}</label>
+							<input class="form-control" name="avatar" type="text" value="{$avatar}" id="staff_avatar">
+						</div>
+						<div n:if="$canSetClass" class="col-12 md:col-6">
+							<label for="staff_class" class="form-label small fw-bold">{=t('staff.class', 'account')}</label>
+							<select id="staff_class" class="form-control" name="class">
+								<option n:foreach="$classOptions as $c" value="{$c['id']}" n:attr="selected => $c['selected']">{$c['label']}</option>
+							</select>
+						</div>
+						<div class="col-12 md:col-6">
+							<label for="staff_password" class="form-label small fw-bold">{=t('staff.password', 'account')}</label>
+							<input class="form-control" name="password" type="password" value="" id="staff_password" autocomplete="new-password">
+							<div class="d-flex align-items-center gap-2 mt-2">
+								<div class="switch"><input type="checkbox" role="switch" switch name="passbox" value="yes" id="staff_passbox"></div>
+								<label class="small" for="staff_passbox">{=t('staff.change.password', 'account')}</label>
+							</div>
+						</div>
+					</div>
+
+					{* hidden "no" so unchecked switches are submitted *}
+					<div class="row g-3 mt-1">
+						<div class="col-12 md:col-4">
+							<div class="d-flex align-items-center gap-2">
+								<input type="hidden" name="accountstatus" value="no">
+								<div class="switch"><input type="checkbox" role="switch" switch name="accountstatus" value="yes" id="staff_accountstatus" n:attr="checked => $user->activated() === 'yes'"></div>
+								<label class="small fw-bold" for="staff_accountstatus">{=t('staff.account.status', 'account')}</label>
+							</div>
+						</div>
+						<div class="col-12 md:col-4">
+							<div class="d-flex align-items-center gap-2">
+								<input type="hidden" name="warned" value="no">
+								<div class="switch"><input type="checkbox" role="switch" switch name="warned" value="yes" id="staff_warned" n:attr="checked => $user->warned() === 'yes'"></div>
+								<label class="small fw-bold" for="staff_warned">{=t('staff.warned', 'account')}</label>
+							</div>
+						</div>
+						<div class="col-12 md:col-4">
+							<div class="d-flex align-items-center gap-2">
+								<input type="hidden" name="forumbanned" value="no">
+								<div class="switch"><input type="checkbox" role="switch" switch name="forumbanned" value="yes" id="staff_forumbanned" n:attr="checked => $user->forumban() === 'yes'"></div>
+								<label class="small fw-bold" for="staff_forumbanned">{=t('staff.forum.banned', 'account')}</label>
+							</div>
+						</div>
+					</div>
+					<button type="submit" name="uaction" value="1" class="btn-solid theme-primary rounded-pill px-4 mt-4"><i class="bi bi-check-lg me-1"></i>{=t('staff.submit', 'account')}</button>
+				</form>
+				{else}
+					<div class="alert theme-secondary" role="status">{=t('manage.denied', 'account')}</div>
+				{/if}
+			</section>
+
+			{* ============ Bans and warnings ============ *}
+			<section class="tab-pane fade" id="pane-bans" role="tabpanel" aria-labelledby="pc-bans-tab" tabindex="0">
+				{if $canEdit && $canManage}
+				<div class="row g-3">
+					<div class="col-12 lg:col-6">
+						<form method="post" action="{$base}prcontrol/" class="card border rounded-4 h-100">
+							<input type="hidden" name="{$csrf_key}" value="{$csrf_token}">
+							<input type="hidden" name="subtab" value="pane-bans">
+							<div class="card-body">
+								<h3 class="h6 fw-bold mb-3"><i class="bi bi-slash-circle-fill text-danger me-1"></i> {=t('ban.title', 'account')}</h3>
+								{if $accountStatus['banned']}
+									<div class="alert theme-danger" role="status">
+										{=t('status.banned', 'account')} {if $accountStatus['ban_until']}{=t('status.banned.until', 'account')} {$accountStatus['ban_until']}{else}{=t('status.banned.permanent', 'account')}{/if}
+										<div n:if="$accountStatus['ban_reason'] !== ''" class="small">{=t('status.reason', 'account')}: {$accountStatus['ban_reason']}</div>
+									</div>
+									<button type="submit" name="ctl" value="unban" class="btn-solid theme-success rounded-pill px-4"><i class="bi bi-unlock me-1"></i>{=t('ban.lift', 'account')}</button>
+								{else}
+									<label for="ban_reason" class="form-label small fw-bold">{=t('warning.reason', 'account')}</label>
+									<input type="text" id="ban_reason" name="reason" class="form-control mb-3" maxlength="500" required>
+									<div class="row g-2">
+										<div class="col-7">
+											<label for="ban_days" class="form-label small fw-bold">{=t('ban.duration', 'account')}</label>
+											<select id="ban_days" name="ban_days" class="form-control">
+												<option n:foreach="[1, 3, 7, 14, 30, 90, 365] as $d" value="{$d}" n:attr="selected => $d === 7">{$d} {=t('days', 'account')}</option>
+												<option value="perm">{=t('status.banned.permanent', 'account')}</option>
+											</select>
+										</div>
+										<div class="col-5">
+											<label for="ban_custom" class="form-label small fw-bold">{=t('ban.custom', 'account')}</label>
+											<input type="number" id="ban_custom" name="ban_custom" min="1" max="3650" class="form-control">
+										</div>
+									</div>
+									<button type="submit" name="ctl" value="ban" class="btn-solid theme-danger rounded-pill px-4 mt-3"><i class="bi bi-slash-circle me-1"></i>{=t('ban.submit', 'account')}</button>
+								{/if}
+							</div>
+						</form>
+					</div>
+
+					<div class="col-12 lg:col-6">
+						<form method="post" action="{$base}prcontrol/" class="card border rounded-4 h-100">
+							<input type="hidden" name="{$csrf_key}" value="{$csrf_token}">
+							<input type="hidden" name="subtab" value="pane-bans">
+							<input type="hidden" name="ctl" value="warn">
+							<div class="card-body">
+								<h3 class="h6 fw-bold mb-3"><i class="bi bi-exclamation-triangle-fill text-warning me-1"></i> {=t('warning.add', 'account')}</h3>
+								<label for="warn_reason" class="form-label small fw-bold">{=t('warning.reason', 'account')}</label>
+								<textarea id="warn_reason" class="form-control mb-3" rows="2" name="reason" required maxlength="500"></textarea>
+								<div class="row g-2">
+									<div class="col-6">
+										<label for="warn_expiry" class="form-label small fw-bold">{=t('warning.expires', 'account')} ({=t('days', 'account')})</label>
+										<input type="number" min="1" max="3650" id="warn_expiry" class="form-control" name="expiry" required>
+									</div>
+									<div class="col-6">
+										<label for="warn_type" class="form-label small fw-bold">{=t('warning.type', 'account')}</label>
+										<input type="text" id="warn_type" class="form-control" name="type" maxlength="50">
+									</div>
+								</div>
+								<button type="submit" class="btn-outline theme-warning rounded-pill px-4 mt-3">{=t('warning.add', 'account')}</button>
+							</div>
+						</form>
+					</div>
+				</div>
+				{else}
+					<div class="alert theme-secondary" role="status">{=t('manage.denied', 'account')}</div>
+				{/if}
+
+				<h3 class="h6 fw-bold mt-4 mb-2">{=t('ban.history', 'account')}</h3>
+				<div class="table-responsive border rounded-3">
+					<table class="table table-sm table-hover align-middle mb-0">
+						<thead><tr class="small fg-2"><th class="ps-3">{=t('ban.when', 'account')}</th><th>{=t('ban.until', 'account')}</th><th>{=t('warning.reason', 'account')}</th><th>{=t('warning.by', 'account')}</th><th>{=t('ban.lifted', 'account')}</th></tr></thead>
+						<tbody>
+							<tr n:foreach="$banHistory as $b">
+								<td class="ps-3 text-nowrap">{$b['created_at']}</td>
+								<td>{if $b['ban_until']}{$b['ban_until']}{else}{=t('status.banned.permanent', 'account')}{/if}</td>
+								<td>{$b['reason']}</td>
+								<td>{$b['by_name']}</td>
+								<td>{$b['lifted_at'] ?? '-'}</td>
+							</tr>
+							<tr n:if="!$banHistory"><td colspan="5" class="text-center fg-2 py-3">{=t('ban.none', 'account')}</td></tr>
+						</tbody>
+					</table>
+				</div>
+
+				<h3 class="h6 fw-bold mt-4 mb-2" id="warnings">{=t('bans.warnings', 'account')}</h3>
+				<div class="table-responsive border rounded-3">
+					<table class="table table-sm table-hover align-middle mb-0">
+						<thead><tr class="small fg-2">
+							<th class="ps-3">{=t('warning.added', 'account')}</th>
+							<th>{=t('warning.expires', 'account')}</th>
+							<th>{=t('warning.reason', 'account')}</th>
+							<th>{=t('warning.by', 'account')}</th>
+							<th>{=t('warning.type', 'account')}</th>
+						</tr></thead>
+						<tbody>
+							<tr n:foreach="$warnings as $w">
+								<td class="ps-3 text-nowrap">{$w['added']}</td>
+								<td class="text-nowrap">{$w['expiry']}</td>
+								<td>{$w['reasonHtml']|noescape}</td>
+								<td>{$w['by']}</td>
+								<td>{$w['type']}</td>
+							</tr>
+							<tr n:if="!$warnings"><td colspan="5" class="text-center fg-2 py-3">{=t('warnings.none', 'account')}</td></tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+
+			{* ============ Watch list ============ *}
+			<section class="tab-pane fade" id="pane-watch" role="tabpanel" aria-labelledby="pc-watch-tab" tabindex="0">
+				{if $canEdit && $canManage}
+				<form method="post" action="{$base}prcontrol/" class="card border rounded-4 mb-3">
+					<input type="hidden" name="{$csrf_key}" value="{$csrf_token}">
+					<input type="hidden" name="subtab" value="pane-watch">
+					<div class="card-body">
+						{if $accountStatus['watched']}
+							<div class="alert theme-warning" role="status"><i class="bi bi-eye-fill me-1"></i>{=t('status.watched', 'account')}</div>
+							<button type="submit" name="ctl" value="unwatch" class="btn-outline theme-secondary rounded-pill px-4"><i class="bi bi-eye-slash me-1"></i>{=t('watch.remove', 'account')}</button>
+						{else}
+							<p class="small fg-2">{=t('watch.help', 'account')}</p>
+							<label for="watch_reason" class="form-label small fw-bold">{=t('warning.reason', 'account')}</label>
+							<input type="text" id="watch_reason" name="reason" class="form-control" maxlength="500">
+							<button type="submit" name="ctl" value="watch" class="btn-solid theme-warning rounded-pill px-4 mt-3"><i class="bi bi-eye me-1"></i>{=t('watch.add', 'account')}</button>
+						{/if}
+					</div>
+				</form>
+				{else}
+					<div class="alert theme-secondary" role="status">{=t('manage.denied', 'account')}</div>
+				{/if}
+
+				{if $accountStatus['watched']}
+					<h3 class="h6 fw-bold mb-2">{=t('watch.activity', 'account')}</h3>
+					<div class="table-responsive border rounded-3">
+						<table class="table table-sm table-hover align-middle mb-0">
+							<thead><tr class="small fg-2"><th class="ps-3">{=t('ban.when', 'account')}</th><th>{=t('watch.method', 'account')}</th><th>{=t('watch.page', 'account')}</th><th>{=t('watch.fields', 'account')}</th><th>IP</th></tr></thead>
+							<tbody>
+								<tr n:foreach="$watchLog as $w">
+									<td class="ps-3 text-nowrap">{$w['created_at']}</td>
+									<td><span class="badge badge-subtle theme-secondary">{$w['method']}</span></td>
+									<td class="text-break">{$w['path']}</td>
+									<td class="text-break small fg-2">{$w['fields']}</td>
+									<td>{$w['ip']}</td>
+								</tr>
+								<tr n:if="!$watchLog"><td colspan="5" class="text-center fg-2 py-3">{=t('watch.empty', 'account')}</td></tr>
+							</tbody>
+						</table>
+					</div>
+				{/if}
+			</section>
+
+			{* ============ Tools and danger zone ============ *}
+			<section class="tab-pane fade" id="pane-tools" role="tabpanel" aria-labelledby="pc-tools-tab" tabindex="0">
+				{if !$canManage}
+					<div class="alert theme-secondary" role="status">{=t('manage.denied', 'account')}</div>
+				{/if}
+				{if $canEdit && $canManage}
+				<form method="post" action="{$base}prcontrol/" class="card border rounded-4 mb-3">
+					<input type="hidden" name="{$csrf_key}" value="{$csrf_token}">
+					<input type="hidden" name="subtab" value="pane-tools">
+					<div class="card-body">
+						<h3 class="h6 fw-bold mb-3"><i class="bi bi-tools me-1"></i> {=t('tools.title', 'account')}</h3>
+						<div class="row g-3">
+							<div class="col-12 md:col-4">
+								<button type="submit" name="ctl" value="logout" class="btn-outline theme-secondary w-100"><i class="bi bi-box-arrow-right me-1"></i>{=t('tools.logout', 'account')}</button>
+								<div class="form-text">{=t('tools.logout.help', 'account')}</div>
+							</div>
+							<div class="col-12 md:col-4">
+								<button type="submit" name="ctl" value="reset2fa" class="btn-outline theme-secondary w-100" data-confirm="{=t('tools.reset2fa.confirm', 'account')}"><i class="bi bi-shield-x me-1"></i>{=t('tools.reset2fa', 'account')}</button>
+								<div class="form-text">{=t('tools.reset2fa.help', 'account')}</div>
+							</div>
+							<div class="col-12 md:col-4">
+								<button type="submit" name="ctl" value="confirm" class="btn-outline theme-secondary w-100"><i class="bi bi-patch-check me-1"></i>{=t('tools.confirm', 'account')}</button>
+								<div class="form-text">{=t('tools.confirm.help', 'account')}</div>
+							</div>
+							<div n:if="$accountStatus['password_locked'] || $accountStatus['failed_logins'] > 0" class="col-12 md:col-4">
+								<button type="submit" name="ctl" value="unlock_password" class="btn-outline theme-warning w-100"><i class="bi bi-unlock me-1"></i>{=t('tools.unlock.password', 'account')}</button>
+								<div class="form-text">{=t('tools.unlock.password.help', 'account')}</div>
+							</div>
+						</div>
+					</div>
+				</form>
+				{/if}
+
+				{if $canDelete && $canManage}
+					<form method="post" action="{$base}prcontrol/" class="card border border-danger rounded-4">
+						<input type="hidden" name="{$csrf_key}" value="{$csrf_token}">
+						<input type="hidden" name="subtab" value="pane-tools">
+						<div class="card-body">
+							<h3 class="h6 fw-bold text-danger mb-2"><i class="bi bi-trash3-fill me-1"></i> {=t('danger.zone', 'account')}</h3>
+							{if $accountStatus['deleted']}
+								<div class="alert theme-danger" role="status">
+									{=t('status.deleted', 'account')}
+									<div n:if="$accountStatus['delete_reason'] !== ''" class="small">{=t('status.reason', 'account')}: {$accountStatus['delete_reason']}</div>
+								</div>
+								<button type="submit" name="ctl" value="restore" class="btn-solid theme-success rounded-pill px-4"><i class="bi bi-arrow-counterclockwise me-1"></i>{=t('account.restore', 'account')}</button>
+							{else}
+								<p class="small fg-2">{=t('account.delete.help', 'account')}</p>
+								<label for="delete_reason" class="form-label small fw-bold">{=t('warning.reason', 'account')}</label>
+								<input type="text" id="delete_reason" class="form-control mb-3" name="reason" maxlength="500" required>
+								<button type="submit" name="ctl" value="delete" class="btn-solid theme-danger rounded-pill px-4" data-confirm="{=t('account.delete.confirm', 'account')}"><i class="bi bi-trash3 me-1"></i>{=t('account.delete', 'account')}</button>
+							{/if}
+						</div>
+					</form>
+				{/if}
+			</section>
+		</div>
+	</div>
+</div>
+<script nonce="{$csp_nonce ?? null}">
+document.addEventListener('DOMContentLoaded', function () {
+	var key = 'prcontrol_tab', saved = sessionStorage.getItem(key);
+	document.querySelectorAll('#prcontrol [data-bs-toggle="tab"]').forEach(function (t) {
+		t.addEventListener('shown.bs.tab', function () { sessionStorage.setItem(key, t.getAttribute('data-bs-target')); });
+		if (saved && t.getAttribute('data-bs-target') === saved && window.bootstrap) { bootstrap.Tab.getOrCreateInstance(t).show(); }
+	});
+});
+</script>

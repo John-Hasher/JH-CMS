@@ -1,0 +1,166 @@
+{var $title = $blogpost->title()}
+
+{block content}
+<style>
+    /* Scoped to the blog post view */
+    .bp { --bp-measure: 100%; --bp-serif: Charter, "Bitstream Charter", "Sitka Text", Cambria, Georgia, serif; }
+    .bp-wrap { max-width: var(--bp-measure); margin-inline: 0 auto; }
+
+    /* Reading progress */
+    .bp-progress { position: fixed; inset: 0 0 auto 0; height: 3px; z-index: 1040; background: transparent; pointer-events: none; }
+    .bp-progress > span { display: block; height: 100%; width: 0; background: var(--bs-primary-bg); }
+
+    /* Header */
+    .bp-title { font-family: var(--bp-serif); font-weight: 700; font-size: clamp(2rem, 4.5vw + 1rem, 3.25rem); line-height: 1.12; letter-spacing: -0.015em; text-wrap: balance; }
+    .bp-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.25rem; font-size: .9rem; color: var(--bs-secondary-fg); }
+    .bp-meta .bp-author { color: var(--bs-fg-body); font-weight: 600; }
+    .bp-meta .bp-views { margin-inline-start: auto; }
+
+    /* Body copy */
+    .blog-content { font-family: var(--bp-serif); font-size: 1.1875rem; line-height: 1.75; color: var(--bs-fg-body); overflow-wrap: anywhere; }
+    .blog-content h1, .blog-content h2, .blog-content h3, .blog-content h4 { font-family: var(--bs-body-font-family); font-weight: 700; line-height: 1.25; }
+    .blog-content img, .blog-content video, .blog-content iframe { max-width: 100%; height: auto; border-radius: .5rem; }
+    .blog-content a { text-underline-offset: .2em; }
+    .blog-content blockquote { margin-inline: 0; padding: .25rem 0 .25rem 1.25rem; border-inline-start: 3px solid var(--bs-primary-bg); color: var(--bs-secondary-fg); font-style: italic; }
+    .blog-content pre, .blog-content code { font-size: .9em; }
+    .blog-content pre { padding: 1rem; border-radius: .5rem; overflow-x: auto; }
+    .blog-content table { display: block; max-width: 100%; overflow-x: auto; }
+
+    /* Share strip */
+    .bp-share { border-block-start: 1px solid var(--bs-border-color); }
+
+    /* Comments */
+    .bp-comments-head { display: flex; align-items: baseline; gap: .75rem; }
+    #cmtdata { margin-top: 1.5rem; }
+</style>
+
+<div class="bp container">
+    <div class="bp-progress" aria-hidden="true"><span id="bpbar"></span></div>
+
+    {* ============ Top bar ============ *}
+    <div class="bp-wrap d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div class="small">{$blogpost->nagivation()|noescape}</div>
+
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <span n:if="$isHidden && $hasControl" class="badge theme-secondary rounded-pill px-3 py-2">
+                <i class="bi bi-eye-slash-fill me-1" aria-hidden="true"></i>{=t('unpublished', 'blog')}
+            </span>
+
+            <a n:if="$hasControl" href="/blog/edit/b{$blogpost->id}/" class="btn-outline theme-secondary btn-sm rounded-pill px-3"
+               title="{=t('edit', 'blog')}" aria-label="{=t('edit', 'blog')}" role="button">
+                <i class="bi bi-pencil-square"></i><span class="d-none md:d-inline ms-1">{=t('edit', 'blog')}</span>
+            </a>
+
+            <a n:if="$canReport" class="btn-outline theme-warning btn-sm rounded-pill px-3" data-action="rep-item" data-item-id="{$blogpost->id}" data-item-type="blog"
+               title="{=t('report.post', 'blog')}" aria-label="{=t('report.post', 'blog')}" role="button">
+                <i class="bi bi-flag-fill"></i>
+            </a>
+        </div>
+    </div>
+
+    {* ============ Article ============ *}
+    <article class="bp-wrap">
+        <header class="card bg-subtle-primary border-0 rounded-9 mb-4">
+          <div class="card-body p-3 sm:p-4">
+            <div class="small fg-primary fw-semibold mb-2"><i class="bi bi-journal-text me-1" aria-hidden="true"></i>{=t('blog', 'blog')}</div>
+            <h1 class="bp-title text-break mb-4">{$blogpost->title()|noescape}</h1>
+
+            <div class="bp-meta">
+                <span title="{=t('post.on', 'blog')}">
+                    <i class="bi bi-clock me-1"></i>{$blogpost->postedOn()|noescape}
+                </span>
+
+                <span n:if="!$blogpost->siteNews()" class="d-inline-flex align-items-center gap-1">
+                    <span>{=t('by', 'blog')}</span>
+                    {$by->online(true)|noescape}
+                    <span class="bp-author">{$by->link()|noescape}</span>
+                </span>
+
+                <span class="bp-views" title="{=t('views', 'blog')}">
+                    <i class="bi bi-eye me-1"></i>{$blogpost->views()} {=t('views', 'blog')}
+                </span>
+            </div>
+          </div>
+        </header>
+
+        <div class="card shadow-sm rounded-9 overflow-hidden">
+            <div class="card-body p-3 sm:p-4">
+                <div class="blog-content">
+                    {$blogpost->body()|noescape}
+                </div>
+                {include '../main/_attachments.latte', attachments: $attachments ?? []}
+            </div>
+
+        {* Share / BBCode *}
+        <div class="bp-share bg-1 p-3 sm:p-4">
+            <div class="fw-semibold small mb-3"><i class="bi bi-share-fill me-1"></i> {=t('share.post', 'blog')}</div>
+            <div class="row align-items-center g-3">
+                <div class="col-12{if $bbtag} md:col-6{/if}">
+                    <div class="input-group input-group-sm">
+                        <label class="input-group-text" for="txtbbcode">{=t('bbcode', 'blog')}</label>
+                        <input class="user-select-all form-control form-control-sm font-monospace" id="txtbbcode"
+                               data-select-on-focus data-select-target="txtbbcode" readonly value="[blog={$blogpost->id}]">
+                    </div>
+                </div>
+                <div n:if="$bbtag" class="col-12 md:col-6 small fg-secondary text-break">
+                    {$bbtag|noescape}
+                </div>
+            </div>
+            {if $canExternalShare ?? false}
+                {include '../main/_external_share_widget.latte',
+                    pageUrl: $shareUrl,
+                    widgetUrl: $widgetUrl,
+                    altText: $blogpost->title(),
+                    idPrefix: 'blog'
+                }
+            {/if}
+        </div>
+        </div>
+    </article>
+
+    {* ============ Comments ============ *}
+    <section class="bp-wrap card shadow-sm rounded-9 mt-4" aria-labelledby="bp-comments-title">
+      <div class="card-body p-3 sm:p-4">
+        <div class="bp-comments-head border-bottom pb-3 mb-4">
+            <h2 id="bp-comments-title" class="h4 fw-bold mb-0">{=t('comments', 'blog')}</h2>
+        </div>
+
+        {include '../main/_comments.latte',
+            pid: $cPid,
+            pages: $cTpg,
+            pgt: $cPgt,
+            textbox: $commentBox,
+            canPost: $commentsOpen,
+            disabledMessage: t('comments.disabled', 'blog'),
+            disabledClass: 'alert theme-secondary border-0 rounded-5 py-3 px-4 mb-4',
+            postLabel: t('post.comment', 'blog'),
+            moreLabel: t('more.comments', 'blog'),
+            allLabel: t('show.all.comments', 'blog'),
+            loadingLabel: t('loading.comments', 'blog'),
+            submitBtnClass: 'btn-solid theme-primary rounded-pill px-4'
+        }
+      </div>
+    </section>
+</div>
+{/block}
+{block js}
+var poid = '{$cPid}', pno = '{$cPg}', pt = '{$cPgt}', maxpg = '{$cTpg}';
+document.addEventListener('DOMContentLoaded', function () {
+    ckcmt(maxpg, poid, pno, pt);
+
+    // Reading progress: tracks scroll through the article body only
+    var bar = document.getElementById('bpbar');
+    var body = document.querySelector('.blog-content');
+    if (bar && body) {
+        var update = function () {
+            var r = body.getBoundingClientRect();
+            var total = r.height - window.innerHeight * 0.5;
+            var pct = total > 0 ? Math.min(1, Math.max(0, -r.top / total)) : 1;
+            bar.style.width = (pct * 100) + '%';
+        };
+        window.addEventListener('scroll', update, { passive: true });
+        window.addEventListener('resize', update);
+        update();
+    }
+});
+{/block}

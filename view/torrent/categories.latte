@@ -1,0 +1,92 @@
+{default $groups = []}
+{default $totalTorrents = 0}
+{default $parentCount = 0}
+{default $subCount = 0}
+{default $rssEnabled = false}
+{default $canUpload = false}
+
+{block head}
+<link n:if="$rssEnabled" rel="alternate" type="application/rss+xml" title="{$site_config['SITENAME']} - RSS" href="/rss/latest/">
+<link n:if="$rssEnabled" rel="alternate" type="application/atom+xml" title="{$site_config['SITENAME']} - Atom" href="/atom/latest/">
+{/block}
+
+{block content}
+<section class="catalog-page">
+    <header class="catalog-hero">
+        {include '../main/_breadcrumb.latte',
+            variant: 'catalog',
+            ariaLabel: t('breadcrumb', 'common'),
+            class: '',
+            items: [
+                ['label' => t('home', 'common'), 'url' => '/home/', 'icon' => 'bi-house-fill'],
+                ['label' => t('browse', 'common')],
+            ]
+        }
+
+        <div class="catalog-hero-row">
+            <div class="catalog-hero-title">
+                <span class="catalog-hero-icon" aria-hidden="true">
+                    <i class="icon-torrent"></i>
+                </span>
+                <div class="catalog-hero-copy">
+                    <h1>{=t('browse.cat', 'common')}</h1>
+                    <p class="catalog-hero-sub">
+                        {=number_format($totalTorrents)} {if $totalTorrents === 1}torrent{else}torrents{/if} across {$parentCount} {if $parentCount === 1}category{else}categories{/if} ({$subCount} subcategories)
+                    </p>
+                </div>
+            </div>
+
+            <div class="catalog-meta-pills">
+                <span class="catalog-meta-pill">
+                    <i class="bi bi-collection-fill" aria-hidden="true"></i>
+                    <span>{=number_format($totalTorrents)}</span>
+                </span>
+                <a n:if="$rssEnabled" href="/rss/latest/" target="_blank" rel="noopener" class="catalog-meta-pill text-decoration-none" title="{=t('rss.feed', 'common')}">
+                    <i class="bi bi-rss-fill fg-warning" aria-hidden="true"></i>
+                    <span>{=t('rss', 'common')}</span>
+                </a>
+                <a n:if="$canUpload" href="/torrent/add/" class="catalog-meta-pill text-decoration-none">
+                    <i class="bi bi-cloud-arrow-up-fill fg-primary" aria-hidden="true"></i>
+                    <span>{=t('upload', 'common')}</span>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <div n:if="!empty($groups)" class="row g-3 mt-1">
+        <div n:foreach="$groups as $group" class="col-12 md:col-6 xl:col-4">
+            <div class="card h-100 border shadow-sm rounded-4 overflow-hidden">
+                <a href="{$group['url']}" class="card-header d-flex align-items-center justify-content-between gap-2 text-decoration-none fg-body py-3 px-3">
+                    <span class="d-inline-flex align-items-center gap-2 min-w-0">
+                        <i class="bi bi-{$group['icon']} fg-primary fs-5 flex-shrink-0" aria-hidden="true"></i>
+                        <span class="fw-bold text-truncate">{$group['name']}</span>
+                    </span>
+                    <span n:class="'badge rounded-pill flex-shrink-0', $group['total'] > 0 ? 'theme-primary' : 'badge-subtle theme-secondary'">
+                        {=number_format($group['total'])}
+                    </span>
+                </a>
+                <div n:if="!empty($group['subs'])" class="list-group list-group-flush">
+                    <a n:foreach="$group['subs'] as $sub" href="{$sub['url']}"
+                       class="list-group-item list-group-item-action d-flex align-items-center justify-content-between gap-2 py-2 px-3">
+                        <span class="d-inline-flex align-items-center gap-2 min-w-0">
+                            <i class="bi bi-{$sub['icon']} fg-2 flex-shrink-0" aria-hidden="true"></i>
+                            <span class="text-truncate">{$sub['name']}</span>
+                        </span>
+                        <span n:class="'badge rounded-pill flex-shrink-0', $sub['count'] > 0 ? 'theme-primary' : 'badge-subtle theme-secondary'">
+                            {=number_format($sub['count'])}
+                        </span>
+                    </a>
+                </div>
+                <div n:if="empty($group['subs'])" class="card-body py-3 px-3 small fg-2">
+                    No subcategories.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div n:if="empty($groups)" class="card border shadow-sm rounded-4 text-center p-5 mt-2">
+        <i class="bi bi-collection fg-2 fs-1 mb-2" aria-hidden="true"></i>
+        <p class="fg-2 mb-0">No categories found.</p>
+    </div>
+</section>
+{/block}

@@ -1,0 +1,44 @@
+{block content}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <div class="d-flex flex-wrap gap-2">
+        <span class="badge badge-subtle theme-primary rounded-pill px-3 py-2">
+            <i class="bi bi-people-fill me-1" aria-hidden="true"></i>{$followingCount} Following
+        </span>
+        <span class="badge badge-subtle theme-secondary rounded-pill px-3 py-2">
+            <i class="bi bi-person-heart me-1" aria-hidden="true"></i>{$followerCount} Followers
+        </span>
+    </div>
+    <a n:if="$site_config['torrents_enabled'] ?? true" href="/browse/" class="btn-outline theme-primary btn-sm rounded-pill">
+        <i class="bi bi-compass me-1" aria-hidden="true"></i>Browse Torrents
+    </a>
+</div>
+
+<div n:if="!empty($items)" class="card border-0 shadow-sm rounded-4 overflow-hidden">
+    <div class="list-group list-group-flush">
+        <div n:foreach="$items as $item" class="list-group-item p-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <div class="min-w-0 flex-grow-1">
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                    <span n:class="'badge badge-subtle', $item['type'] === 'torrent' ? 'theme-success' : ($item['type'] === 'news' ? 'theme-warning' : ($item['type'] === 'thread' ? 'theme-primary' : 'theme-info'))">
+                        <i n:class="$item['type'] === 'torrent' ? 'icon-torrent me-1' : ($item['type'] === 'news' ? 'bi bi-newspaper me-1' : ($item['type'] === 'thread' ? 'bi bi-chat-square-text me-1' : 'bi bi-journal-text me-1'))" aria-hidden="true"></i>
+                        {$item['type'] === 'torrent' ? 'Torrent' : ($item['type'] === 'news' ? 'News' : ($item['type'] === 'thread' ? 'Thread' : 'Blog'))}
+                    </span>
+                    <a href="{$item['url']}" class="fw-semibold text-decoration-none fg-body text-break">{$item['title']}</a>
+                </div>
+                <div class="small fg-2">
+                    by <a href="/user/{$item['author_name']|escapeUrl}/" class="fw-medium text-decoration-none">{$item['author_name']}</a>
+                    <span n:if="$item['meta'] !== ''" class="ms-2">&middot; {$item['meta']}</span>
+                </div>
+            </div>
+            <div class="small fg-2 text-nowrap">
+                {=timetag($item['created_at'])|noescape}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div n:if="empty($items)" class="card border-0 shadow-sm rounded-4 text-center p-5">
+    <i class="bi bi-people fg-2 fs-1 mb-2" aria-hidden="true"></i>
+    <h5 class="fw-bold mb-1">Your following feed is empty</h5>
+    <p class="fg-2 mb-0">Follow uploaders or blog authors from their profile pages to see their latest releases and posts here.</p>
+</div>
+{/block}

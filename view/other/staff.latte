@@ -1,0 +1,34 @@
+{block content}
+{embed '../main/frame.latte', caption: $title, icon: $icon}
+    {block body}
+        {if !$columns}
+            <p class="fg-2 mb-0">{=t('staff.team.empty', 'common')}</p>
+        {else}
+            <div class="row g-3">
+                <section n:foreach="$columns as $col" class="col-12 md:col-6 xl:col-4">
+                    <div class="card border-0 shadow-sm rounded-4 h-100">
+                        <div class="card-header bg-transparent border-0 pt-3 px-3">
+                            <h5 class="fw-bold mb-1">{$col['prefix']|noescape}{$col['name']}{$col['suffix']|noescape}</h5>
+                            <p n:if="$col['description'] !== ''" class="small fg-2 mb-0">{$col['description']}</p>
+                        </div>
+                        <ul class="list-group list-group-flush bg-transparent">
+                            <li n:foreach="$col['members'] as $m" class="list-group-item bg-transparent d-flex align-items-center gap-3 px-3 py-2">
+                                {if $m['avatar'] !== ''}
+                                    <img src="{$m['avatar']}" alt="" width="40" height="40" class="rounded-circle object-fit-cover flex-shrink-0" loading="lazy">
+                                {else}
+                                    <i class="bi bi-person-circle fs-2 fg-2 flex-shrink-0" aria-hidden="true"></i>
+                                {/if}
+                                <div class="min-w-0">
+                                    <a href="/user/{$m['username']|escapeUrl}/" class="fw-semibold text-decoration-none">{$col['prefix']|noescape}{$m['username']}{$col['suffix']|noescape}</a>
+                                    <div n:if="$m['note'] !== ''" class="small fg-2 text-break">{$m['note']}</div>
+                                </div>
+                            </li>
+                            <li n:if="!$col['members']" class="list-group-item bg-transparent small fg-2 px-3">{=t('staff.team.no.members', 'common')}</li>
+                        </ul>
+                    </div>
+                </section>
+            </div>
+        {/if}
+    {/block}
+{/embed}
+{/block}

@@ -1,0 +1,160 @@
+{* staff/home.latte: the /staff/ landing page, included by panel.latte *}
+
+<div class="card border-0 shadow-sm rounded-4 mb-4">
+    <div class="card-body p-4">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+            <div class="d-flex flex-wrap align-items-center gap-3">
+                <span class="d-inline-flex align-items-center justify-content-center rounded-circle badge-subtle theme-primary flex-shrink-0"
+                      style="width: 3.5rem; height: 3.5rem;">
+                    <i class="bi bi-shield-check fs-3"></i>
+                </span>
+                <div>
+                    <h4 class="fw-bold mb-0 d-flex flex-wrap align-items-center gap-2">
+                        <span>{=t('panel', 'staff')}</span>
+                        <span class="badge badge-subtle theme-primary rounded-pill fw-semibold" style="font-size: .75rem;">JH CMS v1</span>
+                    </h4>
+                    <div class="fg-2">
+                        {=t('signed.in.as', 'staff')} <span class="fw-semibold fg-body">{$username}</span>
+                        <span n:if="$roleName !== ''" class="badge badge-subtle theme-secondary rounded-pill ms-1">{$roleName}</span>
+                    </div>
+                </div>
+            </div>
+
+            <div n:if="!empty($quickStatus)" class="d-flex flex-wrap gap-2">
+                <span n:class="'badge rounded-pill', $quickStatus['siteOnline'] ? 'theme-success' : 'theme-warning'">
+                    {=t($quickStatus['siteOnline'] ? 'home.status.online' : 'home.status.maintenance', 'staff')}
+                </span>
+                <span n:class="'badge rounded-pill', $quickStatus['appDebug'] ? 'theme-danger' : 'theme-secondary'">
+                    {=t($quickStatus['appDebug'] ? 'home.status.debug.on' : 'home.status.debug.off', 'staff')}
+                </span>
+                <span class="badge badge-subtle theme-primary rounded-pill">
+                    {=t('home.status.cache', 'staff', ['%driver%' => strtoupper($quickStatus['cacheType'])])}
+                </span>
+                <span n:class="'badge rounded-pill', $quickStatus['cspEnforce'] ? 'theme-success' : 'theme-warning'">
+                    {=t($quickStatus['cspEnforce'] ? 'home.status.csp.enforced' : 'home.status.csp.report', 'staff')}
+                </span>
+                <span n:class="'badge rounded-pill', $quickStatus['secretBoxReady'] ? 'theme-success' : 'theme-danger'">
+                    {=t($quickStatus['secretBoxReady'] ? 'home.status.secretbox.ok' : 'home.status.secretbox.missing', 'staff')}
+                </span>
+            </div>
+        </div>
+
+        <div n:if="!empty($quickLinks)" class="d-flex flex-wrap align-items-center gap-2 pt-3 mt-3 border-top">
+            <span class="small fg-2 fw-semibold me-1">{=t('home.quick.links', 'staff')}</span>
+            <a n:foreach="$quickLinks as $ql" href="{$ql['url']}" class="btn-outline theme-secondary btn-sm rounded-pill">
+                <i class="bi {$ql['icon']} me-1"></i>{$ql['title']}
+            </a>
+            <form n:if="!empty($quickStatus) && !empty($canMaintenance)" method="post" action="/staffpanel/toggle-maintenance/" class="ms-auto"
+                  data-confirm="{$quickStatus['siteOnline'] ? 'Put the site into maintenance mode for non-staff visitors?' : 'Bring the site back online?'}">
+                <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                <button type="submit" n:class="'btn-sm rounded-pill', $quickStatus['siteOnline'] ? 'btn-outline theme-warning' : 'btn-solid theme-success'">
+                    <i n:class="'bi me-1', $quickStatus['siteOnline'] ? 'bi-cone-striped' : 'bi-power'"></i>
+                    {$quickStatus['siteOnline'] ? 'Maintenance Mode' : 'Go Online'}
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div n:if="!empty($metrics)" class="row g-3 mb-4">
+    <div class="col-6 xl:col-3">
+        <a href="/modpanel/" class="card border-0 shadow-sm rounded-4 text-decoration-none h-100">
+            <div class="card-body p-3 d-flex align-items-center gap-3">
+                <span class="d-inline-flex align-items-center justify-content-center rounded-3 badge-subtle theme-warning flex-shrink-0" style="width:2.5rem;height:2.5rem;">
+                    <i class="bi bi-flag-fill fs-5" aria-hidden="true"></i>
+                </span>
+                <div>
+                    <div class="small fg-2">Pending Reports</div>
+                    <div class="h5 fw-bold fg-body mb-0">{$metrics['pendingReports']}</div>
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-6 xl:col-3">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body p-3 d-flex align-items-center gap-3">
+                <span class="d-inline-flex align-items-center justify-content-center rounded-3 badge-subtle theme-info flex-shrink-0" style="width:2.5rem;height:2.5rem;">
+                    <i class="bi bi-stack fs-5" aria-hidden="true"></i>
+                </span>
+                <div>
+                    <div class="small fg-2">Queue Depth</div>
+                    <div class="h5 fw-bold fg-body mb-0">{$metrics['queueDepth']}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 xl:col-3">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body p-3 d-flex align-items-center gap-3">
+                <span n:class="'d-inline-flex align-items-center justify-content-center rounded-3 badge-subtle flex-shrink-0', !empty($metrics['workerPaused']) ? 'theme-danger' : (!empty($metrics['workerOnline']) ? 'theme-success' : 'theme-secondary')" style="width:2.5rem;height:2.5rem;">
+                    <i n:class="'bi fs-5', !empty($metrics['workerPaused']) ? 'bi-pause-circle-fill' : 'bi-cpu-fill'" aria-hidden="true"></i>
+                </span>
+                <div>
+                    <div class="small fg-2">Worker Status</div>
+                    <div class="h5 fw-bold fg-body mb-0">{!empty($metrics['workerPaused']) ? 'Paused' : (!empty($metrics['workerOnline']) ? 'Online' : 'Idle')}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 xl:col-3">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body p-3 d-flex align-items-center gap-3">
+                <span class="d-inline-flex align-items-center justify-content-center rounded-3 badge-subtle theme-primary flex-shrink-0" style="width:2.5rem;height:2.5rem;">
+                    <i class="bi bi-hdd-fill fs-5" aria-hidden="true"></i>
+                </span>
+                <div>
+                    <div class="small fg-2">Disk Free</div>
+                    <div class="h5 fw-bold fg-body mb-0">{$metrics['diskFreeHuman']}<span n:if="$metrics['diskFreePct'] !== null" class="small fw-normal fg-2 ms-1">({$metrics['diskFreePct']}%)</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div n:if="$groups" class="mb-4">
+    <div class="input-group input-group-sm">
+        <span class="input-group-text"><i class="bi bi-search"></i></span>
+        <input type="search" class="form-control" data-staff-home-filter
+               placeholder="{=t('home.filter.placeholder', 'staff')}" aria-label="{=t('home.filter.placeholder', 'staff')}">
+    </div>
+</div>
+
+<div n:if="!$groups" class="text-center py-5 bg-2 rounded-4 border border-2" style="border-style: dashed !important;">
+    <i class="bi bi-inbox fg-secondary fs-1 d-block mb-2"></i>
+    <p class="fg-2 fw-medium m-0">{=t('no.sections', 'staff')}</p>
+</div>
+
+<div n:if="$groups" class="text-center py-5 bg-2 rounded-4 border border-2 d-none" style="border-style: dashed !important;" data-staff-home-empty>
+    <i class="bi bi-search fg-secondary fs-1 d-block mb-2"></i>
+    <p class="fg-2 fw-medium m-0">{=t('home.filter.empty', 'staff')}</p>
+</div>
+
+<section n:foreach="$groups as $group => $cards" class="mb-4" data-home-group aria-labelledby="grp-{$iterator->counter}">
+    <h6 id="grp-{$iterator->counter}" class="text-uppercase small fw-semibold fg-2 mb-2 px-1">{$group}</h6>
+
+    <div class="row g-3">
+        <div n:foreach="$cards as $c" class="col-12 md:col-6 xl:col-4"
+             data-home-card
+             data-home-search="{strtolower($c['title'] . ' ' . $c['description'] . ' ' . $c['key'] . ' ' . $group)}">
+            <div class="card border-0 shadow-sm rounded-4 h-100 position-relative">
+                <div class="card-body p-4">
+                    <div class="d-flex align-items-start gap-3">
+                        <span class="d-inline-flex align-items-center justify-content-center rounded-3 badge-subtle theme-primary flex-shrink-0"
+                              style="width: 2.75rem; height: 2.75rem;">
+                            <i class="bi {$c['icon']} fs-5"></i>
+                        </span>
+                        <div class="min-w-0" style="min-width: 0;">
+                            <h5 class="fw-bold fs-6 mb-1">
+                                <a href="{$c['url']}" class="stretched-link text-decoration-none fg-body">{$c['title']}</a>
+                            </h5>
+                            <p n:if="$c['description'] !== ''" class="small fg-2 mb-0">{$c['description']}</p>
+                        </div>
+                    </div>
+                </div>
+                <div n:if="$c['summary'] !== null" class="card-footer bg-transparent border-0 pt-0 px-4 pb-3">
+                    <span class="badge badge-subtle theme-secondary rounded-pill fw-medium">{$c['summary']}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

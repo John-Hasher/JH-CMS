@@ -1,0 +1,151 @@
+{default $childName = null}
+{default $parentTotal = null}
+{default $parentNav = []}
+{default $subNav = []}
+{default $categorySearchTags = []}
+{default $sortOptions = []}
+{default $totalPages = 0}
+{default $rssEnabled = false}
+{default $rssUrl = ''}
+{default $atomUrl = ''}
+
+<header class="catalog-hero">
+    {include '../main/_breadcrumb.latte',
+        variant: 'catalog',
+        ariaLabel: t('breadcrumb', 'common'),
+        class: '',
+        items: $childName
+            ? [
+                ['label' => t('home', 'common'), 'url' => '/home/', 'icon' => 'bi-house-fill'],
+                ['label' => t('browse', 'common'), 'url' => '/browse/'],
+                ['label' => $parentName, 'url' => $parentUrl],
+                ['label' => $childName],
+            ]
+            : [
+                ['label' => t('home', 'common'), 'url' => '/home/', 'icon' => 'bi-house-fill'],
+                ['label' => t('browse', 'common'), 'url' => '/browse/'],
+                ['label' => $parentName],
+            ]
+    }
+
+    <div class="catalog-hero-row">
+        <div class="catalog-hero-title">
+            <span class="catalog-hero-icon" aria-hidden="true">
+                <i class="bi bi-{$caticon}"></i>
+            </span>
+            <div class="catalog-hero-copy">
+                <h1>{$catname}</h1>
+                <p n:if="$status && $find > 0" class="catalog-hero-sub">
+                    {=t('results.page', 'common', ['%count%' => number_format($find), '%page%' => $page])}
+                    {if $totalPages > 1}&middot; {$page} / {$totalPages}{/if}
+                </p>
+            </div>
+        </div>
+
+        <div class="catalog-meta-pills">
+            <span n:if="$status" class="catalog-meta-pill">
+                <i class="bi bi-collection-fill" aria-hidden="true"></i>
+                <span>{=number_format($find)}</span>
+            </span>
+            <span n:if="$status && $find > 0" class="catalog-meta-pill">
+                <i class="bi bi-file-earmark-text" aria-hidden="true"></i>
+                <span>{=t('page.number', 'common', ['%page%' => $page])}</span>
+            </span>
+            <a n:if="$rssEnabled && $rssUrl !== ''"
+               href="{$rssUrl}"
+               target="_blank"
+               rel="noopener"
+               class="catalog-meta-pill text-decoration-none"
+               title="{$catname} - {=t('rss.feed', 'common')}"
+               aria-label="{$catname} - {=t('rss.feed', 'common')}">
+                <i class="bi bi-rss-fill fg-warning" aria-hidden="true"></i>
+                <span>{=t('rss', 'common')}</span>
+            </a>
+            <a n:if="$rssEnabled && $atomUrl !== ''"
+               href="{$atomUrl}"
+               target="_blank"
+               rel="noopener"
+               class="catalog-meta-pill text-decoration-none"
+               title="{$catname} - {=t('atom.feed', 'common')}"
+               aria-label="{$catname} - {=t('atom.feed', 'common')}">
+                <i class="bi bi-broadcast fg-primary" aria-hidden="true"></i>
+                <span>{=t('atom', 'common')}</span>
+            </a>
+        </div>
+    </div>
+</header>
+
+<nav n:if="!empty($parentNav)" class="catalog-parent-bar" aria-label="{=t('browse.cat', 'common')}" hx-boost="true" hx-target="closest [data-partial-root='catalog']" hx-swap="innerHTML show:window:top" hx-push-url="true">
+    <a n:foreach="$parentNav as $p"
+       n:class="'catalog-parent-pill', $p['active'] ? is-active"
+       href="{$p['url']}"
+       aria-current="{$p['active'] ? 'page' : null}">
+        <i class="bi bi-{$p['icon']}" aria-hidden="true"></i>
+        <span>{$p['name']}</span>
+    </a>
+</nav>
+
+<nav n:if="!empty($subNav)" class="catalog-filters" aria-label="{$parentName}" hx-boost="true" hx-target="closest [data-partial-root='catalog']" hx-swap="innerHTML show:window:top" hx-push-url="true">
+    <a n:class="'catalog-filter-pill', !$isChild ? is-active"
+       href="{$parentUrl}"
+       aria-current="{!$isChild ? 'page' : null}">
+        <i class="bi bi-{$parentIcon}" aria-hidden="true"></i>
+        <span>{=t('all.short', 'common')}</span>
+        <span n:if="$parentTotal !== null" class="catalog-filter-count">{=number_format($parentTotal)}</span>
+    </a>
+    <a n:foreach="$subNav as $s"
+       n:class="'catalog-filter-pill', $s['active'] ? is-active"
+       href="{$s['url']}"
+       aria-current="{$s['active'] ? 'page' : null}">
+        <i class="bi bi-{$s['icon']}" aria-hidden="true"></i>
+        <span>{$s['name']}</span>
+        <span n:if="$s['count'] !== null" class="catalog-filter-count">{=number_format($s['count'])}</span>
+    </a>
+</nav>
+
+<nav n:if="$status && !empty($categorySearchTags)" class="d-flex flex-wrap align-items-center gap-1 mb-3" aria-label="Category search tags">
+    <span class="small fg-2 me-1"><i class="bi bi-tags me-1" aria-hidden="true"></i></span>
+    <a n:foreach="$categorySearchTags as $ct"
+       href="{$ct['url']}"
+       class="badge badge-subtle theme-secondary text-decoration-none px-2 py-1 rounded-pill">
+        {$ct['label']}
+    </a>
+</nav>
+
+<div n:if="$status && $find > 0 && !empty($sortOptions)" class="catalog-toolbar">
+    <div class="catalog-sort-bar" aria-label="{=t('name', 'torrent')}" hx-boost="true" hx-target="closest [data-partial-root='catalog']" hx-swap="innerHTML show:window:top" hx-push-url="true">
+        <a n:foreach="$sortOptions as $opt"
+           n:class="'catalog-sort-pill', $opt['active'] ? is-active"
+           href="{$opt['url']}">
+            <span>{$opt['label']}</span>
+            <i n:if="$opt['active']" n:class="'bi', $opt['dir'] === 'asc' ? 'bi-arrow-up-short' : 'bi-arrow-down-short'" aria-hidden="true"></i>
+        </a>
+    </div>
+</div>
+
+{if !$status}
+    <div class="alert theme-warning d-flex align-items-center gap-2 mb-0" role="alert">
+        <i class="bi bi-exclamation-triangle-fill flex-shrink-0" aria-hidden="true"></i>
+        <span>{=t('browse.no.connection', 'torrent')}</span>
+    </div>
+{elseif $find > 0}
+    <div class="catalog-results">
+        {$tableHtml|noescape}
+        <div n:if="$paginationHtml !== ''" class="catalog-pagination" hx-boost="true" hx-target="closest [data-partial-root='catalog']" hx-swap="innerHTML show:window:top" hx-push-url="true">
+            {$paginationHtml|noescape}
+        </div>
+    </div>
+{else}
+    <div class="catalog-empty">
+        <span class="catalog-empty-icon" aria-hidden="true"><i class="bi bi-{$caticon}"></i></span>
+        <h2 class="h5 m-0 fw-bold">{=t('browse.no.torrents', 'torrent')}</h2>
+        <div class="catalog-empty-actions">
+            <a n:if="$isChild" class="btn-solid theme-primary btn-sm rounded-pill px-3" href="{$parentUrl}">
+                <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>{$parentName}
+            </a>
+            <a class="btn-outline theme-secondary btn-sm rounded-pill px-3" href="/home/">
+                <i class="bi bi-house-fill me-1" aria-hidden="true"></i>{=t('home', 'common')}
+            </a>
+        </div>
+    </div>
+{/if}

@@ -1,0 +1,226 @@
+{* staff/sections/search-tags.latte: controls for the Popular Search Tags block *}
+
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <div>
+        <div class="d-flex align-items-center gap-2">
+            <h4 class="fw-bold m-0"><i class="bi bi-tags-fill fg-primary me-2"></i>{=t('searchtags.title', 'staff')}</h4>
+            <span class="badge badge-subtle theme-secondary rounded-pill">{$total}</span>
+        </div>
+        <p class="fg-2 mb-0 small">{=t('searchtags.description', 'staff')}</p>
+    </div>
+    <a href="/staffpanel/blocks/" class="btn-outline theme-secondary btn-sm rounded-pill px-3">
+        <i class="bi bi-layout-sidebar-inset me-1"></i>{=t('blocks.title', 'staff')}
+    </a>
+</div>
+
+{* ---- 1. Block Display Settings & Live Preview ---- *}
+<div class="row g-3 mb-4">
+    <div class="col-12 lg:col-6">
+        <form method="post" action="{$base}settings/" class="card border-0 shadow-sm rounded-4 h-100">
+            <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+            <div class="card-body p-4">
+                <h5 class="fw-bold mb-3"><i class="bi bi-sliders fg-primary me-2"></i>{=t('searchtags.settings.title', 'staff')}</h5>
+                <div class="row g-3">
+                    <div class="col-12 sm:col-6">
+                        <label for="st_limit" class="form-label small fw-bold">{=t('searchtags.settings.limit', 'staff')}</label>
+                        <input type="number" id="st_limit" name="limit" min="1" max="100" value="{$settings['limit']}" class="form-control" required>
+                        <div class="form-text">{=t('searchtags.settings.limit.help', 'staff')}</div>
+                    </div>
+                    <div class="col-12 sm:col-6">
+                        <label for="st_min_hits" class="form-label small fw-bold">{=t('searchtags.settings.min_hits', 'staff')}</label>
+                        <input type="number" id="st_min_hits" name="min_hits" min="1" max="1000" value="{$settings['min_hits']}" class="form-control" required>
+                        <div class="form-text">{=t('searchtags.settings.min_hits.help', 'staff')}</div>
+                    </div>
+                    <div class="col-12">
+                        <label for="st_order" class="form-label small fw-bold">{=t('searchtags.settings.order', 'staff')}</label>
+                        <select id="st_order" name="order" class="form-control">
+                            <option n:foreach="$orders as $ord" value="{$ord}" n:attr="selected => $settings['order'] === $ord">
+                                {=t('searchtags.order.' . $ord, 'staff')}
+                            </option>
+                        </select>
+                    </div>
+                </div>
+                <button type="submit" class="btn-solid theme-primary rounded-pill px-4 mt-3">
+                    <i class="bi bi-check-lg me-1"></i>{=t('save.changes', 'staff')}
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <div class="col-12 lg:col-6">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body p-4">
+                <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+                    <h5 class="fw-bold m-0"><i class="bi bi-eye fg-primary me-2"></i>{=t('searchtags.preview.title', 'staff')}</h5>
+                    <span class="badge badge-subtle theme-info rounded-pill">{count($preview)} / {$settings['limit']}</span>
+                </div>
+                {if $preview}
+                    <div class="searchtags-cloud">
+                        <a n:foreach="$preview as $p"
+                           href="/search/{$p['query']|escapeUrl}/"
+                           n:class="'searchtags-chip', $p['style'] !== 'auto' ? 'searchtags-style-' . $p['style'] : 'searchtags-w' . $p['weight'], $p['pinned'] ? 'searchtags-pinned'"
+                           title="{$p['hit'] > 0 ? t('search.tags.hits', 'blocks', ['%count%' => $p['hit']]) : $p['query']}">
+                            <i class="bi {$p['icon']} searchtags-hash" aria-hidden="true"></i>
+                            <span>{$p['query']}</span>
+                        </a>
+                    </div>
+                {else}
+                    <p class="small fg-2 mb-0">{=t('no.search.tags', 'common')}</p>
+                {/if}
+            </div>
+        </div>
+    </div>
+</div>
+
+{* ---- 2. Add / Customize Specific Tag ---- *}
+<form method="post" action="{$base}add/" class="card border-0 shadow-sm rounded-4 mb-4">
+    <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+    <div class="card-body p-4">
+        <h5 class="fw-bold mb-1">{=t('searchtags.add.title', 'staff')}</h5>
+        <p class="small fg-2 mb-3">{=t('searchtags.add.help', 'staff')}</p>
+        <div class="row g-3 align-items-end">
+            <div class="col-12 md:col-4">
+                <label for="st_new_tag" class="form-label small fw-bold">{=t('searchtags.col.tag', 'staff')}</label>
+                <input type="text" id="st_new_tag" name="tag" maxlength="120" class="form-control form-control-sm" placeholder="{=t('searchtags.add.placeholder', 'staff')}" required>
+            </div>
+            <div class="col-12 md:col-3">
+                <label for="st_new_style" class="form-label small fw-bold">{=t('searchtags.col.style', 'staff')}</label>
+                <select id="st_new_style" name="style" class="form-control form-control-sm">
+                    <option n:foreach="$styles as $st" value="{$st}">{=t('searchtags.style.' . $st, 'staff')}</option>
+                </select>
+            </div>
+            <div class="col-6 md:col-2 pb-1">
+                <label class="d-inline-flex align-items-center gap-2 small fw-semibold">
+                    <div class="switch"><input type="checkbox" role="switch" switch name="pinned" value="1"></div>
+                    <span>{=t('searchtags.col.pinned', 'staff')}</span>
+                </label>
+            </div>
+            <div class="col-6 md:col-1 pb-1">
+                <label class="d-inline-flex align-items-center gap-2 small fw-semibold">
+                    <div class="switch"><input type="checkbox" role="switch" switch name="hidden" value="1"></div>
+                    <span>{=t('searchtags.col.hidden', 'staff')}</span>
+                </label>
+            </div>
+            <div class="col-12 md:col-2">
+                <button type="submit" class="btn-solid theme-primary btn-sm w-100">
+                    <i class="bi bi-plus-lg me-1"></i>{=t('searchtags.add.submit', 'staff')}
+                </button>
+            </div>
+        </div>
+    </div>
+</form>
+
+{* ---- 3. Filter & Tag List ---- *}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <div class="d-flex flex-wrap gap-1">
+        <a n:foreach="$filters as $f"
+           href="{$base}?{http_build_query(array_filter(['q' => $q, 'filter' => $f !== 'all' ? $f : null]))}"
+           n:class="$filter === $f ? 'btn-solid theme-primary btn-sm rounded-pill px-3' : 'btn-outline theme-secondary btn-sm rounded-pill px-3'">
+            {=t('searchtags.filter.' . $f, 'staff')}
+        </a>
+    </div>
+
+    <form method="get" action="{$base}" class="d-flex gap-2">
+        <input n:if="$filter !== 'all'" type="hidden" name="filter" value="{$filter}">
+        <div class="input-group input-group-sm" style="width: 17rem;">
+            <input type="search" name="q" value="{$q}" maxlength="120" class="form-control" placeholder="{=t('searchtags.search.placeholder', 'staff')}" aria-label="{=t('searchtags.search.placeholder', 'staff')}">
+            <button type="submit" class="btn-outline theme-secondary" aria-label="{=t('search', 'staff')}"><i class="bi bi-search"></i></button>
+        </div>
+        <a n:if="$q !== '' || $filter !== 'all'" href="{$base}" class="btn-outline theme-secondary btn-sm">{=t('clear', 'common')}</a>
+    </form>
+</div>
+
+<form method="post" action="{$base}save/">
+    <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+    <input type="hidden" name="q" value="{$q}">
+    <input type="hidden" name="filter" value="{$filter}">
+    <input type="hidden" name="page" value="{$page}">
+
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr class="small fg-2">
+                        <th class="ps-4">{=t('searchtags.col.tag', 'staff')}</th>
+                        <th>{=t('searchtags.col.hits', 'staff')}</th>
+                        <th class="text-center">{=t('searchtags.col.visible', 'staff')}</th>
+                        <th class="text-center">{=t('searchtags.col.pinned', 'staff')}</th>
+                        <th style="min-width: 11rem;">{=t('searchtags.col.style', 'staff')}</th>
+                        <th class="text-end pe-4">{=t('blocks.actions', 'staff')}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr n:foreach="$rows as $idx => $r">
+                        <td class="ps-4">
+                            <input type="hidden" name="rows[{$idx}][tag_key]" value="{$r['tag_key']}">
+                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                <span n:class="'searchtags-chip', $r['style'] !== 'auto' ? 'searchtags-style-' . $r['style'] : 'searchtags-w3', $r['pinned'] ? 'searchtags-pinned', $r['hidden'] ? 'opacity-50'">
+                                    <i class="bi {$r['icon']} searchtags-hash" aria-hidden="true"></i>
+                                    <span>{$r['display_tag']}</span>
+                                </span>
+                                <span n:if="$r['hidden']" class="badge badge-subtle theme-danger rounded-pill">{=t('searchtags.filter.hidden', 'staff')}</span>
+                            </div>
+                        </td>
+                        <td class="small">
+                            <div class="fw-semibold">{$r['hit']}</div>
+                            <div n:if="$r['last_seen'] !== ''" class="fg-2">{$r['last_seen']}</div>
+                        </td>
+                        <td class="text-center">
+                            <input type="hidden" name="rows[{$idx}][visible]" value="0">
+                            <div class="switch d-inline-block">
+                                <input type="checkbox" role="switch" switch name="rows[{$idx}][visible]" value="1"
+                                       aria-label="{=t('searchtags.col.visible', 'staff')}"
+                                       n:attr="checked => !$r['hidden']">
+                            </div>
+                        </td>
+                        <td class="text-center">
+                            <input type="hidden" name="rows[{$idx}][pinned]" value="0">
+                            <div class="switch d-inline-block">
+                                <input type="checkbox" role="switch" switch name="rows[{$idx}][pinned]" value="1"
+                                       aria-label="{=t('searchtags.col.pinned', 'staff')}"
+                                       n:attr="checked => $r['pinned']">
+                            </div>
+                        </td>
+                        <td>
+                            <select name="rows[{$idx}][style]" class="form-control form-control-sm" aria-label="{=t('searchtags.col.style', 'staff')}">
+                                <option n:foreach="$styles as $st" value="{$st}" n:attr="selected => $r['style'] === $st">
+                                    {=t('searchtags.style.' . $st, 'staff')}
+                                </option>
+                            </select>
+                        </td>
+                        <td class="text-end pe-4">
+                            <button n:if="$r['has_override']" type="submit" formaction="{$base}reset/" formnovalidate
+                                    name="tag_key" value="{$r['tag_key']}"
+                                    class="btn-outline theme-secondary btn-sm rounded-pill px-3"
+                                    title="{=t('searchtags.reset.btn', 'staff')}">
+                                <i class="bi bi-arrow-counterclockwise me-1"></i>{=t('searchtags.reset.btn', 'staff')}
+                            </button>
+                        </td>
+                    </tr>
+                    <tr n:if="!$rows">
+                        <td colspan="6" class="text-center fg-2 py-4">{=t('searchtags.empty', 'staff')}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div n:if="$rows" class="mt-3">
+        <button type="submit" class="btn-solid theme-primary rounded-pill px-4">
+            <i class="bi bi-check-lg me-1"></i>{=t('save.changes', 'staff')}
+        </button>
+    </div>
+</form>
+
+{include '../../main/_pager.latte',
+    mode: 'window',
+    page: $page,
+    pages: $totalPages,
+    arrows: true,
+    pill: true,
+    prevLabel: t('pagination.prev', 'staff'),
+    nextLabel: t('pagination.next', 'staff'),
+    summary: t('logs.page', 'staff', ['%page%' => $page, '%pages%' => $totalPages]),
+    ariaLabel: t('searchtags.pages.aria', 'staff'),
+    pageUrl: fn($p) => $base . '?' . http_build_query(array_filter(['q' => $q, 'filter' => $filter !== 'all' ? $filter : null, 'page' => $p > 1 ? $p : null]))
+}

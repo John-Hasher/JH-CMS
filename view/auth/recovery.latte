@@ -1,0 +1,38 @@
+{var $title = t('account.recovery', 'auth')}
+{block content}
+{embed '../main/frame.latte', caption: $title}
+{block body}
+    {if $submit}
+        <p class="text-center mb-4">{=t('recovery.submit',domain:'auth')}</p>
+    {else}
+        <p class="pt-3 fg-2 mb-4">{=t('recovery.body',domain:'auth')}</p>
+        <div n:if="$error" class="alert theme-danger mb-3" role="alert">{$error}</div>
+        <form id="recovery_form" action="/account/recovery/" method="POST">
+            <input type="hidden" name="{$csrf_key}" value="{$csrf_token}">
+            <div class="mb-3">
+                <label class="form-label" for="recovery_email">{=t('email',domain:'auth')}</label>
+                <input type="email" id="recovery_email" name="email" value="{$email ?? ''}" class="form-control" placeholder="{=t('email',domain:'auth')}" autocomplete="email" required>
+            </div>
+            <div class="mb-3">
+                {$captcha->viewChallenge()|noescape}
+            </div>
+            <button type="submit" id="recovery_submit" class="btn-solid theme-primary">
+                {=t('recovery.button',domain:'auth')}
+            </button>
+        </form>
+    {/if}
+{/block}
+{/embed}
+{/block}
+{block js}
+{if !$submit}
+{$captcha->verificationScript()|noescape}
+const recForm = document.getElementById('recovery_form');
+const recBtn  = document.getElementById('recovery_submit');
+if (recForm && recBtn) {
+    recForm.addEventListener('submit', function () {
+        recBtn.disabled = true;
+    });
+}
+{/if}
+{/block}

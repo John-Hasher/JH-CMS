@@ -1,0 +1,71 @@
+{* Shared account menu links + logout form. Params: $variant ('menu'|'list'), $unreadCount (int) *}
+{default $variant = 'menu'}
+{default $unreadCount = 0}
+{var $itemCls = $variant === 'list' ? 'list-group-item list-group-item-action d-flex align-items-center gap-2' : 'menu-item'}
+
+<div n:class="$variant === 'list' ? 'list-group list-group-flush'">
+    {if $variant === 'menu'}
+        <a class="menu-item" href="/user/{$current_user['username']|escapeUrl}/" title="{=t('profile.cap', 'common')}">
+            <img src="{$current_user['avatar'] ?: $site_config['de_avatar']}" alt="{$current_user['username']}"
+                 width="28" height="28" class="rounded-circle object-fit-cover" loading="lazy" decoding="async"> {=userObj()->name(true)|noescape}
+        </a>
+        <hr class="menu-divider">
+    {else}
+        <a class="{$itemCls}" href="/user/{$current_user['username']|escapeUrl}/">
+            <i class="bi bi-person" aria-hidden="true"></i>
+            <span>{=t('profile.cap', 'common')}</span>
+        </a>
+    {/if}
+    <a n:class="$variant === 'list' ? 'list-group-item list-group-item-action d-flex align-items-center justify-content-between' : 'menu-item d-flex align-items-center justify-content-between'" href="/notifications/">
+        <span class="d-flex align-items-center gap-2">
+            <i class="bi bi-bell-fill" aria-hidden="true"></i>{if $variant === 'menu'}&nbsp;{/if}<span>{=t('notifications', 'common')}</span>
+        </span>
+        <span data-unread-notifications-badge n:class="'badge theme-primary rounded-pill', ($unread_notifications ?? 0) <= 0 ? 'd-none'">{$unread_notifications ?? 0}</span>
+    </a>
+    <a n:class="$variant === 'list' ? 'list-group-item list-group-item-action d-flex align-items-center justify-content-between' : 'menu-item d-flex align-items-center justify-content-between'" href="/messages/">
+        <span class="d-flex align-items-center gap-2">
+            <i class="bi bi-mailbox2-flag" aria-hidden="true"></i>{if $variant === 'menu'}&nbsp;{/if}<span>{=t('msg', 'common')}</span>
+        </span>
+        <span data-unread-messages-badge n:class="'badge theme-danger rounded-pill', $unreadCount <= 0 ? 'd-none'">{$unreadCount}</span>
+    </a>
+    <a class="{$itemCls}" href="/following/">
+        <i class="bi bi-people-fill" aria-hidden="true"></i>{if $variant === 'menu'}&nbsp;{/if}<span>{=t('following', 'common')}</span>
+    </a>
+    <a n:if="$site_config['torrents_enabled'] ?? true" class="{$itemCls}" href="/bookmarks/">
+        <i class="bi bi-bookmark-fill" aria-hidden="true"></i>{if $variant === 'menu'}&nbsp;{/if}<span>{=t('bookmarks', 'common')}</span>
+    </a>
+    <a n:if="$site_config['torrents_enabled'] ?? true" class="{$itemCls}" href="/saved-searches/">
+        <i class="bi bi-bell-fill" aria-hidden="true"></i>{if $variant === 'menu'}&nbsp;{/if}<span>{=t('saved.searches', 'common')}</span>
+    </a>
+    <a n:if="permission('gallery')" class="{$itemCls}" href="/gallery/">
+        <i class="bi bi-images" aria-hidden="true"></i>{if $variant === 'menu'}&nbsp;{/if}<span>{=t('gallery', 'gallery')}</span>
+    </a>
+    <a n:if="$site_config['community_enabled'] ?? true" class="{$itemCls}" href="/polls/">
+        <i class="bi bi-bar-chart-fill" aria-hidden="true"></i>{if $variant === 'menu'}&nbsp;{/if}<span>{=t('title', 'polls')}</span>
+    </a>
+    <a class="{$itemCls}" href="/accountsettings/">
+        <i class="bi bi-person-fill-gear" aria-hidden="true"></i>{if $variant === 'menu'}&nbsp;{/if}<span>{=t('accountsettings', 'common')}</span>
+    </a>
+    <a n:if="permission('staff.panel')" class="{$itemCls}" href="/staffpanel/">
+        <i class="bi bi-building-fill-gear" aria-hidden="true"></i>{if $variant === 'menu'}&nbsp;{/if}<span>{=t('staffcp', 'common')}</span>
+    </a>
+
+    {if $variant === 'menu'}
+        <form method="post" action="/logout/" class="m-0">
+            <input type="hidden" name="_token" value="{$jh_token ?? ''}">
+            <button type="submit" class="menu-item w-100 text-start border-0 bg-transparent">
+                <i class="bi bi-box-arrow-right" aria-hidden="true"></i>&nbsp;{=t('logout', 'common')}
+            </button>
+        </form>
+    {/if}
+</div>
+
+{if $variant === 'list'}
+    <form method="post" action="/logout/" class="mt-2 pt-2 border-top px-2">
+        <input type="hidden" name="_token" value="{$jh_token ?? ''}">
+        <button type="submit" class="btn-outline theme-danger btn-sm w-100 d-flex align-items-center justify-content-center gap-2">
+            <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+            <span>{=t('logout', 'common')}</span>
+        </button>
+    </form>
+{/if}

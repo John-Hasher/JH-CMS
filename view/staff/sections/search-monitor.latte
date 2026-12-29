@@ -1,0 +1,177 @@
+{var $labels = ['search_host' => 'search.setting.host', 'search_port' => 'search.setting.port', 'search_index' => 'search.setting.index']}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <h4 class="fw-bold m-0"><i class="bi {$sectionIcon} fg-primary me-2"></i>{$sectionTitle}</h4>
+    <span n:if="$monitor['connected']" class="badge theme-success">{=t('search.monitor.online', 'staff')}</span>
+    <span n:if="!$monitor['connected']" class="badge theme-warning">{=t('search.monitor.offline', 'staff')}</span>
+</div>
+
+<div n:if="$errors" class="alert theme-danger" role="alert">
+    <div class="fw-semibold mb-1">{=t('config.validation.heading', 'staff')}</div>
+    <ul class="mb-0">
+        <li n:foreach="$errors as $error">{$error}</li>
+    </ul>
+</div>
+
+<div class="card border-0 shadow-sm rounded-4 mb-3">
+    <div class="card-header bg-transparent fw-semibold">
+        <i class="bi bi-activity fg-primary me-2"></i>{=t('search.monitor.title', 'staff')}
+    </div>
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-12 md:col-6 xl:col-3">
+                <div class="small fg-2">{=t('search.monitor.endpoint', 'staff')}</div>
+                <div class="fw-semibold text-break">{$monitor['host']}:{$monitor['port']}</div>
+            </div>
+            <div class="col-12 md:col-6 xl:col-3">
+                <div class="small fg-2">{=t('search.monitor.index', 'staff')}</div>
+                <div class="fw-semibold">{$monitor['index']}</div>
+            </div>
+            <div n:if="$consistency !== null" class="col-12 md:col-6 xl:col-3">
+                <div class="small fg-2">{=t('search.consistency.db', 'staff')}</div>
+                <div class="fw-semibold">{$consistency['db']}</div>
+            </div>
+            <div n:if="$consistency !== null" class="col-12 md:col-6 xl:col-3">
+                <div class="small fg-2">{=t('search.consistency.index', 'staff')}</div>
+                <div class="fw-semibold">{$consistency['index']}</div>
+                <span n:if="$consistency['ok']" class="badge theme-success">{=t('search.consistency.ok', 'staff')}</span>
+                <span n:if="!$consistency['ok']" class="badge theme-warning">{=t('search.consistency.out', 'staff')} ({$consistency['diff']})</span>
+            </div>
+            <div n:if="$monitor['error']" class="col-12">
+                <div class="alert theme-warning mb-0" role="status">{$monitor['error']}</div>
+            </div>
+            <div n:if="$monitor['connected'] && $monitor['indexError']" class="col-12">
+                <div class="alert theme-warning mb-0" role="status">
+                    {=t('search.monitor.table.missing', 'staff')}
+                    <div class="small mt-1 text-break">{$monitor['indexError']}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div n:if="isset($contentIndex)" class="card border-0 shadow-sm rounded-4 mb-3">
+    <div class="card-header bg-transparent fw-semibold d-flex align-items-center justify-content-between gap-2">
+        <span><i class="bi bi-collection fg-primary me-2"></i>Community Content Index (Blog, FAQ &amp; Topics)</span>
+        <span n:if="$contentIndex['tableExists']" class="badge theme-success">{$contentIndex['name']}</span>
+        <span n:if="!$contentIndex['tableExists']" class="badge theme-warning">Missing ({$contentIndex['name']})</span>
+    </div>
+    <div n:if="$contentIndex['consistency'] !== null" class="card-body">
+        {var $cc = $contentIndex['consistency']}
+        <div class="row g-3">
+            <div class="col-6 md:col-3">
+                <div class="small fg-2">Blogs (DB)</div>
+                <div class="fw-semibold">{$cc['byType']['blog'] ?? 0}</div>
+            </div>
+            <div class="col-6 md:col-3">
+                <div class="small fg-2">FAQs (DB)</div>
+                <div class="fw-semibold">{$cc['byType']['faq'] ?? 0}</div>
+            </div>
+            <div class="col-6 md:col-3">
+                <div class="small fg-2">Topics (DB)</div>
+                <div class="fw-semibold">{$cc['byType']['thread'] ?? 0}</div>
+            </div>
+            <div class="col-6 md:col-3">
+                <div class="small fg-2">Indexed Total</div>
+                <div class="fw-semibold">{$cc['index']} / {$cc['db']}</div>
+                <span n:if="$cc['ok']" class="badge theme-success">{=t('search.consistency.ok', 'staff')}</span>
+                <span n:if="!$cc['ok']" class="badge theme-warning">{=t('search.consistency.out', 'staff')} ({$cc['diff']})</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div n:if="$canEditSettings" class="card border-0 shadow-sm rounded-4 mb-3">
+    <div class="card-header bg-transparent fw-semibold">
+        <i class="bi bi-sliders fg-primary me-2"></i>{=t('search.monitor.settings', 'staff')}
+    </div>
+    <form method="post" action="{$base}save/" autocomplete="off">
+        <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+        <div class="card-body">
+            <div class="row g-3">
+                <div n:foreach="$settings as $setting" class="col-12 xl:col-4">
+                    <label for="setting-{$setting['key']}" class="form-label small fw-semibold fg-2">{=t($labels[$setting['key']] ?? 'search.setting.index', 'staff')}</label>
+                    <input n:if="$setting['type'] === 'number'" type="number" min="1" max="65535" step="1" id="setting-{$setting['key']}" name="settings[{$setting['key']}]" value="{$setting['value']}" class="form-control form-control-sm">
+                    <input n:if="$setting['type'] !== 'number'" type="text" id="setting-{$setting['key']}" name="settings[{$setting['key']}]" value="{$setting['value']}" class="form-control form-control-sm">
+                    <div n:if="$setting['error']" class="invalid-feedback d-block">{$setting['error']}</div>
+                </div>
+            </div>
+        </div>
+        <div class="card-footer bg-transparent d-flex justify-content-end">
+            <button type="submit" class="btn-solid theme-primary"><i class="bi bi-check2-circle me-1"></i>{=t('config.save', 'staff')}</button>
+        </div>
+    </form>
+</div>
+
+<div n:if="$canManageIndex" class="card border-0 shadow-sm rounded-4 mb-3">
+    <div class="card-header bg-transparent fw-semibold">
+        <i class="bi bi-database-gear fg-primary me-2"></i>{=t('search.index.heading', 'staff')}
+    </div>
+    <div class="card-body">
+        <p class="small fg-2">{=t('search.index.help', 'staff')}</p>
+        <div class="row g-3">
+            <div class="col-12 md:col-6 xl:col-3">
+                <form method="post" action="{$base}index/" class="h-100 d-flex flex-column gap-2">
+                    <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                    <input type="hidden" name="operation" value="create">
+                    <div class="fw-semibold">{=t('search.index.create', 'staff')}</div>
+                    <div class="small fg-2">{=t('search.index.create.help', 'staff')}</div>
+                    <div class="mt-auto"><button type="submit" class="btn-solid theme-primary"><i class="bi bi-plus-circle me-1"></i>{=t('search.index.create', 'staff')}</button></div>
+                </form>
+            </div>
+            <div class="col-12 md:col-6 xl:col-3">
+                <form method="post" action="{$base}index/" class="h-100 d-flex flex-column gap-2">
+                    <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                    <input type="hidden" name="operation" value="add">
+                    <div class="fw-semibold">{=t('search.index.add', 'staff')}</div>
+                    <div class="small fg-2">{=t('search.index.add.help', 'staff')}</div>
+                    <div class="mt-auto"><button type="submit" class="btn-solid theme-primary"><i class="bi bi-cloud-arrow-up me-1"></i>{=t('search.index.add', 'staff')}</button></div>
+                </form>
+            </div>
+            <div class="col-12 md:col-6 xl:col-3">
+                <form method="post" action="{$base}index/" class="h-100 d-flex flex-column gap-2">
+                    <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                    <input type="hidden" name="operation" value="reindex">
+                    <div class="fw-semibold">{=t('search.index.reindex', 'staff')}</div>
+                    <div class="small fg-2">{=t('search.index.reindex.help', 'staff')}</div>
+                    <label class="small d-inline-flex align-items-center gap-1"><input type="checkbox" name="confirm" value="1" class="check" required>{=t('search.index.confirm', 'staff')}</label>
+                    <div class="mt-auto"><button type="submit" class="btn-solid theme-primary"><i class="bi bi-arrow-repeat me-1"></i>{=t('search.index.reindex', 'staff')}</button></div>
+                </form>
+            </div>
+            <div class="col-12 md:col-6 xl:col-3">
+                <form method="post" action="{$base}index/" class="h-100 d-flex flex-column gap-2">
+                    <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                    <input type="hidden" name="operation" value="purge">
+                    <div class="fw-semibold">{=t('search.index.purge', 'staff')}</div>
+                    <div class="small fg-2">{=t('search.index.purge.help', 'staff')}</div>
+                    <label class="small d-inline-flex align-items-center gap-1"><input type="checkbox" name="confirm" value="1" class="check" required>{=t('search.index.confirm', 'staff')}</label>
+                    <div class="mt-auto"><button type="submit" class="btn-solid theme-danger"><i class="bi bi-trash3 me-1"></i>{=t('search.index.purge', 'staff')}</button></div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-12 xl:col-6">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-header bg-transparent fw-semibold">{=t('search.monitor.server', 'staff')}</div>
+            <div class="card-body">
+                <div n:if="!$monitor['serverStatus']" class="small fg-2">{=t('search.monitor.no.server.metrics', 'staff')}</div>
+                <div n:foreach="$monitor['serverStatus'] as $row" class="small d-flex justify-content-between gap-3 border-bottom py-1">
+                    <span class="fg-2">{$row['name']}</span><span class="fw-semibold text-break">{$row['value']}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 xl:col-6">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-header bg-transparent fw-semibold">{=t('search.monitor.index.status', 'staff')}</div>
+            <div class="card-body">
+                <div n:if="!$monitor['indexStatus']" class="small fg-2">{=t('search.monitor.no.index.metrics', 'staff')}</div>
+                <div n:foreach="$monitor['indexStatus'] as $row" class="small d-flex justify-content-between gap-3 border-bottom py-1">
+                    <span class="fg-2">{$row['name']}</span><span class="fw-semibold text-break">{$row['value']}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

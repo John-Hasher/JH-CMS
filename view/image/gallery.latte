@@ -1,0 +1,692 @@
+{block content}
+{default $images = []}
+{default $albums = []}
+{default $quota = null}
+{default $gallerySettings = ['allowed_formats' => ['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif'], 'max_file_mb' => 5]}
+{default $filters = ['q' => '', 'album_id' => '', 'format' => '', 'sort' => 'newest', 'page' => 1]}
+{default $pagination = ['total' => count($images), 'page' => 1, 'pages' => 1, 'per_page' => 24]}
+{default $alertMessage = null}
+{default $alertClass = 'info'}
+{default $csrfKey = 'gallery_token'}
+{default $csrfToken = ''}
+{default $site_config = ['image_max_filesize' => 5]}
+{var $siteBase = rtrim((string) ($site_config['SITEURL'] ?? ''), '/')}
+
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h1 class="h3 mb-1">
+                <i class="bi bi-images me-2" aria-hidden="true"></i>My Image Gallery
+            </h1>
+            <p class="text-muted small mb-0">Upload, organize into albums, edit, and embed images anywhere using <code>[image=...]</code>.</p>
+        </div>
+        {if $quota}
+        <div class="card border shadow-sm bg-1 px-3 py-2" style="min-width: 260px;">
+            <div class="d-flex justify-content-between small mb-1">
+                <span>Images: <strong id="jhQuotaCount">{$quota['used_count']}</strong>{if $quota['max_images'] > 0} / {$quota['max_images']}{/if}</span>
+                <span>Storage: <strong id="jhQuotaMb">{$quota['used_mb']}</strong>{if $quota['max_mb'] > 0} / {$quota['max_mb']}{/if} MB</span>
+            </div>
+            <div class="progress" style="height: 6px;">
+                <div class="progress-bar {if $quota['storage_pct'] >= 90 || $quota['count_pct'] >= 90}bg-danger{elseif $quota['storage_pct'] >= 70}bg-warning{else}bg-primary{/if}"
+                     role="progressbar"
+                     style="width: {max($quota['storage_pct'], $quota['count_pct'])}%"
+                     aria-valuenow="{max($quota['storage_pct'], $quota['count_pct'])}" aria-valuemin="0" aria-valuemax="100"></div>
+            </div>
+        </div>
+        {/if}
+    </div>
+
+    {if $alertMessage}
+    <div class="alert alert-{$alertClass} alert-dismissible fade show" role="alert">
+        {$alertMessage}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    {/if}
+
+    <div class="row g-4">
+        <div class="col-12 lg:col-4">
+            <div class="card border shadow-sm bg-1 mb-3">
+                <div class="card-header bg-transparent fw-semibold">
+                    <i class="bi bi-cloud-arrow-up me-2" aria-hidden="true"></i>Upload Images
+                </div>
+                <div class="card-body">
+                    <div id="galleryDropzone" class="jh-dropzone mb-3" tabindex="0">
+                        <i class="bi bi-cloud-upload display-6 text-primary d-block mb-2" aria-hidden="true"></i>
+                        <div class="fw-semibold small">Drag &amp; drop, click to browse, or press <kbd>Ctrl+V</kbd> to paste</div>
+                        <div class="text-muted mt-1" style="font-size: 0.75rem;">
+                            Max {$site_config['image_max_filesize'] ?? 5} MB per file &middot; {implode(', ', array_map('strtoupper', $gallerySettings['allowed_formats'] ?? ['JPG','PNG','GIF','WEBP','AVIF']))}
+                        </div>
+                        <input type="file" id="galleryMultiFile" multiple accept="image/jpeg,image/png,image/gif,image/webp,image/avif" class="d-none">
+                    </div>
+
+                    <div id="galleryUploadQueue" class="d-none mb-3">
+                        <div class="progress mb-2" style="height: 8px;">
+                            <div id="galleryUploadProgress" class="progress-bar progress-bar-striped progress-bar-animated" style="width: 0%"></div>
+                        </div>
+                        <div id="galleryUploadStatus" class="small text-muted"></div>
+                    </div>
+
+                    <form action="/gallery/" method="post" enctype="multipart/form-data" id="galleryClassicUploadForm">
+                        <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                        <input type="hidden" name="action" value="upload">
+
+                        <div class="mb-2">
+                            <label for="image_file" class="form-label small fw-semibold">Single File Upload (Fallback)</label>
+                            <input type="file" class="form-control form-control-sm" id="image_file" name="image_file" accept="image/jpeg,image/png,image/gif,image/webp,image/avif" required>
+                        </div>
+
+                        <div class="mb-2">
+                            <label for="upload_album_id" class="form-label small">Album</label>
+                            <select class="form-control form-control-sm" id="upload_album_id" name="album_id">
+                                <option value="">Uncategorized</option>
+                                {foreach $albums as $alb}
+                                <option value="{$alb['id']}">{$alb['name']} ({$alb['visibility']})</option>
+                                {/foreach}
+                            </select>
+                        </div>
+
+                        <div class="mb-2">
+                            <label for="custom_title" class="form-label small">Title <span class="text-muted">(optional)</span></label>
+                            <input type="text" class="form-control form-control-sm" id="custom_title" name="custom_title" maxlength="255">
+                        </div>
+
+                        <div class="mb-2">
+                            <label for="custom_caption" class="form-label small">Caption <span class="text-muted">(optional)</span></label>
+                            <textarea class="form-control form-control-sm" id="custom_caption" name="custom_caption" rows="2" maxlength="2000" style="resize: vertical; max-height: 120px;"></textarea>
+                        </div>
+
+                        <div class="form-check form-switch mb-3">
+                            <input class="form-check-input" type="checkbox" id="upload_is_spoiler" name="is_spoiler" value="1">
+                            <label class="form-check-label small" for="upload_is_spoiler">Mark as Spoiler / NSFW</label>
+                        </div>
+
+                        <button type="submit" class="btn-solid theme-primary btn-sm w-100">
+                            <i class="bi bi-upload me-1" aria-hidden="true"></i>Upload Image
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="card border shadow-sm bg-1">
+                <div class="card-header bg-transparent d-flex flex-row justify-content-between align-items-center gap-2">
+                    <span class="fw-semibold"><i class="bi bi-collection me-2" aria-hidden="true"></i>Albums</span>
+                    <button type="button" class="btn-outline theme-primary btn-sm" data-bs-toggle="dialog" data-bs-target="#createAlbumModal">
+                        <i class="bi bi-plus-lg" aria-hidden="true"></i> New
+                    </button>
+                </div>
+                <div class="list-group list-group-flush">
+                    <a href="/gallery/" n:class="'list-group-item list-group-item-action d-flex justify-content-between align-items-center bg-1', $filters['album_id'] === '' ? 'active'">
+                        <span>All Images</span>
+                        <span class="badge theme-secondary rounded-pill">{$quota['used_count'] ?? count($images)}</span>
+                    </a>
+                    <a href="/gallery/?album_id=0" n:class="'list-group-item list-group-item-action d-flex justify-content-between align-items-center bg-1', $filters['album_id'] === '0' ? 'active'">
+                        <span>Uncategorized</span>
+                    </a>
+                    {foreach $albums as $alb}
+                    <div n:class="'list-group-item d-flex justify-content-between align-items-center gap-2 bg-1', (string)$filters['album_id'] === (string)$alb['id'] ? 'border-primary'">
+                        <a href="/gallery/?album_id={$alb['id']}" class="text-decoration-none text-truncate flex-grow-1">
+                            <span class="fw-semibold">{$alb['name']}</span>
+                            <span class="badge theme-secondary ms-1 text-uppercase" style="font-size: 0.65rem;">{$alb['visibility']}</span>
+                        </a>
+                        <div class="d-flex align-items-center gap-1">
+                            <span class="badge theme-info rounded-pill">{$alb['image_count'] ?? 0}</span>
+                            {if ($alb['visibility'] ?? 'private') !== 'private'}
+                            <a href="/gallery/album/{$alb['slug']}/" class="btn-outline theme-secondary btn-sm py-0 px-1" title="Open shareable album">
+                                <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>
+                            </a>
+                            {/if}
+                            <button type="button" class="btn-outline theme-primary btn-sm py-0 px-1"
+                                data-album-edit
+                                data-id="{$alb['id']}"
+                                data-name="{$alb['name']}"
+                                data-description="{$alb['description'] ?? ''}"
+                                data-visibility="{$alb['visibility'] ?? 'private'}"
+                                title="Edit album" aria-label="Edit album">
+                                <i class="bi bi-pencil" aria-hidden="true"></i>
+                            </button>
+                            <form action="/gallery/" method="post" class="d-inline" data-confirm="Delete album? Images will be kept as uncategorized.">
+                                <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                                <input type="hidden" name="action" value="delete_album">
+                                <input type="hidden" name="album_id" value="{$alb['id']}">
+                                <button type="submit" class="btn-outline theme-danger btn-sm py-0 px-1" title="Delete album">
+                                    <i class="bi bi-trash" aria-hidden="true"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                    {/foreach}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 lg:col-8">
+            <form method="get" action="/gallery/" class="card border shadow-sm bg-1 mb-3">
+                <div class="card-body p-2">
+                    <div class="row g-2 align-items-center">
+                        <div class="col-12 md:col-5">
+                            <input type="search" name="q" value="{$filters['q']}" class="form-control form-control-sm" placeholder="Search title, caption, filename...">
+                        </div>
+                        <div class="col-6 md:col-2">
+                            <select name="format" class="form-control form-control-sm">
+                                <option value="">All Formats</option>
+                                {foreach ['jpg', 'png', 'gif', 'webp', 'avif'] as $fmt}
+                                <option value="{$fmt}" n:attr="selected => $filters['format'] === $fmt">{strtoupper($fmt)}</option>
+                                {/foreach}
+                            </select>
+                        </div>
+                        <div class="col-6 md:col-3">
+                            <select name="sort" class="form-control form-control-sm">
+                                <option value="newest" n:attr="selected => $filters['sort'] === 'newest'">Newest First</option>
+                                <option value="oldest" n:attr="selected => $filters['sort'] === 'oldest'">Oldest First</option>
+                                <option value="title" n:attr="selected => $filters['sort'] === 'title'">Title A-Z</option>
+                                <option value="largest" n:attr="selected => $filters['sort'] === 'largest'">Largest File</option>
+                            </select>
+                        </div>
+                        <div class="col-12 md:col-2 d-grid">
+                            {if $filters['album_id'] !== ''}<input type="hidden" name="album_id" value="{$filters['album_id']}">{/if}
+                            <button type="submit" class="btn-outline theme-primary btn-sm">Filter</button>
+                        </div>
+                    </div>
+                </div>
+            </form>
+
+            {if !empty($images)}
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 p-2 bg-1 border rounded">
+                <div class="form-check mb-0">
+                    <input class="form-check-input" type="checkbox" id="gallerySelectAll">
+                    <label class="form-check-label small" for="gallerySelectAll">Select All (<span id="gallerySelectedCount">0</span>)</label>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="button" class="btn-outline theme-secondary btn-sm" id="galleryBulkCopyBtn" disabled>
+                        <i class="bi bi-clipboard me-1" aria-hidden="true"></i>Copy BBCode
+                    </button>
+                    <select class="form-control form-control-sm w-auto" id="galleryBulkMoveAlbum" disabled>
+                        <option value="">Move to album...</option>
+                        <option value="0">Uncategorized</option>
+                        {foreach $albums as $alb}
+                        <option value="{$alb['id']}">{$alb['name']}</option>
+                        {/foreach}
+                    </select>
+                    <button type="button" class="btn-outline theme-danger btn-sm" id="galleryBulkDeleteBtn" disabled>
+                        <i class="bi bi-trash me-1" aria-hidden="true"></i>Delete Selected
+                    </button>
+                </div>
+            </div>
+            {/if}
+
+            {if empty($images)}
+            <div class="card border shadow-sm bg-1">
+                <div class="card-body text-center py-5 text-muted">
+                    <i class="bi bi-images display-5 d-block mb-2 opacity-50" aria-hidden="true"></i>
+                    <p class="mb-0">{=t('no.image', 'gallery')}</p>
+                </div>
+            </div>
+            {else}
+            <div class="row g-3" id="galleryGrid">
+                {foreach $images as $img}
+                {var $imgUrl = $img['url'] ?? ('/image/' . $img['filename'] . '/full/')}
+                {var $thumbUrl = $img['thumb_url'] ?? ('/image/' . $img['filename'] . '/thumb/')}
+                {var $fullDirectUrl = $siteBase !== '' ? ($siteBase . $imgUrl) : $imgUrl}
+                <div class="col-12 sm:col-6 xl:col-4">
+                    <div class="card h-100 border shadow-sm bg-1">
+                        <div class="position-relative overflow-hidden bg-dark" style="height: 190px;">
+                            <input type="checkbox" class="form-check-input position-absolute top-0 start-0 m-2 gallery-item-check" value="{$img['id']}" data-bbcode="[image={$img['filename']}]" style="z-index: 3;">
+                            <div n:class="'h-100', !empty($img['is_spoiler']) ? 'jh-img-spoiler'">
+                                <a href="{$imgUrl}" class="glightbox d-block h-100" data-type="image" data-gallery="user-gallery" data-title="{$img['title']}" data-description="{$img['caption']}">
+                                    <img src="{$thumbUrl}" alt="{$img['title'] ?: $img['filename']}" loading="lazy" class="w-100 h-100 object-fit-cover">
+                                </a>
+                                {if !empty($img['is_spoiler'])}
+                                <button type="button" class="btn-solid theme-dark btn-sm jh-spoiler-reveal" data-action="gallery-spoiler-toggle">Reveal</button>
+                                {/if}
+                            </div>
+                            {if !empty($img['format'])}
+                            <span class="badge bg-dark bg-opacity-75 position-absolute bottom-0 end-0 m-2">{$img['format']}</span>
+                            {/if}
+                        </div>
+
+                        <div class="card-body p-2 d-flex flex-column">
+                            <div class="fw-semibold small text-truncate" title="{$img['raw_title'] ?: ($img['original_name'] ?? $img['filename'])}">
+                                {$img['title'] ?: ($img['original_name'] ?? $img['filename'])}
+                            </div>
+                            {if !empty($img['caption'])}
+                            <div class="text-muted small text-truncate" title="{$img['caption']}">{$img['caption']}</div>
+                            {/if}
+                            <div class="text-muted mb-2" style="font-size: 0.72rem;">
+                                {if !empty($img['width']) && !empty($img['height'])}{$img['width']}x{$img['height']}{/if}
+                                {if !empty($img['file_size_label'])} &middot; {$img['file_size_label']}{/if}
+                                {if !empty($img['album_name'])} &middot; <span class="text-primary">{$img['album_name']}</span>{/if}
+                            </div>
+
+                            <div class="d-flex justify-content-end align-items-center gap-1 mt-auto mb-2">
+                                <button type="button" class="btn-outline theme-primary btn-sm"
+                                    data-gallery-edit
+                                    data-id="{$img['id']}"
+                                    data-title="{$img['raw_title']}"
+                                    data-caption="{$img['raw_caption']}"
+                                    data-album="{$img['album_id'] ?? ''}"
+                                    data-spoiler="{!empty($img['is_spoiler']) ? '1' : '0'}"
+                                    title="Edit" aria-label="Edit">
+                                    <i class="bi bi-pencil" aria-hidden="true"></i>
+                                </button>
+                                <button type="button" class="btn-outline theme-secondary btn-sm"
+                                    data-gallery-transform-open
+                                    data-id="{$img['id']}"
+                                    data-width="{$img['width'] ?? 0}"
+                                    data-height="{$img['height'] ?? 0}"
+                                    title="Rotate / Crop / Resize">
+                                    <i class="bi bi-crop" aria-hidden="true"></i>
+                                </button>
+                                <button type="button" class="btn-outline theme-info btn-sm"
+                                    data-gallery-avatar="{$img['id']}"
+                                    title="Set as Avatar">
+                                    <i class="bi bi-person-circle" aria-hidden="true"></i>
+                                </button>
+                                <form action="/gallery/" method="post" class="d-inline" data-confirm="Delete this image permanently?">
+                                    <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                                    <input type="hidden" name="action" value="delete">
+                                    <input type="hidden" name="image_id" value="{$img['id']}">
+                                    <button type="submit" class="btn-outline theme-danger btn-sm" title="Delete">
+                                        <i class="bi bi-trash" aria-hidden="true"></i>
+                                    </button>
+                                </form>
+                            </div>
+
+                            <div class="position-relative">
+                                <div class="input-group input-group-sm">
+                                    <input type="text" class="form-control form-control-sm font-monospace" value="[image={$img['filename']}]" readonly>
+                                    <button type="button" class="btn-outline theme-secondary btn-sm" data-copy-text="[image={$img['filename']}]" title="Copy BBCode">
+                                        <i class="bi bi-clipboard" aria-hidden="true"></i>
+                                    </button>
+                                    <button type="button" class="btn-outline theme-secondary btn-sm" id="galleryCopyBtn-{$img['id']}" data-bs-toggle="menu" aria-controls="galleryCopyMenu-{$img['id']}" aria-expanded="false" title="More copy formats">
+                                        <i class="bi bi-chevron-down" aria-hidden="true"></i>
+                                    </button>
+                                </div>
+                                <div class="menu shadow" id="galleryCopyMenu-{$img['id']}" aria-labelledby="galleryCopyBtn-{$img['id']}">
+                                    <button type="button" class="menu-item small" data-copy-text="[image={$img['filename']}]">Copy BBCode</button>
+                                    <button type="button" class="menu-item small" data-copy-text="[image={$img['filename']}|spoiler]">Copy Spoiler BBCode</button>
+                                    <button type="button" class="menu-item small" data-copy-text="{$fullDirectUrl}">Copy Direct URL</button>
+                                    <button type="button" class="menu-item small" data-copy-text="![{$img['raw_title'] ?: $img['filename']}]({$fullDirectUrl})">Copy Markdown</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {/foreach}
+            </div>
+
+            {include '../main/_pager.latte',
+                mode: 'numbers',
+                page: $pagination['page'],
+                pages: $pagination['pages'] ?? 1,
+                mt: 'mt-4',
+                ariaLabel: 'Gallery pagination',
+                ulClass: 'pagination pagination-sm justify-content-center',
+                pageUrl: fn($p) => '/gallery/?page=' . $p . '&q=' . rawurlencode((string) $filters['q']) . '&album_id=' . $filters['album_id'] . '&format=' . $filters['format'] . '&sort=' . $filters['sort']
+            }
+            {/if}
+        </div>
+    </div>
+</div>
+
+<!-- Edit Metadata Dialog -->
+<dialog class="dialog" id="editMetadataModal" aria-labelledby="editMetadataModalTitle">
+    <form action="/gallery/" method="post" class="bg-1">
+        <div class="dialog-header">
+            <h5 class="dialog-title" id="editMetadataModalTitle">Edit Image Details</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="dialog" aria-label="Close"></button>
+        </div>
+        <div class="dialog-body">
+            <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+            <input type="hidden" name="action" value="edit_metadata">
+            <input type="hidden" name="image_id" id="edit_image_id">
+
+            <div class="mb-3">
+                <label for="edit_custom_title" class="form-label">Title</label>
+                <input type="text" class="form-control" id="edit_custom_title" name="custom_title" maxlength="255">
+            </div>
+            <div class="mb-3">
+                <label for="edit_custom_caption" class="form-label">Caption</label>
+                <textarea class="form-control form-control-sm" id="edit_custom_caption" name="custom_caption" rows="2" maxlength="2000" style="resize: vertical; max-height: 120px;"></textarea>
+            </div>
+            <div class="mb-3">
+                <label for="edit_album_id" class="form-label">Album</label>
+                <select class="form-control" id="edit_album_id" name="album_id">
+                    <option value="">Uncategorized</option>
+                    {foreach $albums as $alb}
+                    <option value="{$alb['id']}">{$alb['name']}</option>
+                    {/foreach}
+                </select>
+            </div>
+            <div class="form-check form-switch">
+                <input type="hidden" name="is_spoiler" value="0">
+                <input class="form-check-input" type="checkbox" id="edit_is_spoiler" name="is_spoiler" value="1">
+                <label class="form-check-label" for="edit_is_spoiler">Spoiler / NSFW Blur</label>
+            </div>
+        </div>
+        <div class="dialog-footer">
+            <button type="button" class="btn-outline theme-secondary" data-bs-dismiss="dialog">Cancel</button>
+            <button type="submit" class="btn-solid theme-primary">Save Changes</button>
+        </div>
+    </form>
+</dialog>
+
+<!-- Create Album Dialog -->
+<dialog class="dialog" id="createAlbumModal" aria-labelledby="createAlbumModalTitle">
+    <form action="/gallery/" method="post" class="bg-1">
+        <div class="dialog-header">
+            <h5 class="dialog-title" id="createAlbumModalTitle">Create Album</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="dialog" aria-label="Close"></button>
+        </div>
+        <div class="dialog-body">
+            <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+            <input type="hidden" name="action" value="create_album">
+
+            <div class="mb-3">
+                <label for="album_name" class="form-label">Album Name</label>
+                <input type="text" class="form-control" id="album_name" name="album_name" maxlength="120" required>
+            </div>
+            <div class="mb-3">
+                <label for="album_description" class="form-label">Description</label>
+                <textarea class="form-control form-control-sm" id="album_description" name="album_description" rows="2" maxlength="500" style="resize: vertical; max-height: 120px;"></textarea>
+            </div>
+            <div class="mb-0">
+                <label for="album_visibility" class="form-label">Visibility</label>
+                <select class="form-control" id="album_visibility" name="album_visibility">
+                    <option value="private">Private (only you)</option>
+                    <option value="unlisted">Unlisted (anyone with link)</option>
+                    <option value="public">Public (shareable)</option>
+                </select>
+            </div>
+        </div>
+        <div class="dialog-footer">
+            <button type="button" class="btn-outline theme-secondary" data-bs-dismiss="dialog">Cancel</button>
+            <button type="submit" class="btn-solid theme-primary">Create Album</button>
+        </div>
+    </form>
+</dialog>
+
+<!-- Edit Album Dialog -->
+<dialog class="dialog" id="editAlbumModal" aria-labelledby="editAlbumModalTitle">
+    <form action="/gallery/" method="post" class="bg-1">
+        <div class="dialog-header">
+            <h5 class="dialog-title" id="editAlbumModalTitle">Edit Album</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="dialog" aria-label="Close"></button>
+        </div>
+        <div class="dialog-body">
+            <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+            <input type="hidden" name="action" value="update_album">
+            <input type="hidden" name="album_id" id="edit_album_id_input">
+
+            <div class="mb-3">
+                <label for="edit_album_name" class="form-label">Album Name</label>
+                <input type="text" class="form-control" id="edit_album_name" name="album_name" maxlength="120" required>
+            </div>
+            <div class="mb-3">
+                <label for="edit_album_description" class="form-label">Description</label>
+                <textarea class="form-control form-control-sm" id="edit_album_description" name="album_description" rows="2" maxlength="500" style="resize: vertical; max-height: 120px;"></textarea>
+            </div>
+            <div class="mb-0">
+                <label for="edit_album_visibility" class="form-label">Visibility</label>
+                <select class="form-control" id="edit_album_visibility" name="album_visibility">
+                    <option value="private">Private (only you)</option>
+                    <option value="unlisted">Unlisted (anyone with link)</option>
+                    <option value="public">Public (shareable)</option>
+                </select>
+            </div>
+        </div>
+        <div class="dialog-footer">
+            <button type="button" class="btn-outline theme-secondary" data-bs-dismiss="dialog">Cancel</button>
+            <button type="submit" class="btn-solid theme-primary">Save Album</button>
+        </div>
+    </form>
+</dialog>
+
+<!-- Transform Image Dialog -->
+<dialog class="dialog" id="transformImageModal" aria-labelledby="transformImageModalTitle">
+    <div class="bg-1">
+        <div class="dialog-header">
+            <h5 class="dialog-title" id="transformImageModalTitle">Edit Image (In-Place)</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="dialog" aria-label="Close"></button>
+        </div>
+        <div class="dialog-body">
+            <input type="hidden" id="transform_image_id">
+            <div class="d-flex flex-wrap gap-2 mb-3">
+                <button type="button" class="btn-outline theme-primary btn-sm" data-transform-op="rotate_ccw">
+                    <i class="bi bi-arrow-counterclockwise me-1"></i>Rotate 90&deg; CCW
+                </button>
+                <button type="button" class="btn-outline theme-primary btn-sm" data-transform-op="rotate_cw">
+                    <i class="bi bi-arrow-clockwise me-1"></i>Rotate 90&deg; CW
+                </button>
+                <button type="button" class="btn-outline theme-primary btn-sm" data-transform-op="crop_square">
+                    <i class="bi bi-aspect-ratio me-1"></i>Crop Square
+                </button>
+            </div>
+            <hr>
+            <div class="row g-2 align-items-end">
+                <div class="col-4">
+                    <label for="transform_max_w" class="form-label small">Max Width</label>
+                    <input type="number" id="transform_max_w" class="form-control form-control-sm" min="16" max="4096" value="1280">
+                </div>
+                <div class="col-4">
+                    <label for="transform_max_h" class="form-label small">Max Height</label>
+                    <input type="number" id="transform_max_h" class="form-control form-control-sm" min="16" max="4096" value="1280">
+                </div>
+                <div class="col-4 d-grid">
+                    <button type="button" class="btn-solid theme-primary btn-sm" data-transform-op="resize">Resize</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</dialog>
+{/block}
+
+{block js}
+{syntax off}
+document.addEventListener('DOMContentLoaded', () => {
+    const ajaxToken = (typeof jh_a !== 'undefined' && jh_a && jh_a !== '0') ? String(jh_a) : '';
+    const ajaxHeaders = { 'X-Requested-With': 'XMLHttpRequest' };
+    if (ajaxToken) ajaxHeaders['X-AJAX-Token'] = ajaxToken;
+
+    function openDialog(el) {
+        if (!el) return;
+        if (window.bootstrap && typeof window.bootstrap.Dialog === 'function') {
+            window.bootstrap.Dialog.getOrCreateInstance(el).show();
+        } else if (typeof el.showModal === 'function') {
+            el.showModal();
+        }
+    }
+
+    // Edit metadata dialog
+    const editModalEl = document.getElementById('editMetadataModal');
+    document.querySelectorAll('[data-gallery-edit]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            document.getElementById('edit_image_id').value = btn.dataset.id || '';
+            document.getElementById('edit_custom_title').value = btn.dataset.title || '';
+            document.getElementById('edit_custom_caption').value = btn.dataset.caption || '';
+            document.getElementById('edit_album_id').value = btn.dataset.album || '';
+            document.getElementById('edit_is_spoiler').checked = btn.dataset.spoiler === '1';
+            openDialog(editModalEl);
+        });
+    });
+
+    // Edit album dialog
+    const editAlbumEl = document.getElementById('editAlbumModal');
+    document.querySelectorAll('[data-album-edit]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            document.getElementById('edit_album_id_input').value = btn.dataset.id || '';
+            document.getElementById('edit_album_name').value = btn.dataset.name || '';
+            document.getElementById('edit_album_description').value = btn.dataset.description || '';
+            document.getElementById('edit_album_visibility').value = btn.dataset.visibility || 'private';
+            openDialog(editAlbumEl);
+        });
+    });
+
+    // Drag & drop + Ctrl+V multi-file upload
+    const dropzone = document.getElementById('galleryDropzone');
+    const multiInput = document.getElementById('galleryMultiFile');
+    const queueBox = document.getElementById('galleryUploadQueue');
+    const progressEl = document.getElementById('galleryUploadProgress');
+    const statusEl = document.getElementById('galleryUploadStatus');
+
+    async function uploadFiles(fileList) {
+        const files = Array.from(fileList || []).filter((f) => f && f.type.startsWith('image/'));
+        if (!files.length) return;
+        queueBox.classList.remove('d-none');
+        let okCount = 0;
+        for (let i = 0; i < files.length; i++) {
+            const pct = Math.round(((i) / files.length) * 100);
+            progressEl.style.width = pct + '%';
+            statusEl.textContent = `Uploading ${i + 1} of ${files.length}: ${files[i].name}`;
+            const fd = new FormData();
+            fd.append('image', files[i]);
+            const alb = document.getElementById('upload_album_id')?.value || '';
+            if (alb) fd.append('album_id', alb);
+            if (document.getElementById('upload_is_spoiler')?.checked) fd.append('is_spoiler', '1');
+            try {
+                const res = await fetch('/gallery/api/upload/', {
+                    method: 'POST',
+                    headers: ajaxHeaders,
+                    body: fd,
+                });
+                const json = await res.json();
+                if (json.success) okCount++;
+                else if (window.jhToast) window.jhToast(json.message || 'Upload failed', 'danger');
+            } catch {
+                if (window.jhToast) window.jhToast('Network error during upload', 'danger');
+            }
+        }
+        progressEl.style.width = '100%';
+        statusEl.textContent = `Finished: ${okCount}/${files.length} uploaded.`;
+        if (okCount > 0) setTimeout(() => window.location.reload(), 500);
+    }
+
+    if (dropzone && multiInput) {
+        dropzone.addEventListener('click', () => multiInput.click());
+        multiInput.addEventListener('change', () => uploadFiles(multiInput.files));
+        dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('is-dragover'); });
+        dropzone.addEventListener('dragleave', () => dropzone.classList.remove('is-dragover'));
+        dropzone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropzone.classList.remove('is-dragover');
+            uploadFiles(e.dataTransfer?.files);
+        });
+        document.addEventListener('paste', (e) => {
+            const tag = (document.activeElement?.tagName || '').toLowerCase();
+            if (tag === 'input' || tag === 'textarea') return;
+            const items = Array.from(e.clipboardData?.items || []);
+            const files = items.filter((it) => it.type.startsWith('image/')).map((it) => it.getAsFile()).filter(Boolean);
+            if (files.length) uploadFiles(files);
+        });
+    }
+
+    // Bulk selection
+    const selectAllEl = document.getElementById('gallerySelectAll');
+    const itemChecks = Array.from(document.querySelectorAll('.gallery-item-check'));
+    const countEl = document.getElementById('gallerySelectedCount');
+    const bulkCopyBtn = document.getElementById('galleryBulkCopyBtn');
+    const bulkMoveEl = document.getElementById('galleryBulkMoveAlbum');
+    const bulkDeleteBtn = document.getElementById('galleryBulkDeleteBtn');
+
+    function syncBulkState() {
+        const checked = itemChecks.filter((c) => c.checked);
+        if (countEl) countEl.textContent = String(checked.length);
+        const dis = checked.length === 0;
+        if (bulkCopyBtn) bulkCopyBtn.disabled = dis;
+        if (bulkMoveEl) bulkMoveEl.disabled = dis;
+        if (bulkDeleteBtn) bulkDeleteBtn.disabled = dis;
+    }
+    if (selectAllEl) {
+        selectAllEl.addEventListener('change', () => {
+            itemChecks.forEach((c) => { c.checked = selectAllEl.checked; });
+            syncBulkState();
+        });
+    }
+    itemChecks.forEach((c) => c.addEventListener('change', syncBulkState));
+
+    if (bulkCopyBtn) {
+        bulkCopyBtn.addEventListener('click', async () => {
+            const codes = itemChecks.filter((c) => c.checked).map((c) => c.dataset.bbcode).join('\n');
+            if (codes && navigator.clipboard) {
+                await navigator.clipboard.writeText(codes);
+                if (window.jhToast) window.jhToast('Copied selected BBCode tags', 'success');
+            }
+        });
+    }
+
+    async function runBulk(op, extra = {}) {
+        const ids = itemChecks.filter((c) => c.checked).map((c) => c.value);
+        if (!ids.length) return;
+        const fd = new FormData();
+        fd.append('op', op);
+        fd.append('ids', ids.join(','));
+        Object.entries(extra).forEach(([k, v]) => fd.append(k, String(v)));
+        const res = await fetch('/gallery/api/bulk/', {
+            method: 'POST',
+            headers: ajaxHeaders,
+            body: fd,
+        });
+        const json = await res.json();
+        if (json.success) window.location.reload();
+        else if (window.jhToast) window.jhToast(json.message || 'Bulk action failed', 'danger');
+    }
+
+    if (bulkMoveEl) {
+        bulkMoveEl.addEventListener('change', () => {
+            if (bulkMoveEl.value !== '') runBulk('move_album', { album_id: bulkMoveEl.value === '0' ? '' : bulkMoveEl.value });
+        });
+    }
+    if (bulkDeleteBtn) {
+        bulkDeleteBtn.addEventListener('click', () => {
+            window.jhConfirm('Delete all selected images permanently?', { danger: true }).then((ok) => {
+                if (ok) runBulk('delete');
+            });
+        });
+    }
+
+    // Transform dialog
+    const transformModalEl = document.getElementById('transformImageModal');
+    document.querySelectorAll('[data-gallery-transform-open]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            document.getElementById('transform_image_id').value = btn.dataset.id || '';
+            if (Number(btn.dataset.width) > 0) document.getElementById('transform_max_w').value = btn.dataset.width;
+            if (Number(btn.dataset.height) > 0) document.getElementById('transform_max_h').value = btn.dataset.height;
+            openDialog(transformModalEl);
+        });
+    });
+    document.querySelectorAll('[data-transform-op]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+            const fd = new FormData();
+            fd.append('image_id', document.getElementById('transform_image_id').value);
+            fd.append('op', btn.dataset.transformOp || '');
+            if (btn.dataset.transformOp === 'resize') {
+                fd.append('max_width', document.getElementById('transform_max_w').value);
+                fd.append('max_height', document.getElementById('transform_max_h').value);
+            }
+            const res = await fetch('/gallery/api/transform/', {
+                method: 'POST',
+                headers: ajaxHeaders,
+                body: fd,
+            });
+            const json = await res.json();
+            if (json.success) window.location.reload();
+            else if (window.jhToast) window.jhToast(json.message || 'Transform failed', 'danger');
+        });
+    });
+
+    // Set as Avatar
+    document.querySelectorAll('[data-gallery-avatar]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+            const fd = new FormData();
+            fd.append('image_id', btn.dataset.galleryAvatar || '');
+            const res = await fetch('/gallery/api/avatar/', {
+                method: 'POST',
+                headers: ajaxHeaders,
+                body: fd,
+            });
+            const json = await res.json();
+            if (window.jhToast) window.jhToast(json.data?.message || json.message || 'Updated', json.success ? 'success' : 'danger');
+        });
+    });
+});
+{/syntax}
+{/block}

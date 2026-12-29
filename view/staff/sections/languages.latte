@@ -1,0 +1,172 @@
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <div>
+        <h4 class="fw-bold m-0"><i class="bi bi-translate fg-primary me-2"></i>{=t('languages.title', 'staff')}</h4>
+        <p class="fg-2 mb-0">{=t('languages.description', 'staff')}</p>
+    </div>
+    <form method="post" action="{$base}flush/">
+        <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+        <button type="submit" class="btn-outline theme-secondary btn-sm">
+            <i class="bi bi-arrow-clockwise me-1"></i>{=t('languages.cache.clear', 'staff')}
+        </button>
+    </form>
+</div>
+
+{* Base directory overview *}
+<div class="card border-0 shadow-sm rounded-4 mb-4">
+    <div class="card-body d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div>
+            <div class="small fg-2">{=t('languages.base.dir', 'staff')}</div>
+            <code class="text-break">{$baseDir}</code>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <span class="badge theme-info">{=t('languages.default.locale', 'staff')}: {$defaultLocale}</span>
+            <span n:class="'badge', $baseWritable ? theme-success : theme-warning">
+                {$baseWritable ? t('languages.dir.writable', 'staff') : t('languages.dir.readonly', 'staff')}
+            </span>
+        </div>
+    </div>
+</div>
+
+{* Registered languages table *}
+<form method="post" action="{$base}save/" class="mb-4">
+    <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+    <div class="table-responsive border rounded-3">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr class="small fg-2">
+                    <th class="ps-3" style="width: 4.5rem">ID</th>
+                    <th>{=t('languages.col.name', 'staff')}</th>
+                    <th style="width: 9rem">{=t('languages.col.locale', 'staff')}</th>
+                    <th>{=t('languages.col.folder', 'staff')}</th>
+                    <th>{=t('languages.col.status', 'staff')}</th>
+                    <th class="text-end pe-3">{=t('blocks.actions', 'staff')}</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr n:foreach="$languages as $l">
+                    <td class="ps-3 fw-semibold">
+                        #{$l['id']}
+                        <span n:if="$l['isDefault']" class="badge theme-primary ms-1">{=t('languages.default', 'staff')}</span>
+                    </td>
+                    <td>
+                        <input type="text" name="languages[{$l['id']}][name]" value="{$l['name']}" maxlength="64" class="form-control form-control-sm" required>
+                    </td>
+                    <td>
+                        <input type="text" name="languages[{$l['id']}][locale]" value="{$l['locale']}" maxlength="20" class="form-control form-control-sm font-monospace" required>
+                    </td>
+                    <td>
+                        <input type="text" name="languages[{$l['id']}][folder]" value="{$l['folder']}" maxlength="200" class="form-control form-control-sm font-monospace" required>
+                        <div class="small fg-2 text-break mt-1">{$l['absPath']}</div>
+                    </td>
+                    <td>
+                        {if !$l['exists']}
+                            <span class="badge theme-danger">{=t('languages.folder.missing', 'staff')}</span>
+                        {elseif $l['fileCount'] === 0}
+                            <span class="badge theme-warning">{=t('languages.files.empty', 'staff')}</span>
+                        {else}
+                            <span class="badge theme-success">{=t('languages.files.count', 'staff', ['%count%' => $l['fileCount']])}</span>
+                            <details class="mt-1">
+                                <summary class="small fg-2">{=t('languages.domains.view', 'staff')}</summary>
+                                <div class="small font-monospace text-break mt-1">{implode(', ', $l['domains'])}</div>
+                            </details>
+                        {/if}
+                    </td>
+                    <td class="text-end pe-3">
+                        <button n:if="!$l['isDefault']" type="submit" formmethod="post" formaction="{$base}delete/{$l['id']}/"
+                                class="btn-outline theme-danger btn-sm" formnovalidate
+                                data-confirm="{=t('languages.delete.confirm', 'staff')}"
+                                aria-label="{=t('blocks.delete', 'staff')}">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+                <tr n:if="!$languages">
+                    <td colspan="6" class="text-center fg-2 py-4">{=t('languages.empty', 'staff')}</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <div n:if="$languages" class="mt-3">
+        <button type="submit" class="btn-solid theme-primary">
+            <i class="bi bi-check-lg me-1"></i>{=t('config.save', 'staff')}
+        </button>
+    </div>
+</form>
+
+{* Add new language *}
+<section class="card border-0 shadow-sm rounded-4">
+    <div class="card-body">
+        <h5 class="fw-semibold mb-1">{=t('languages.add.title', 'staff')}</h5>
+        <p class="small fg-2 mb-3">{=t('languages.add.help', 'staff')}</p>
+
+        <div n:if="$unregistered" class="mb-3">
+            <div class="small fw-semibold fg-2 mb-2">{=t('languages.discovered', 'staff')}:</div>
+            <div class="d-flex flex-wrap gap-2">
+                <button n:foreach="$unregistered as $u" type="button"
+                        class="btn-outline theme-info btn-sm"
+                        data-fill-locale="{$u['folder']}"
+                        data-fill-folder="{$u['relPath']}">
+                    <i class="bi bi-folder2-open me-1"></i><code>{$u['relPath']}</code>
+                    <span class="opacity-75 ms-1">({$u['fileCount']})</span>
+                </button>
+            </div>
+        </div>
+
+        <form method="post" action="{$base}add/">
+            <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+            <div class="row g-3">
+                <div class="col-12 md:col-4">
+                    <label for="lang-new-name" class="form-label small fw-semibold">{=t('languages.col.name', 'staff')}</label>
+                    <input type="text" id="lang-new-name" name="name" maxlength="64" class="form-control form-control-sm" placeholder="e.g. Arabic" required>
+                </div>
+                <div class="col-12 md:col-3">
+                    <label for="lang-new-locale" class="form-label small fw-semibold">{=t('languages.col.locale', 'staff')}</label>
+                    <input type="text" id="lang-new-locale" name="locale" maxlength="20" class="form-control form-control-sm font-monospace" placeholder="e.g. ar" required>
+                </div>
+                <div class="col-12 md:col-5">
+                    <label for="lang-new-folder" class="form-label small fw-semibold">{=t('languages.col.folder', 'staff')}</label>
+                    <input type="text" id="lang-new-folder" name="folder" maxlength="200" class="form-control form-control-sm font-monospace" placeholder="assets/lang/ar">
+                    <div class="form-text">{=t('languages.folder.help', 'staff')}</div>
+                </div>
+                <div class="col-12 d-flex flex-wrap align-items-center justify-content-between gap-3">
+                    <label class="d-inline-flex align-items-center gap-2 small">
+                        <div class="switch"><input type="checkbox" role="switch" switch name="create_folder" value="1" checked></div>
+                        <span>{=t('languages.create.folder', 'staff')}</span>
+                    </label>
+                    <button type="submit" class="btn-solid theme-primary">
+                        <i class="bi bi-plus-lg me-1"></i>{=t('languages.add.submit', 'staff')}
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</section>
+
+<script nonce="{$csp_nonce ?? null}">
+document.addEventListener('DOMContentLoaded', function () {
+    var localeInput = document.getElementById('lang-new-locale');
+    var folderInput = document.getElementById('lang-new-folder');
+    var nameInput   = document.getElementById('lang-new-name');
+    if (localeInput && folderInput) {
+        localeInput.addEventListener('input', function () {
+            var v = localeInput.value.trim();
+            if (!folderInput.dataset.touched) {
+                folderInput.value = v ? 'assets/lang/' + v : '';
+            }
+        });
+        folderInput.addEventListener('input', function () {
+            folderInput.dataset.touched = folderInput.value.trim() !== '' ? '1' : '';
+        });
+    }
+    document.querySelectorAll('[data-fill-locale]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            if (localeInput) localeInput.value = btn.getAttribute('data-fill-locale') || '';
+            if (folderInput) {
+                folderInput.value = btn.getAttribute('data-fill-folder') || '';
+                folderInput.dataset.touched = '1';
+            }
+            if (nameInput && !nameInput.value) nameInput.focus();
+        });
+    });
+});
+</script>

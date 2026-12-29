@@ -1,0 +1,59 @@
+# --- Environment & Secrets ---
+backend/DB.env
+*.env
+!.env.example
+!backend/DB.env.example
+cache/config/env.cache.php
+cache/config/guest_hmac.key
+*.key
+*.pem
+*.crt
+*.p12
+
+# --- Dependencies ---
+/backend/vendor/
+/node_modules/
+
+# --- Runtime Caches, Logs & Uploads ---
+/cache/*
+!/cache/config/
+/cache/config/*
+!/cache/config/assets_manifest.php
+/logs/
+/imports/
+/exports/
+/public_html/static/js/i18n/
+/public_html/images/imdb/
+/public_html/images/tmdb/
+/public_html/images/poster/
+
+# --- Tests, Local Notes & Archives ---
+/backend/.phpunit.result.cache
+/backend/tests/
+/backend/phpunit.xml
+/backend/phpstan.neon
+/backend/phpstan-baseline.neon
+/backend/rector.php
+/bin/run_tests.php
+/test/
+/todo/
+/docs/deploy-*.md
+*.zip
+*.tar
+*.tar.gz
+*.rar
+*.7z
+*.bak
+*.old
+*.back
+*.log
+*.dump.sql
+
+# --- Editors & OS Files ---
+/.vscode/
+/.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+desktop.ini

@@ -1,0 +1,122 @@
+{* Params: $catId (id of the category <select>), $imdbJson (JSON array of IMDb category ids) *}
+const catSelectId = {=json_encode((string) $catId, \JSON_HEX_TAG | \JSON_HEX_AMP | \JSON_HEX_APOS | \JSON_HEX_QUOT)|noescape};
+const dbi = {=json_encode(is_string($imdbJson) ? (json_decode($imdbJson, true) ?: []) : $imdbJson, \JSON_HEX_TAG | \JSON_HEX_AMP | \JSON_HEX_APOS | \JSON_HEX_QUOT)|noescape};
+
+{syntax off}
+const stagInput = document.getElementById('stag');
+const stagSelect = stagInput ? new TomSelect('#stag', {
+    delimiter: ';',
+    persist: false,
+    create: true,
+    createOnBlur: true
+}) : null;
+
+const fetchBtn = document.getElementById('fetch-media-btn');
+if (fetchBtn) {
+    fetchBtn.addEventListener('click', async function () {
+        const imdbInput = document.getElementById('imdb');
+        const titleInput = document.getElementById('title');
+        const descrInput = document.getElementById('descr');
+        const statusEl = document.getElementById('media-autofill-status');
+        const previewEl = document.getElementById('media-autofill-preview');
+        const imdbVal = (imdbInput?.value || '').trim();
+        const titleVal = (titleInput?.value || '').trim();
+        if (!imdbVal && !titleVal) {
+            if (statusEl) statusEl.innerHTML = '<span class="fg-warning">Enter an IMDb ID or title first.</span>';
+            return;
+        }
+
+        fetchBtn.disabled = true;
+        if (statusEl) statusEl.innerHTML = '<span class="fg-2">Fetching metadata...</span>';
+
+        try {
+            const fd = new FormData();
+            if (imdbVal) fd.append('imdb_id', imdbVal);
+            else fd.append('title', titleVal);
+
+            const ajaxToken = (typeof jh_a !== 'undefined' && jh_a && jh_a !== '0')
+                ? String(jh_a)
+                : (window.jh_token || '');
+
+            const res = await fetch('/torrent/fetch-media/', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-AJAX-Token': ajaxToken
+                },
+                body: fd
+            });
+            const json = await res.json();
+            if (!res.ok || json.status !== '1' || !json.data) {
+                throw new Error(json.error || 'Could not fetch media info.');
+            }
+            const d = json.data;
+            if (titleInput && titleInput.value.trim() === '' && d.title) {
+                titleInput.value = d.year ? `${d.title} (${d.year})` : d.title;
+            }
+            if (descrInput && descrInput.value.trim() === '' && d.description) {
+                descrInput.value = d.description;
+            }
+            if (stagSelect && Array.isArray(d.tags)) {
+                d.tags.forEach(function (tag) {
+                    stagSelect.addOption({ value: tag, text: tag });
+                    stagSelect.addItem(tag, true);
+                });
+            }
+            if (previewEl) {
+                const posterEl = document.getElementById('media-preview-poster');
+                const pTitleEl = document.getElementById('media-preview-title');
+                const pMetaEl = document.getElementById('media-preview-meta');
+                const pProvEl = document.getElementById('media-preview-provider');
+                if (posterEl && d.poster) {
+                    posterEl.src = d.poster;
+                    posterEl.classList.remove('d-none');
+                }
+                if (pTitleEl) pTitleEl.textContent = d.title + (d.year ? ` (${d.year})` : '');
+                if (pProvEl) pProvEl.textContent = json.provider || '';
+                if (pMetaEl) pMetaEl.textContent = [d.genres, d.rating ? `★ ${d.rating}/10` : ''].filter(Boolean).join(' · ');
+                previewEl.classList.remove('d-none');
+            }
+            if (statusEl) statusEl.innerHTML = '<span class="fg-success">Metadata loaded and applied.</span>';
+        } catch (err) {
+            if (statusEl) {
+                statusEl.textContent = '';
+                const errSpan = document.createElement('span');
+                errSpan.className = 'fg-danger';
+                errSpan.textContent = (err && err.message) ? String(err.message) : 'Lookup failed';
+                statusEl.appendChild(errSpan);
+            }
+        } finally {
+            fetchBtn.disabled = false;
+        }
+    });
+}
+
+if (document.getElementById(catSelectId)) {
+    const typeSelect = new TomSelect('#' + catSelectId, {
+        create: false,
+        maxItems: 1,
+        render: {
+            option: function(data, escape) {
+                const icon = data.icon ? '<i class="' + escape(data.icon) + ' me-2"></i>' : '';
+                return '<div>' + icon + escape(data.text) + '</div>';
+            },
+            item: function(data, escape) {
+                const icon = data.icon ? '<i class="' + escape(data.icon) + ' me-2"></i>' : '';
+                const parent = data.parent ? escape(data.parent) + ' : ' : '';
+                return '<div>' + icon + parent + escape(data.text) + '</div>';
+            },
+            optgroup_header: function(data, escape) {
+                return '<div class="optgroup-header fw-bold text-uppercase px-2 py-1">' + escape(data.label) + '</div>';
+            }
+        },
+        onChange: function(value) {
+            if (typeof ckimdb === 'function') {
+                ckimdb(value);
+            }
+        }
+    });
+}
+{/syntax}

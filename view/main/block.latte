@@ -1,0 +1,19 @@
+{* Template::beginBlock/endBlock:
+   {embed 'partials/block.latte', caption: 'Stats'}{block body}...{/block}{/embed} *}
+{default $caption = '-'}
+{var $block_id = 'b_' . sha1($caption)}
+<div class="card bg-body fg-body border mb-3 shadow-sm">
+    <div class="card-header bg-1 border-bottom d-flex justify-content-between align-items-center py-2">
+        <h6 class="mb-0">
+            <button type="button" class="btn-link text-decoration-none fg-body fw-semibold p-0 border-0 bg-transparent text-start"
+                    data-bs-toggle="collapse" data-bs-target="#info{$block_id}" aria-expanded="true" aria-controls="info{$block_id}">
+                <i class="bi bi-chevron-down small me-1" aria-hidden="true"></i> {$caption}
+            </button>
+        </h6>
+    </div>
+    <div class="collapse show" id="info{$block_id}">
+        <div class="card-body">
+            {block body}{/block}
+        </div>
+    </div>
+</div>

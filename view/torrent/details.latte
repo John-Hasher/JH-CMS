@@ -1,0 +1,591 @@
+{var $has = fn($v) => !empty($v) && $v !== 'N/A'}
+{var $mi = $t->mediainfo()}
+{var $page = $site_config['SITEURL'] . '/' . ltrim($t->url(), '/')}
+{var $img  = $site_config['SITEURL'] . '/widget/torrent/' . $t->id() . '.png'}
+{var $html = '<a href="' . $page . '"><img src="' . $img . '" alt="Torrent"></a>'}
+{default $isBookmarked = false}
+{default $bookmarkCount = 0}
+{default $relatedTorrents = []}
+{block vendor_styles}
+<link n:if="($site_config['peer_health_history_enabled'] ?? true) && !empty($healthSeries['timestamps']) && count($healthSeries['timestamps']) >= 2" rel="stylesheet" href="{=asset('/static/css/uPlot.min.css')}">
+{/block}
+{block content}
+
+{* ============ Header ============ *}
+<div class="card shadow-sm border-0 rounded-4 mb-4">
+    <div class="card-body p-4">
+
+        <div n:if="$t->deleted()" class="alert theme-danger border-0 rounded-3 py-2 px-3 small fw-semibold d-flex align-items-center gap-2 mb-3" role="alert">
+            <i class="bi bi-trash3-fill"></i>
+            <span>{t('deleted.alert', 'torrent', ['%time%' => $t->deletedOn(), '%reason%' => $t->deletedReason()])}</span>
+        </div>
+
+        <div class="d-flex flex-column lg:flex-row justify-content-between lg:align-items-start gap-3">
+            <div class="min-w-0">
+                <h3 class="fw-bold text-break mb-3">
+                    {$t->name()}
+                    <span n:if="$t->isFeatured()" class="badge theme-warning ms-2 align-middle fs-6">
+                        <i class="bi bi-star-fill me-1" aria-hidden="true"></i>Featured
+                    </span>
+                    <span n:if="$t->isFreeleech()" class="badge theme-success ms-1 align-middle fs-6">
+                        <i class="bi bi-gift-fill me-1" aria-hidden="true"></i>Freeleech
+                    </span>
+                </h3>
+
+                <div class="d-flex flex-wrap align-items-center gap-2 small">
+                    <span class="badge badge-subtle theme-success rounded-pill fw-medium px-3 py-2">
+                        <i class="bi bi-caret-up-square-fill me-1"></i>{t('seeders', 'torrent')}: <b id="seedr">{$t->seed()|noescape}</b>
+                    </span>
+                    <span class="badge badge-subtle theme-danger rounded-pill fw-medium px-3 py-2">
+                        <i class="bi bi-caret-down-square-fill me-1"></i>{t('leechers', 'torrent')}: <b id="leechr">{$t->leech()|noescape}</b>
+                    </span>
+                    <span class="badge badge-subtle theme-secondary rounded-pill fw-medium px-3 py-2">
+                        <i class="bi bi-eye-fill me-1"></i>{$t->views()} {t('views', 'torrent')}
+                    </span>
+                    <span class="badge badge-subtle theme-secondary rounded-pill fw-medium px-3 py-2">
+                        <i class="bi bi-download me-1"></i>{$t->downloaded()} {t('downloads', 'torrent')}
+                    </span>
+                    <span class="d-inline-flex align-items-center gap-1" id="torrent-votes" data-torrent="{$t->id()}">
+                        <button type="button" n:class="'btn-outline btn-sm rounded-pill px-3', $votes['mine'] === 1 ? 'theme-success' : 'theme-secondary'" data-vote="up" title="{t('vote.up', 'torrent')}" n:attr="disabled: !$canVote">
+                            <i class="bi bi-hand-thumbs-up-fill"></i> <span data-count="up">{$votes['up']}</span>
+                        </button>
+                        <button type="button" n:class="'btn-outline btn-sm rounded-pill px-3', $votes['mine'] === -1 ? 'theme-danger' : 'theme-secondary'" data-vote="down" title="{t('vote.down', 'torrent')}" n:attr="disabled: !$canVote">
+                            <i class="bi bi-hand-thumbs-down-fill"></i> <span data-count="down">{$votes['down']}</span>
+                        </button>
+                        <span class="small fg-2 ms-1" title="Total votes"><i class="bi bi-bar-chart-fill"></i> <span data-count="total">{$votes['up'] + $votes['down']}</span></span>
+                    </span>
+                </div>
+                <div n:if="!empty($mi['badges'])" class="d-flex flex-wrap align-items-center gap-2 mt-2 small">
+                    <span n:foreach="$mi['badges'] as $mb" class="badge badge-subtle {$mb['theme']} rounded-pill fw-medium px-3 py-1">
+                        <i class="bi {$mb['icon']} me-1" aria-hidden="true"></i>{$mb['label']}
+                    </span>
+                </div>
+            </div>
+
+            {* Action buttons *}
+            <div class="d-flex flex-wrap align-items-center gap-2 flex-shrink-0">
+                {if !$t->deleted()}
+                    <a n:if="$t->magnetUri() !== ''" class="btn-outline theme-danger btn-sm rounded-pill px-3 d-flex align-items-center gap-1" href="{$t->magnetUri()|nocheck}" title="{t('magnet.btn', 'torrent')}">
+                        <i class="bi bi-magnet-fill"></i> {t('magnet', 'torrent')}
+                    </a>
+                    <a n:if="$site_config['torrent_downloads_enabled'] ?? true" class="btn-solid theme-primary btn-sm rounded-pill px-3 d-flex align-items-center gap-1" href="/torrent/download/t{$t->id()}/" title="{t('download.btn', 'torrent')}">
+                        <i class="bi bi-download"></i> {t('download', 'torrent')}
+                    </a>
+                    <button n:if="($current_user['id'] ?? 0) > 0" type="button"
+                            n:class="'btn-outline btn-sm rounded-pill px-3 d-flex align-items-center gap-1 bookmark-toggle-btn', $isBookmarked ? 'theme-primary is-active' : 'theme-secondary'"
+                            data-bookmark-toggle="{$t->id()}"
+                            aria-pressed="{$isBookmarked ? 'true' : 'false'}"
+                            title="{t($isBookmarked ? 'bookmark.remove' : 'bookmark.add', 'torrent')}">
+                        <i n:class="'bi', $isBookmarked ? 'bi-bookmark-check-fill' : 'bi-bookmark-plus'"></i>
+                        <span data-bookmark-label>{t($isBookmarked ? 'bookmarked' : 'bookmark', 'torrent')}</span>
+                        <span class="badge badge-subtle theme-secondary rounded-pill ms-1" data-bookmark-count n:attr="hidden: $bookmarkCount <= 0">{$bookmarkCount}</span>
+                    </button>
+                    {if ($current_user['id'] ?? 0) > 0 && !empty($userCollections)}
+                    <div class="d-inline-block">
+                        <button type="button" class="btn-outline theme-secondary btn-sm rounded-pill px-3 d-flex align-items-center gap-1"
+                                id="addToCollectionBtn" data-bs-toggle="menu" aria-controls="addToCollectionMenu" aria-expanded="false">
+                            <i class="bi bi-collection-play"></i> <span>Collection</span>
+                        </button>
+                        <div class="menu p-3 shadow" id="addToCollectionMenu" aria-labelledby="addToCollectionBtn" style="min-width: 240px;">
+                            <form n:foreach="$userCollections as $uc" method="post" action="/collections/{$uc['id']}/add/" class="mb-1">
+                                <input type="hidden" name="torrent_collections_token" value="{$collectionCsrfToken}">
+                                <input type="hidden" name="torrent_id" value="{$t->id()}">
+                                <input type="hidden" name="redirect" value="{$request_uri}">
+                                <button type="submit" class="menu-item w-100 text-start">
+                                    <i class="bi bi-plus-circle me-1"></i>{$uc['title']}
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                    {/if}
+                {/if}
+
+                {if $t->hasControl() || permission('torrents.edit')}
+                    <a class="btn-outline theme-secondary btn-sm rounded-circle p-0 d-inline-flex align-items-center justify-content-center"
+                       style="width: 32px; height: 32px;" href="/torrent/edit/{$t->id()}/" title="{t('edit.btn', 'torrent')}">
+                        <i class="bi bi-pen"></i>
+                    </a>
+                {/if}
+
+                {if $t->uploaderId() !== ($current_user['id'] ?? 0)}
+                    <button class="btn-outline theme-warning btn-sm rounded-circle p-0 d-inline-flex align-items-center justify-content-center"
+                            style="width: 32px; height: 32px;" data-action="rep-item" data-item-id="{$t->id()}" data-item-type="torrents" title="{t('report.btn', 'torrent')}">
+                        <i class="bi bi-flag-fill"></i>
+                    </button>
+                {/if}
+            </div>
+        </div>
+
+        {* Metadata & tags *}
+        <div class="border-top mt-3 pt-3">
+            <div class="fg-2 ms-3 small">
+                {t('info', 'torrent', ['%date%' => $t->added(), '%uploader%' => $t->uploaderlink(), '%cat%' => $t->category()])|noescape}
+            </div>
+            <div n:if="$t->tags()" class="mt-2">{$t->tags()|noescape}</div>
+            {if $site_config['peer_health_enabled'] ?? true}
+            {var $sCnt = $t->seedCount()}
+            {var $lCnt = $t->leechCount()}
+            {var $totPeers = max(1, $sCnt + $lCnt)}
+            {var $healthPct = (int) round(($sCnt / $totPeers) * 100)}
+            <div class="mt-3 px-3" style="max-width: 340px;">
+                <div class="d-flex justify-content-between small fg-2 mb-1">
+                    <span>Peer health</span>
+                    <span>{$sCnt}S / {$lCnt}L ({$healthPct}%)</span>
+                </div>
+                <div class="peer-health-bar" role="progressbar" aria-valuenow="{$healthPct}" aria-valuemin="0" aria-valuemax="100" aria-label="Peer health">
+                    <span n:class="$healthPct >= 60 ? 'peer-health--good' : ($healthPct >= 25 ? 'peer-health--warn' : 'peer-health--poor')" style="width: {$healthPct}%;"></span>
+                </div>
+            </div>
+            {/if}
+            <div n:if="($site_config['peer_health_history_enabled'] ?? true) && !empty($healthSeries['timestamps']) && count($healthSeries['timestamps']) >= 2" class="mt-3 px-3">
+                <div class="small fw-semibold fg-2 mb-1"><i class="bi bi-graph-up me-1" aria-hidden="true"></i>Peer Health History</div>
+                <div id="torrentHealthChart" class="w-100" style="max-width: 640px; min-height: 180px;"
+                     data-health-series="{json_encode($healthSeries, \JSON_UNESCAPED_SLASHES)}"></div>
+            </div>
+        </div>
+
+        <div n:if="$mediaStatus">
+            <section class="movie-details row g-4 mb-4">
+                <div class="col-4 lg:col-3">
+                        <img class="movie-poster img-fluid rounded shadow-sm"
+                            src="{$mediaInfo['Poster']}"
+                            alt="{$mediaInfo['Title']}'s poster"
+                            loading="lazy" decoding="async">
+                </div>
+                <div class="col-8 lg:col-9">
+                    <div class="d-flex align-items-center flex-wrap gap-2">
+                        <h1 class="h2 mb-0">{$mediaInfo['Title']} <span class="fg-2 fw-normal">({$mediaInfo['Year']})</span></h1>
+                    </div>
+
+                    {var $genres = $has($mediaInfo['Genre'] ?? null) ? array_map('trim', explode(',', $mediaInfo['Genre'])) : []}
+
+                    <div class="movie-meta d-flex flex-wrap align-items-center gap-2 mt-2">
+                        <span n:if="$has($mediaInfo['Type'] ?? null)" class="movie-chip movie-chip--type">{$mediaInfo['Type']|firstUpper}</span>
+                        <span n:if="$has($mediaInfo['Rated'] ?? null)" class="movie-chip movie-chip--rated" title="Rated">{$mediaInfo['Rated']}</span>
+                        <span n:if="$has($mediaInfo['Runtime'] ?? null)" class="movie-meta-item">
+                            <i class="bi bi-clock me-1"></i>{$mediaInfo['Runtime']}
+                        </span>
+                    </div>
+
+                    <div n:if="$genres" class="movie-genres d-flex flex-wrap gap-1 mt-2 mb-3">
+                        <span n:foreach="$genres as $genre" class="movie-genre">{$genre}</span>
+                    </div>
+
+                    <div n:if="$bar" class="movie-rating mb-4">
+                        <div class="progress" role="progressbar" aria-label="Rating"
+                            aria-valuenow="{$bar['pct'] / 10}" aria-valuemin="0" aria-valuemax="10">
+                            <div n:class="'progress-bar', $bar['class']" style="width: {$bar['pct']}%">
+                                {$bar['label']}
+                            </div>
+                        </div>
+                    </div>
+
+                    <dl class="movie-facts row mb-0">
+                        {if $has($mediaInfo['Season'])}
+                        <dt class="col-sm-3">{t('media.series', 'torrent')|noescape}</dt>
+                        <dd class="col-sm-9">{if $has($seriesInfo['Title'])}<span class="text-xl">{$seriesInfo['Title']}</span>{/if} {t('media.season', 'torrent')|noescape} {$mediaInfo['Season']} {if $has($mediaInfo['Episode'])}{t('media.episode', 'torrent')|noescape} {$mediaInfo['Episode']}{/if}</dd>
+                        {/if}
+
+                        {if $has($mediaInfo['totalSeasons'])}
+                        <dt class="col-sm-3">{t('media.seasons', 'torrent')|noescape}</dt>
+                        <dd class="col-sm-9">{$mediaInfo['totalSeasons']}</dd>
+                        {/if}
+                        
+                        {if $has($mediaInfo['Director'])}
+                        <dt class="col-sm-3">{t('media.director', 'torrent')|noescape}</dt>
+                        <dd class="col-sm-9">{$mediaInfo['Director']}</dd>
+                        {/if}
+    
+                        {if $has($mediaInfo['Production'])}
+                        <dt class="col-sm-3">{t('media.producer', 'torrent')|noescape}</dt>
+                        <dd class="col-sm-9">{$mediaInfo['Production']}</dd>
+                        {/if}
+
+                        {if $has($mediaInfo['Writer'])}
+                        <dt class="col-sm-3">{t('media.writer', 'torrent')|noescape}</dt>
+                        <dd class="col-sm-9">{$mediaInfo['Writer']}</dd>
+                        {/if}
+
+                        {if $has($mediaInfo['Released'])}
+                        <dt class="col-sm-3">{t('media.release', 'torrent')|noescape}</dt>
+                        <dd class="col-sm-9">{$mediaInfo['Released']}</dd>
+                        {/if}
+
+                        {if $has($mediaInfo['Language'])}
+                        <dt class="col-sm-3">{t('media.language', 'torrent')|noescape}</dt>
+                        <dd class="col-sm-9">{$mediaInfo['Language']}</dd>
+                        {/if}
+
+                        {if $has($mediaInfo['Actors'])}
+                        <dt class="col-sm-3">{t('media.cast', 'torrent')|noescape}</dt>
+                        <dd class="col-sm-9">{$mediaInfo['Actors']}</dd>
+                        {/if}
+                    </dl>
+
+                    <div class="movie-plot mt-4 pt-3">
+                        <h2 class="movie-section-label">{t('media.summary', 'torrent')|noescape}</h2>
+                        <p class="movie-plot-text mb-0">{$mediaInfo['Plot']}</p>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+</div>
+
+{* ============ Details tabs ============ *}
+{var $link = '/' . $t->url() . '-t' . $t->id() . '.html'}
+
+<div class="card shadow-sm border-0 rounded-4 overflow-hidden mb-4">
+    <div class="card-header bg-body border-0 p-0">
+        <ul class="nav nav-underline flex-nowrap overflow-x-auto border-bottom px-3 pt-2" id="tdmenu" role="tablist">
+            <li class="nav-item" role="presentation">
+                <a class="nav-link active py-2 px-1 text-nowrap" role="tab" data-bs-toggle="tab" data-bs-target="#about" href="{$link}#about"
+                   title="{t('description', 'torrent')}" aria-label="{t('description', 'torrent')}">
+                    <i class="bi bi-info-circle-fill md:me-1"></i><span class="d-none md:d-inline"> {t('description', 'torrent')}</span>
+                </a>
+            </li>
+            <li class="nav-item" role="presentation">
+                <a class="nav-link py-2 px-1 text-nowrap" role="tab" data-bs-toggle="tab" data-bs-target="#files" href="{$link}#files"
+                   title="{t('files', 'torrent')}" aria-label="{t('files', 'torrent')}">
+                    <i class="bi bi-folder md:me-1"></i><span class="d-none md:d-inline"> {t('files', 'torrent')}</span>
+                    <span class="badge badge-subtle theme-primary rounded-pill ms-1">{$t->size()}</span>
+                </a>
+            </li>
+            <li n:if="$mi['text'] !== ''" class="nav-item" role="presentation">
+                <a class="nav-link py-2 px-1 text-nowrap" role="tab" data-bs-toggle="tab" data-bs-target="#mediainfo" href="{$link}#mediainfo"
+                   title="{t('mediainfo.tab', 'torrent')}" aria-label="{t('mediainfo.tab', 'torrent')}">
+                    <i class="bi bi-cpu-fill md:me-1"></i><span class="d-none md:d-inline"> {t('mediainfo.tab', 'torrent')}</span>
+                </a>
+            </li>
+            <li class="nav-item" role="presentation">
+                <a class="nav-link py-2 px-1 text-nowrap" role="tab" data-bs-toggle="tab" data-bs-target="#tracker" href="{$link}#tracker"
+                   title="{t('tracker', 'torrent')}" aria-label="{t('tracker', 'torrent')}">
+                    <i class="bi bi-sliders2 md:me-1"></i><span class="d-none md:d-inline"> {t('tracker', 'torrent')}</span>
+                </a>
+            </li>
+            <li class="nav-item" role="presentation">
+                <a class="nav-link py-2 px-1 text-nowrap" role="tab" data-bs-toggle="tab" data-bs-target="#comment" href="{$link}#comment"
+                   title="{t('comments', 'torrent')}" aria-label="{t('comments', 'torrent')}">
+                    <i class="bi bi-chat-dots-fill md:me-1"></i><span class="d-none md:d-inline"> {t('comments', 'torrent')}</span>
+                    <span class="badge badge-subtle theme-primary rounded-pill ms-1">{$commcount}</span>
+                </a>
+            </li>
+            {if $canSeeDownloaders}
+                <li class="nav-item" role="presentation">
+                    <a class="nav-link py-2 px-1 text-nowrap" role="tab" data-bs-toggle="tab" data-bs-target="#downloaders" href="{$link}#downloaders"
+                       title="{t('downloaders', 'torrent')}" aria-label="{t('downloaders', 'torrent')}">
+                        <i class="bi bi-people-fill md:me-1"></i><span class="d-none md:d-inline"> {t('downloaders', 'torrent')}</span>
+                        <span class="badge badge-subtle theme-primary rounded-pill ms-1">{$downloaderCount}</span>
+                    </a>
+                </li>
+            {/if}
+            {if $editTorrents === 'yes'}
+                <li class="nav-item" role="presentation">
+                    <a class="nav-link py-2 px-1 text-nowrap" role="tab" data-bs-toggle="tab" data-bs-target="#modcontrol" href="{$link}#modcontrol"
+                       title="{t('mod', 'torrent')}" aria-label="{t('mod', 'torrent')}">
+                        <i class="bi bi-gear-fill fg-warning md:me-1"></i><span class="d-none md:d-inline"> {t('mod', 'torrent')}</span>
+                    </a>
+                </li>
+            {/if}
+        </ul>
+    </div>
+
+    <div class="card-body tab-content p-3 md:p-4">
+
+        {* ---------- About ---------- *}
+        <div class="tab-pane fade show active" id="about" role="tabpanel">
+            {$t->about()|noescape}
+        </div>
+
+        {* ---------- Files ---------- *}
+        <div class="tab-pane fade" id="files" role="tabpanel">
+            {$t->files()|noescape}
+        </div>
+
+        {* ---------- MediaInfo / NFO ---------- *}
+        <div n:if="$mi['text'] !== ''" class="tab-pane fade" id="mediainfo" role="tabpanel">
+            <div n:if="!empty($mi['specs'])" class="row g-2 mb-3">
+                <div n:foreach="$mi['specs'] as $specLabel => $specVal" class="col-12 md:col-6 xl:col-4">
+                    <div class="bg-1 border rounded-3 px-3 py-2 h-100">
+                        <div class="small fg-2">{$specLabel}</div>
+                        <div class="fw-semibold small text-break">{$specVal}</div>
+                    </div>
+                </div>
+            </div>
+            <div class="d-flex justify-content-end mb-2">
+                <button type="button" class="btn-outline theme-secondary btn-sm rounded-pill px-3" data-copy-mediainfo>
+                    <i class="bi bi-clipboard me-1"></i>{t('copy', 'common')}
+                </button>
+            </div>
+            <pre id="mediainfoLog" class="bg-black fg-white border border-secondary rounded-3 p-3 small font-monospace overflow-x-auto mb-0" style="line-height: 1.25;">{$mi['text']}</pre>
+        </div>
+
+        {* ---------- Tracker ---------- *}
+        <div class="tab-pane fade" id="tracker" role="tabpanel">
+            {if !$t->deleted()}
+                {var $infohash = $t->infohash()}
+                {var $infohash_v1 = ($t->protocol() === 'hybrid') ? $infohash[0] : $infohash}
+                {var $infohash_v2 = ($t->protocol() === 'hybrid') ? $infohash[1] : $infohash}
+
+                <div n:if="$t->protocol() === 'v1' || $t->protocol() === 'hybrid'"
+                     class="bg-1 border rounded-3 px-3 py-2 mb-2 font-monospace small text-break d-flex justify-content-between align-items-center gap-2">
+                    <div><span class="fg-2">{t('infohash.v1', 'torrent')}</span> <span class="user-select-all">{$infohash_v1}</span></div>
+                    <button type="button" class="btn-outline theme-secondary btn-sm rounded-pill px-2 py-0" data-copy-text="{$infohash_v1}" title="{t('copy', 'common')}">
+                        <i class="bi bi-clipboard" aria-hidden="true"></i>
+                    </button>
+                </div>
+
+                <div n:if="$t->protocol() === 'v2' || $t->protocol() === 'hybrid'"
+                     class="bg-1 border rounded-3 px-3 py-2 mb-2 font-monospace small text-break d-flex justify-content-between align-items-center gap-2">
+                    <div><span class="fg-2">{t('infohash.v2', 'torrent')}</span> <span class="user-select-all">{$infohash_v2}</span></div>
+                    <button type="button" class="btn-outline theme-secondary btn-sm rounded-pill px-2 py-0" data-copy-text="{$infohash_v2}" title="{t('copy', 'common')}">
+                        <i class="bi bi-clipboard" aria-hidden="true"></i>
+                    </button>
+                </div>
+
+                {var $canRefresh = (\JH\Common\Time::diff($t->lastRefresh(), 'H') > $site_config['tracker_refresh'] && $t->hasControl()) || $editTorrents === 'yes'}
+
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 py-3">
+                    <div class="fg-2 small">
+                        <i class="bi bi-clock-history me-1"></i> {t('last.updated', 'torrent')}
+                        <span id="upd_t">{\JH\Common\Time::timeTag($t->lastRefresh())|noescape}</span>
+                    </div>
+
+                    {if ($current_user['id'] ?? 0) > 0}
+                        <button id="updbtn" type="button"
+                                {if $canRefresh}data-action="mpupdate" data-torrent-id="{$t->id()}"{else}disabled{/if}
+                                class="btn-solid theme-primary btn-sm rounded-pill px-3"
+                                title="{$canRefresh ? t('refresh.btn', 'torrent') : t('refresh.error', 'torrent')}">
+                            <i class="bi bi-arrow-repeat me-1"></i> {t('refresh', 'torrent')}
+                        </button>
+                    {/if}
+                </div>
+
+                {if ($current_user['id'] ?? 0) > 0}
+                    <div class="position-fixed bottom-0 end-0 p-3" style="z-index: 5">
+                        <div id="peermsg" class="toast" role="alert" aria-live="assertive" aria-atomic="true">
+                            <div class="toast-header">
+                                <strong class="me-auto"><i class="bi bi-arrow-repeat fg-primary"></i>&nbsp;<span class="fg-body">{t('refresh.success', 'torrent')}</span></strong>
+                                <small><span id="msgtm">{t('just.now', 'torrent')}</span></small>
+                                <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="{t('close', 'common')}"></button>
+                            </div>
+                            <div class="toast-body fw-bold">
+                                {t('toast.status', 'torrent')} <b><span id="rstatus"></span></b>
+                            </div>
+                        </div>
+                    </div>
+                {/if}
+            {/if}
+
+            {$t->trackers()|noescape}
+        </div>
+
+        {* ---------- Comments ---------- *}
+        <div class="tab-pane fade" id="comment" role="tabpanel">
+            {if !($site_config['comments_enabled'] ?? true)}
+                <div class="alert theme-warning" role="status">{=t('feature.comments.disabled', 'common')}</div>
+            {else}
+            {include '../main/_comments.latte',
+                pid: $c_pid,
+                pages: $c_tpg,
+                pgt: $c_pgt,
+                textbox: \JH\Common\Textbox::textBox('comment', 'cbody', rows: 4),
+                canPost: !$t->deleted(),
+                fieldColClass: 'col-12 lg:col-10',
+                submitBtnClass: 'btn-solid theme-primary btn-sm rounded-pill px-4 fw-medium',
+                dividerClass: 'fg-2'
+            }
+            {/if}
+        </div>
+
+        {* ---------- Downloaders ---------- *}
+        <div n:if="$canSeeDownloaders" class="tab-pane fade" id="downloaders" role="tabpanel">
+            <div n:if="!$downloaders" class="text-center text-body-secondary py-4">{t('downloaders.empty', 'torrent')}</div>
+            <div n:if="$downloaders" class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead><tr class="small text-body-secondary">
+                        <th>{t('downloaders.user', 'torrent')}</th>
+                        <th class="text-end">{t('downloaders.times', 'torrent')}</th>
+                        <th>{t('downloaders.first', 'torrent')}</th>
+                        <th>{t('downloaders.last', 'torrent')}</th>
+                    </tr></thead>
+                    <tbody>
+                        <tr n:foreach="$downloaders as $row">
+                            <td><a href="/user/{urlencode($row['username'])}/">{$row['username']}</a></td>
+                            <td class="text-end">{(int) $row['downloads']}</td>
+                            <td class="text-nowrap">{\JH\Common\Time::timeTag($row['first_at'])|noescape}</td>
+                            <td class="text-nowrap">{\JH\Common\Time::timeTag($row['last_at'])|noescape}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div n:if="$downloaderCount > count($downloaders)" class="small text-body-secondary mt-2">{t('downloaders.more', 'torrent', ['%shown%' => count($downloaders), '%total%' => $downloaderCount])}</div>
+        </div>
+
+        {* ---------- Moderation ---------- *}
+        {if $modPanel === 'yes' && $editTorrents === 'yes'}
+            <div class="tab-pane fade" id="modcontrol" role="tabpanel">
+                <div class="row g-3">
+                    <div class="lg:col-4">
+                        <div class="bg-1 border rounded-4 p-3 h-100">
+                            <h6 class="fw-bold mb-3"><i class="bi bi-journal-text me-1 fg-primary"></i> {t('moderation.updates', 'account')}</h6>
+                            <div class="overflow-auto pe-2" style="height: 280px;">
+                                {(new \JH\Staff\Moderation\ModComment())->renderComments('torrents', $t->id())|noescape}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="lg:col-4">
+                        <div class="bg-1 border rounded-4 p-3 h-100">
+                            <h6 class="fw-bold mb-3"><i class="bi bi-clock-history me-1 fg-primary"></i> {t('change.logs', 'account')}</h6>
+                            <div class="overflow-auto pe-2" style="height: 280px;">
+                                {(new \JH\History())->renderHistory($t->id(), 'torrents')|noescape}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="lg:col-4">
+                        <div class="bg-1 border rounded-4 p-3 h-100">
+                            <h6 class="fw-bold mb-3"><i class="bi bi-exclamation-triangle me-1 fg-warning"></i> {t('reports', 'account')}</h6>
+                            <div class="overflow-auto pe-2" style="height: 280px;">
+                                {if $o_rep['status'] == '1'}
+                                    {foreach $o_rep['data'] as $item}
+                                        <div class="alert theme-secondary border-0 mb-2 p-2" role="alert">
+                                            <div class="fw-semibold small">
+                                                {$item['r']}
+                                                <p class="small fw-normal fg-2 ps-1 mb-0" style="font-size: 0.75rem;">
+                                                    {t('report.added.by', 'account')} {$item['b']|noescape}&nbsp;{$item['o']|noescape}
+                                                </p>
+                                            </div>
+                                        </div>
+                                    {/foreach}
+                                {else}
+                                    <p class="fg-2 small fst-italic">{t('reports.none.post', 'account')}</p>
+                                {/if}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="pt-3 mt-3 border-top small fg-2">
+                    {t('reports.total.status', 'account', ['%total%' => $o_rep['status'] == '1' ? $o_rep['count'] : t('reports.none', 'account'), '%status%' => $o_rep['status'] == '1' ? t('reports.open', 'account') : t('reports.no.records', 'account')])}
+                </div>
+            </div>
+        {/if}
+    </div>
+</div>
+
+{* ============ Share ============ *}
+
+<div class="card shadow-sm border-0 rounded-4 mb-4 bg-1">
+    <div class="card-body p-4">
+        <h5 class="m-0 fs-md fw-bold mb-3"><i class="bi bi-share-fill fg-primary me-2"></i>{t('share', 'torrent')}</h5>
+
+        {* 1) on-site tag *}
+        <div class="row align-items-center g-3">
+            <div class="col-12 md:col-5">
+            <label class="form-label small fg-2 mb-1" for="share">BBCODE (INTERNAL)</label>
+                <div class="input-group input-group-sm">
+                    <input type="text" class="form-control user-select-all font-monospace" id="share" value="[torrent={$t->id()}]" readonly>
+                    <button class="btn-outline theme-primary" type="button" id="copyShareBtn" data-action="copy-share-link">
+                        <i class="bi bi-clipboard me-1"></i> {t('copy', 'common')}
+                    </button>
+                </div>
+            </div>
+            <div class="col-12 md:col-7 fg-2 small">
+            <label class="form-label small fg-2 mb-1 d-none md:d-block" for="share"></label>
+                <div class="bg-body border rounded-3 px-3 py-2 overflow-x-auto">
+                    {\JH\Page\ViewFormat::formatContent("[torrent={$t->id()}]")|noescape}
+                </div>
+            </div>
+        </div>
+
+        {* 2) HTML for other websites *}
+        <div class="row align-items-center g-3 mt-1">
+            <div class="col-12 md:col-5">
+                <label class="form-label small fg-2 mb-1" for="shareHtml">HTML(EXTERNAL)</label>
+                <div class="input-group input-group-sm">
+                    <input type="text" class="form-control user-select-all font-monospace" id="shareHtml" value="{$html}" readonly>
+                    <button class="btn-outline theme-primary" type="button" data-copy-target="#shareHtml">
+                        <i class="bi bi-clipboard me-1"></i> {t('copy', 'common')}
+                    </button>
+                </div>
+            </div>
+            <div class="col-12 md:col-7 fg-2 small">
+            <label class="form-label small fg-2 mb-1 d-none md:d-block" for="shareHtml"></label>
+                <div class="bg-body border rounded-3 px-3 py-2 overflow-x-auto">
+                    <a href="{$page}" class="d-inline-block mw-100"><img src="{$img}" class="img-fluid d-block" style="max-height: 36px; width: auto; max-width: 100%;" loading="lazy" alt=""></a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{* ============ Similar Torrents ============ *}
+<div n:if="!empty($relatedTorrents)" class="card shadow-sm border-0 rounded-4 mb-4">
+    <div class="card-body p-4">
+        <h5 class="m-0 fs-md fw-bold mb-3">
+            <i class="bi bi-stars fg-primary me-2" aria-hidden="true"></i>{=t('similar.torrents', 'torrent')}
+        </h5>
+        <div class="similar-torrents-grid">
+            <a n:foreach="$relatedTorrents as $rel" class="similar-torrent-card" href="{$rel['url']}">
+                <span class="similar-torrent-title">{$rel['name']}</span>
+                <span class="similar-torrent-meta">
+                    <span>{$rel['size']}</span>
+                    <span class="torrent-peer-pill torrent-peer-pill--seed">{$rel['seeders']}</span>
+                    <span class="torrent-peer-pill torrent-peer-pill--leech">{$rel['leechers']}</span>
+                </span>
+            </a>
+        </div>
+    </div>
+</div>
+{/block}
+{block js}
+    document.querySelector('[data-copy-mediainfo]')?.addEventListener('click', function () {
+        const pre = document.getElementById('mediainfoLog');
+        if (!pre || !navigator.clipboard) return;
+        navigator.clipboard.writeText(pre.textContent || '').then(() => {
+            this.innerHTML = '<i class="bi bi-check2 me-1"></i>' + ({json_encode(t('copy', 'common'), \JSON_HEX_TAG | \JSON_HEX_AMP | \JSON_HEX_APOS | \JSON_HEX_QUOT)|noescape});
+        }).catch(() => {});
+    });
+    document.getElementById('torrent-votes')?.addEventListener('click', async function (event) {
+        const button = event.target.closest('button[data-vote]');
+        if (!button || button.disabled) return;
+        if (!(await authuser())) { pinfo(0); return; }
+        const box = this;
+        box.querySelectorAll('button').forEach(function (b) { b.disabled = true; });
+        try {
+            const data = await postJSON(jh_host + '/vote/torrent/', { t: box.dataset.torrent, a: button.dataset.vote });
+            if (data.status == '1') {
+                box.querySelector('[data-count="up"]').textContent = data.up;
+                box.querySelector('[data-count="down"]').textContent = data.down;
+                box.querySelector('[data-count="total"]').textContent = Number(data.up) + Number(data.down);
+                const up = box.querySelector('[data-vote="up"]');
+                const down = box.querySelector('[data-vote="down"]');
+                up.className = 'btn-outline btn-sm rounded-pill px-3 ' + (data.mine === 1 ? 'theme-success' : 'theme-secondary');
+                down.className = 'btn-outline btn-sm rounded-pill px-3 ' + (data.mine === -1 ? 'theme-danger' : 'theme-secondary');
+            } else if (data.message) {
+                pinfo(1, '<i class="bi bi-info"></i> Error', data.message, 1);
+            } else {
+                pinfo(2);
+            }
+        } catch (error) {
+            pinfo(2);
+        } finally {
+            box.querySelectorAll('button').forEach(function (b) { b.disabled = false; });
+        }
+    });
+    {if $site_config['comments_enabled'] ?? true}
+    var poid = '{$c_pid}',
+        pno = '{$c_pg}',
+        pt = '{$c_pgt}',
+        maxpg = '{$c_tpg}';
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', function() {
+            if (typeof ckcmt === 'function') { ckcmt(maxpg, poid, pno, pt); }
+        });
+    } else {
+        if (typeof ckcmt === 'function') { ckcmt(maxpg, poid, pno, pt); }
+    }
+    {/if}
+{/block}
+{block page_scripts}
+<script n:if="($site_config['peer_health_history_enabled'] ?? true) && !empty($healthSeries['timestamps']) && count($healthSeries['timestamps']) >= 2" src="{=asset('/static/js/uPlot.iife.min.js')}" nonce="{$csp_nonce ?? null}"></script>
+{/block}

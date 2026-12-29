@@ -1,0 +1,123 @@
+{var $title = t('login', 'common')}
+{var $robots = 'NOINDEX, NOFOLLOW'}
+{var $show_blocks = false}
+
+{block content}
+<div class="login-page">
+  <section class="login-panel" aria-labelledby="loginTitle">
+    <header class="login-panel-heading">
+      <span class="login-panel-mark" aria-hidden="true"><i class="bi bi-shield-lock-fill"></i></span>
+      <h1 id="loginTitle">{=t('login', 'common')}</h1>
+    </header>
+
+    <div n:if="$alert" class="alert alert-{$alert['type']} alert-dismissible fade show" role="alert">
+            <strong>{$alert['text']}</strong>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="{=t('close', 'common')}"></button>
+        </div>
+
+    {if $twofa}
+    <form id="loginotp" class="login-form" action="/login/{if $return_to}?r={$return_to|escapeUrl}{/if}" method="post">
+      <input type="hidden" name="{$csrf_key}" value="{$csrf_token}">
+      <div class="login-field">
+        <label for="otp_code" class="form-label">{=t('2fa.code', 'auth')}</label>
+        <input type="text" class="form-control" id="otp_code" name="otp_code" inputmode="numeric" autocomplete="one-time-code" maxlength="20" autofocus required>
+        <div class="form-text">{=t('2fa.code.help', 'auth')}</div>
+      </div>
+      <button type="submit" class="btn-solid theme-primary login-submit">{=t('2fa.verify', 'auth')}</button>
+      <button type="submit" class="btn-outline theme-secondary login-submit mt-2" name="twofa_cancel" value="1" formnovalidate>{=t('2fa.cancel', 'auth')}</button>
+    </form>
+    {else}
+    <form id="loginuser" class="needs-validation login-form" action="/login/{if $return_to}?r={$return_to|escapeUrl}{/if}" method="post">
+      <input type="hidden" name="{$csrf_key}" value="{$csrf_token}">
+
+      <div class="login-field">
+        <label for="user_id" class="form-label">{=t('username', 'auth')}</label>
+        <input type="text" class="form-control" id="user_id" autocomplete="username"
+             value="{$username}" name="username" autofocus required>
+        <div class="invalid-tooltip">{=t('enter.username', 'auth')}</div>
+      </div>
+
+      <div class="login-field">
+        <label for="password" class="form-label">{=t('password', 'auth')}</label>
+        <input type="password" class="form-control" id="password" autocomplete="current-password"
+             name="password" required>
+        <div class="invalid-tooltip">{=t('enter.pass', 'auth')}</div>
+      </div>
+
+      <div class="login-form-meta">
+        <a href="#" class="login-passkey-link" data-action="reset-pk-form" data-bs-toggle="dialog" data-bs-target="#pklogin">
+          <i class="bi bi-key-fill" aria-hidden="true"></i>{=t('in.with.passkey', 'auth')}
+        </a>
+        <span class="login-cookie-note">{=t('cookie', 'auth')}</span>
+      </div>
+
+      <button type="submit" class="btn-solid theme-primary login-submit" name="submit"
+          value="{=t('login', 'common')}">{=t('login', 'common')}</button>
+    </form>
+    {/if}
+
+    <footer class="login-support-links">
+      <a href="/account/recovery/"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i>{=t('forget.pass', 'auth')}</a>
+      <a n:if="$site_config['registration_enabled'] ?? true" href="/register/"><i class="bi bi-person-fill-add" aria-hidden="true"></i>{=t('register', 'common')}</a>
+    </footer>
+  </section>
+</div>
+
+<dialog class="dialog dialog-md" id="pklogin" data-bs-backdrop="static" data-bs-keyboard="false" aria-labelledby="pklogintab">
+  <form id="pklogin-form" data-action="login-passkey">
+        <div class="dialog-header">
+          <h1 class="dialog-title fs-5" id="pklogintab">
+            <i class="bi bi-key-fill"></i>&nbsp;{=t('passkey.login', 'auth')}
+          </h1>
+          <button type="button" class="btn-close" data-bs-dismiss="dialog" aria-label="{=t('close', 'common')}"></button>
+        </div>
+
+        <div class="dialog-body">
+          <input type="hidden" id="pk-csrf-token" value="{$csrf_token}">
+
+          <div id="pkspinner" class="text-center" style="display: none;">
+            <div class="spinner-grow fg-primary my-3" role="status"></div>
+          </div>
+
+          <div id="pksuccess" class="pk-success text-center py-2" style="display: none;">
+            <div class="pk-success-icon mb-2">
+              <i class="bi bi-check-circle-fill fg-success" aria-hidden="true"></i>
+            </div>
+            <h2 class="h4 fw-bold mb-2">{=t('passkey.success.1', 'auth')}</h2>
+            <p class="pk-redirect-text small fg-2 mb-3 d-inline-flex align-items-center justify-content-center gap-2">
+              <span class="spinner-border spinner-border-sm fg-primary" role="status" aria-hidden="true"></span>
+              <span>
+                {=rtrim(t('passkey.success.2', 'auth'), '. ')}<span class="pk-redirect-dots" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span>
+              </span>
+            </p>
+            <div class="pk-redirect-bar" aria-hidden="true">
+              <div class="pk-redirect-bar-fill"></div>
+            </div>
+          </div>
+
+          <div id="pkerror" style="display: none;" class="alert alert-warning" role="alert">
+            {=t('passkey.error', 'auth')}
+          </div>
+
+          <p id="pkcontent">
+            <span class="aria-label">{=t('username', 'auth')}</span>
+            <input type="text" class="form-control pt-1" size="40" id="username"
+                   placeholder="{=t('username', 'auth')}"
+                   autocomplete="username webauthn" name="username" autofocus required>
+          </p>
+        </div>
+
+        <div id="pkmodalfooter" class="dialog-footer">
+          <button type="button" class="btn-outline theme-secondary" data-bs-dismiss="dialog">{=t('close', 'common')}</button>
+          <button type="submit" class="btn-solid theme-primary">{=t('login', 'common')}</button>
+        </div>
+
+  </form>
+</dialog>
+{/block}
+
+{block js}
+    const pklmodal = document.getElementById('pklogin');
+    const pkibox = document.getElementById('username');
+    pklmodal.addEventListener('shown.bs.dialog', () => pkibox.focus());
+{/block}

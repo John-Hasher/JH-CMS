@@ -1,0 +1,66 @@
+{var $frame_caption = $title}
+
+{block content}
+<div class="container pb-5" style="max-width: 760px;">
+    <div class="card border-0 shadow-sm rounded-4">
+        <div class="card-body p-4">
+            <h1 class="h4 fw-bold mb-4"><i class="bi bi-bar-chart-fill fg-primary me-2" aria-hidden="true"></i>{t('create', 'polls')}</h1>
+            <p class="fg-secondary">{t('attached.to', 'polls')} <a href="{$postUrl}">{$postSubject}</a></p>
+            <div n:if="$error" class="alert theme-danger" role="alert">{$error}</div>
+
+            <form method="post" action="/polls/create/">
+                <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                <input type="hidden" name="post_id" value="{$postId}">
+                <div class="mb-3">
+                    <label class="form-label" for="poll-question">{t('question', 'polls')}</label>
+                    <input class="form-control" id="poll-question" name="question" type="text" maxlength="{$maxQuestion}" required value="{$form['question']}">
+                </div>
+
+                <div class="mb-2 fw-semibold">{t('options', 'polls')}</div>
+                <div id="poll-options" class="d-grid gap-2 mb-2" data-max="{$maxOptions}">
+                    <input n:foreach="$form['options'] as $i => $option" class="form-control" name="options[]" type="text" maxlength="{$maxOption}"
+                           placeholder="{t('option.placeholder', 'polls', ['%number%' => $i + 1])}" value="{$option}">
+                </div>
+                <button type="button" id="poll-add-option" class="btn-outline theme-secondary btn-sm mb-4"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{t('add.option', 'polls')}</button>
+
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <div class="switch">
+                        <input type="checkbox" id="poll-multiple" name="multiple" value="1" role="switch" switch n:attr="checked: $form['multiple']">
+                    </div>
+                    <label for="poll-multiple">{t('multiple', 'polls')}</label>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label" for="poll-closes">{t('closes', 'polls')}</label>
+                    <input class="form-control" id="poll-closes" name="closes_at" type="datetime-local" value="{$form['closes_at']}">
+                    <div class="form-text">{t('closes.help', 'polls')}</div>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn-solid theme-primary"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>{t('create.submit', 'polls')}</button>
+                    <a href="{$postUrl}" class="btn-outline theme-secondary">{t('cancel', 'polls')}</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{/block}
+{block js}
+(function () {
+    const box = document.getElementById('poll-options');
+    const add = document.getElementById('poll-add-option');
+    if (!box || !add) return;
+    const max = parseInt(box.dataset.max, 10);
+    const sync = function () { add.disabled = box.children.length >= max; };
+    add.addEventListener('click', function () {
+        if (box.children.length >= max) return;
+        const input = box.firstElementChild.cloneNode(false);
+        input.value = '';
+        input.placeholder = box.firstElementChild.placeholder.replace(/\d+/, String(box.children.length + 1));
+        box.appendChild(input);
+        input.focus();
+        sync();
+    });
+    sync();
+})();
+{/block}

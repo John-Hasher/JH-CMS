@@ -1,0 +1,23 @@
+{var $title = t('blog.home', 'blog')}
+{var $caps = t("blog", domain:"blog")}
+{var $icon = 'book'}
+{block content}
+
+{embed '../main/frame.latte', caption: $caps, icon: $icon}
+    {block body}
+        <div n:if="$rssEnabled ?? false" class="d-flex flex-wrap justify-content-end gap-2 mb-3">
+            <a href="/rss/blog/news/" target="_blank" rel="noopener" class="btn-outline theme-secondary btn-sm">
+                <i class="bi bi-rss-fill fg-warning me-1" aria-hidden="true"></i>News RSS
+            </a>
+            <a href="/rss/blog/" target="_blank" rel="noopener" class="btn-outline theme-secondary btn-sm">
+                <i class="bi bi-rss-fill fg-warning me-1" aria-hidden="true"></i>All Blogs RSS
+            </a>
+            <a href="/atom/blog/news/" target="_blank" rel="noopener" class="btn-outline theme-secondary btn-sm">
+                <i class="bi bi-broadcast me-1" aria-hidden="true"></i>Atom
+            </a>
+        </div>
+        {$blog|noescape}
+    {/block}
+{/embed}
+
+{/block}

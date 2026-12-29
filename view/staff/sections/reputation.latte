@@ -1,0 +1,110 @@
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <div>
+        <h4 class="fw-bold m-0"><i class="bi bi-star-fill fg-primary me-2"></i>{=t('reputation.manage.title', 'staff')}</h4>
+        <p class="fg-2 mb-0">{=t('reputation.manage.description', 'staff')}</p>
+    </div>
+</div>
+
+<div n:if="$errors" class="alert theme-danger" role="alert">
+    <ul class="mb-0"><li n:foreach="$errors as $error">{$error}</li></ul>
+</div>
+
+<form method="post" action="{$base}save/" class="mb-4">
+    <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+    <section class="mb-4">
+        <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+            <h5 class="fw-semibold m-0">{=t('reputation.rules.title', 'staff')}</h5>
+            <span class="small fg-2">{=t('reputation.rules.help', 'staff')}</span>
+        </div>
+        <div class="table-responsive border rounded-3">
+            <table class="table table-hover align-middle mb-0">
+                <thead><tr class="small fg-2"><th class="ps-3">{=t('reputation.action', 'staff')}</th><th>{=t('reputation.points', 'staff')}</th><th>{=t('reputation.daily.cap', 'staff')}</th><th class="text-center">{=t('reputation.enabled', 'staff')}</th><th class="text-center pe-3">{=t('reputation.remove.rule', 'staff')}</th></tr></thead>
+                <tbody>
+                    <tr n:foreach="$rules as $index => $rule">
+                        <td class="ps-3">
+                            {if ($rule['known'] ?? false)}
+                                <input type="hidden" name="rules[{$index}][action]" value="{$rule['action']}">
+                                <span class="fw-semibold">{$rule['label']}</span> <code class="small fg-2">{$rule['action']}</code>
+                            {else}
+                                <input class="form-control form-control-sm" name="rules[{$index}][action]" maxlength="40" value="{$rule['action']}" placeholder="comment">
+                            {/if}
+                        </td>
+                        <td><input class="form-control form-control-sm" type="number" name="rules[{$index}][points]" min="-100000" max="100000" value="{$rule['points']}" placeholder="5"></td>
+                        <td><input class="form-control form-control-sm" type="number" name="rules[{$index}][daily_cap]" min="1" max="1000000" value="{$rule['daily_cap']}" placeholder="{=t('reputation.unlimited', 'staff')}"></td>
+                        <td class="text-center"><input class="check" type="checkbox" name="rules[{$index}][enabled]" value="1" aria-label="{=t('reputation.enabled', 'staff')}" n:attr="checked: $rule['enabled']"></td>
+                        <td class="text-center pe-3"><input class="check" type="checkbox" name="rules[{$index}][remove]" value="1" aria-label="{=t('reputation.remove.rule', 'staff')}" n:attr="checked: $rule['remove']"></td>
+                    </tr>
+                    <tr n:if="!$rules"><td colspan="5" class="text-center fg-2 py-3">{=t('reputation.rules.empty', 'staff')}</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="form-text">{=t('reputation.points.help', 'staff')}</div>
+    </section>
+
+    <section class="mb-3">
+        <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+            <h5 class="fw-semibold m-0">{=t('reputation.levels.title', 'staff')}</h5>
+            <span class="small fg-2">{=t('reputation.levels.help', 'staff')}</span>
+        </div>
+        <div class="table-responsive border rounded-3">
+            <table class="table table-hover align-middle mb-0">
+                <thead><tr class="small fg-2"><th class="ps-3">{=t('reputation.threshold', 'staff')}</th><th class="pe-3">{=t('reputation.level.title', 'staff')}</th></tr></thead>
+                <tbody>
+                    <tr n:foreach="$levels as $index => $level">
+                        <td class="ps-3"><input class="form-control form-control-sm" type="number" name="levels[{$index}][threshold]" min="0" max="1000000000" value="{$level['threshold']}" placeholder="0"></td>
+                        <td class="pe-3"><input class="form-control form-control-sm" name="levels[{$index}][title]" maxlength="40" value="{$level['title']}" placeholder="Newcomer"></td>
+                    </tr>
+                    <tr n:if="!$levels"><td colspan="2" class="text-center fg-2 py-3">{=t('reputation.levels.empty', 'staff')}</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <div class="d-flex justify-content-end">
+        <button type="submit" class="btn-solid theme-primary"><i class="bi bi-check2-circle me-1"></i>{=t('reputation.save', 'staff')}</button>
+    </div>
+</form>
+
+<form method="post" action="{$base}save-rewards/" class="mb-4">
+    <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+    <h5 class="fw-semibold mb-2">{=t('reputation.award.achievements.title', 'staff')}</h5>
+    <div class="table-responsive border rounded-3">
+        <table class="table table-hover align-middle mb-0">
+            <thead><tr class="small fg-2"><th class="ps-3">{=t('reputation.award.category', 'staff')}</th><th class="pe-3" style="width:12rem">{=t('reputation.points', 'staff')}</th></tr></thead>
+            <tbody>
+                <tr n:foreach="$categories as $category">
+                    <td class="ps-3">{$category['name']}</td>
+                    <td class="pe-3"><input class="form-control form-control-sm" type="number" name="rewards[{$category['id']}]" min="0" max="100000" value="{$category['reputation_points'] ?? 0}"></td>
+                </tr>
+                <tr n:if="!$categories"><td colspan="2" class="text-center fg-2 py-3">{=t('reputation.active.empty', 'staff')}</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="form-text">{=t('reputation.award.achievements.help', 'staff')}</div>
+    <div class="d-flex justify-content-end mt-2">
+        <button type="submit" class="btn-solid theme-primary"><i class="bi bi-check2-circle me-1"></i>{=t('reputation.save', 'staff')}</button>
+    </div>
+</form>
+
+<section class="border-top pt-4">
+    <h5 class="fw-semibold mb-2">{=t('reputation.adjustment.title', 'staff')}</h5>
+    <p class="fg-2 small">{=t('reputation.adjustment.help', 'staff')}</p>
+    <form method="post" action="{$base}remove-points/" class="row g-3 align-items-end">
+        <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+        <div class="col-12 md:col-4">
+            <label for="reputation-user" class="form-label">{=t('reputation.adjustment.user', 'staff')}</label>
+            <input id="reputation-user" name="user" class="form-control" maxlength="64" required>
+        </div>
+        <div class="col-12 md:col-3">
+            <label for="reputation-points" class="form-label">{=t('reputation.adjustment.points', 'staff')}</label>
+            <input id="reputation-points" name="points" type="number" min="1" max="1000000" class="form-control" required>
+        </div>
+        <div class="col-12 md:col-5">
+            <label for="reputation-reason" class="form-label">{=t('reputation.adjustment.reason', 'staff')}</label>
+            <input id="reputation-reason" name="reason" class="form-control" maxlength="500" required>
+        </div>
+        <div class="col-12 d-flex justify-content-end">
+            <button type="submit" class="btn-outline theme-danger"><i class="bi bi-dash-circle me-1"></i>{=t('reputation.adjustment.submit', 'staff')}</button>
+        </div>
+    </form>
+</section>

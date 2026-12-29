@@ -1,0 +1,31 @@
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h4 class="fw-bold m-0"><i class="bi bi-ui-checks-grid fg-primary me-2"></i>{=t('achievement.task_types.title', 'staff')}</h4>
+        <p class="fg-2 mb-0">{=t('achievement.task_types.description', 'staff')}</p>
+    </div>
+    <a href="{$achievementsBase}new-task-type/" class="btn-outline theme-info"><i class="bi bi-plus-lg me-1"></i>{=t('achievement.task_type.new', 'staff')}</a>
+</div>
+
+<div class="table-responsive border rounded-3">
+    <table class="table table-hover align-middle mb-0">
+        <thead><tr class="small fg-2"><th class="ps-3">{=t('achievement.task_type.key', 'staff')}</th><th>{=t('achievement.task_type.name', 'staff')}</th><th>{=t('achievement.task_type.mode', 'staff')}</th><th>{=t('achievement.task_type.unit', 'staff')}</th><th>{=t('achievement.count', 'staff')}</th><th>{=t('achievement.enabled', 'staff')}</th><th class="text-end pe-3">{=t('achievement.actions', 'staff')}</th></tr></thead>
+        <tbody>
+            <tr n:foreach="$taskTypes as $tt">
+                <td class="ps-3"><code>{$tt['type_key']}</code></td>
+                <td><strong>{$tt['name']}</strong><div n:if="!empty($tt['description'])" class="small fg-2">{$tt['description']}</div></td>
+                <td><span class="badge badge-subtle theme-info">{$tt['tracking_mode']}</span></td>
+                <td>{$tt['unit'] ?: '—'}</td>
+                <td>{$tt['task_count']}</td>
+                <td><span n:class="'badge', $tt['enabled'] ? 'theme-success' : 'theme-secondary'">{=t($tt['enabled'] ? 'achievement.enabled.yes' : 'achievement.enabled.no', 'staff')}</span></td>
+                <td class="text-end pe-3 text-nowrap">
+                    <a n:if="$tt['id']" href="{$achievementsBase}edit-task-type/{$tt['id']}/" class="btn-outline theme-secondary btn-sm" aria-label="{=t('achievement.task_type.edit', 'staff')}"><i class="bi bi-pencil"></i></a>
+                    <form n:if="$tt['id'] && $tt['task_count'] == 0" method="post" action="{$achievementsBase}delete-task-type/{$tt['id']}/" class="d-inline" data-confirm="{=t('achievement.task_type.delete.confirm', 'staff')}">
+                        <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                        <button type="submit" class="btn-outline theme-danger btn-sm" aria-label="{=t('achievement.task_type.delete', 'staff')}"><i class="bi bi-trash"></i></button>
+                    </form>
+                </td>
+            </tr>
+            <tr n:if="!$taskTypes"><td colspan="7" class="text-center fg-2 py-4">{=t('achievement.task_types.empty', 'staff')}</td></tr>
+        </tbody>
+    </table>
+</div>

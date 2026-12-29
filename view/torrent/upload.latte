@@ -1,0 +1,162 @@
+{block vendor_styles}
+{if $step === 2 && $staged}
+<link rel="stylesheet" href="{=asset('/static/css/tom-select.bootstrap5.min.css')}">
+{/if}
+{/block}
+{block content}
+<div class="d-flex align-items-center gap-2 mb-3">
+    <h5 class="m-0 fw-bold"><i class="bi bi-upload me-1 fg-primary"></i> {t('title.upload', 'torrent')}</h5>
+</div>
+
+<div n:if="!empty($uploadRules)" class="alert theme-info d-flex align-items-start gap-2 mb-3" role="note">
+    <i class="bi bi-info-circle-fill flex-shrink-0 mt-1" aria-hidden="true"></i>
+    <div>
+        <div class="fw-semibold mb-1">{t('upload.rules', 'torrent')}</div>
+        <div class="small">{$uploadRules|noescape}</div>
+    </div>
+</div>
+
+{if $errors}
+    <div class="alert theme-danger p-2 mb-3" role="alert">
+        {foreach $errors as $e}{$e}{sep}<br>{/sep}{/foreach}
+    </div>
+{/if}
+
+{if $step === 1}
+    {* Step 1: select the .torrent file *}
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-body p-4">
+            <h4>{t('select.file', 'torrent')}</h4>
+            <form name="upload_start" enctype="multipart/form-data" method="post">
+                <input type="hidden" name="{$csrfKey}" value="{$token}">
+                <input type="hidden" name="upload" value="1">
+
+                <div class="col-12 md:col-6 mb-3">
+                    <label for="file" class="form-label">{t('torrent.file', 'torrent')}</label>
+                    <input class="form-control" id="file" name="torrent" type="file" accept=".torrent" required>
+                </div>
+
+                <button type="submit" class="btn-solid theme-primary">{t('upload', 'torrent')}</button>
+            </form>
+        </div>
+    </div>
+{elseif $step === 2}
+    {* Step 2: torrent details *}
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-body p-4">
+            {if $staged}
+                <h4>{t('upload.complete', 'torrent')}</h4>
+                <p class="fg-2">
+                    {=t('file.accepted', 'torrent', ['%name%' => $staged['name'] . '.torrent', '%size%' => $staged['sizeKB']])}
+                </p>
+
+                <div n:if="!empty($potentialDuplicates)" class="alert theme-warning mb-3" role="alert">
+                    <div class="fw-semibold mb-1"><i class="bi bi-exclamation-triangle-fill me-1" aria-hidden="true"></i>Potential duplicate torrent(s) found</div>
+                    <p class="small mb-2">Please verify your upload is not already listed:</p>
+                    <ul class="small mb-0 ps-3">
+                        <li n:foreach="$potentialDuplicates as $dup">
+                            <a href="/torrent/details/{$dup['id']}/" target="_blank" rel="noopener" class="fw-semibold">{$dup['name']}</a>
+                            <span class="badge badge-subtle theme-secondary ms-1">matched by {$dup['match']}</span>
+                            <span class="fg-2 ms-1">({$dup['seeders']}S / {$dup['leechers']}L)</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <form name="upload_complete" method="post" enctype="multipart/form-data">
+                    <input type="hidden" name="{$csrfKey}" value="{$token}">
+                    <input type="hidden" name="complete" value="1">
+                    <input type="hidden" name="ulid" value="{$uploadId}">
+
+                    <div class="col-12 md:col-8 mb-3">
+                        <label for="title" class="form-label">{t('torrent.name', 'torrent')}</label>
+                        &nbsp;<span class="badge rounded-pill theme-dark" data-bs-toggle="tooltip" data-bs-placement="right" data-bs-title="{t('title.max', 'torrent')}"><i class="bi bi-question"></i></span>
+                        <input class="form-control" id="title" name="title" type="text" maxlength="120" value="{$formTitle}" required>
+                    </div>
+
+                    <div class="col-12 md:col-8 mb-3">
+                        <label for="type" class="form-label">{t('cat', 'torrent')}</label>
+                        <div>{$catDropdown|noescape}</div>
+                    </div>
+
+                    <div id="imdbb" class="col-12 md:col-8 mb-3" style="display:none;">
+                        <label for="imdb" class="form-label">{t('imdb.id', 'torrent')}</label>
+                        &nbsp;<i class="bi bi-question" data-bs-toggle="tooltip" data-bs-placement="right" data-bs-title="{t('imdb.info', 'torrent')}"></i>
+                        <div class="input-group">
+                            <input class="form-control" id="imdb" name="imdb" size="20" maxlength="12" type="text"
+                                   inputmode="numeric" pattern="(?:tt)?[0-9]{l}1,12{r}" placeholder="e.g. 0068646 or tt0068646">
+                            <button type="button" id="fetch-media-btn" class="btn-outline theme-primary">
+                                <i class="bi bi-magic me-1" aria-hidden="true"></i>Fetch info
+                            </button>
+                        </div>
+                        <div id="media-autofill-status" class="small mt-1" aria-live="polite"></div>
+                        <div id="media-autofill-preview" class="card border rounded-3 p-2 mt-2 d-none">
+                            <div class="d-flex gap-3 align-items-start">
+                                <img id="media-preview-poster" src="" alt="" class="rounded object-fit-cover d-none" style="width:56px;height:80px;" loading="lazy" decoding="async">
+                                <div class="min-w-0 flex-grow-1">
+                                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                                        <strong id="media-preview-title" class="text-truncate"></strong>
+                                        <span id="media-preview-provider" class="badge badge-subtle theme-info text-uppercase"></span>
+                                    </div>
+                                    <div id="media-preview-meta" class="small fg-2"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-12 md:col-8 mb-3">
+                        <label for="stag" class="form-label">{t('search.tags', 'torrent')}</label>
+                        &nbsp;<span class="badge rounded-pill theme-dark" data-bs-toggle="tooltip" data-bs-placement="right" data-bs-title="{t('search.tag.info', 'torrent')}"><i class="bi bi-question"></i></span>
+                        <input class="form-control" type="text" name="stags" size="50" maxlength="100" id="stag" value="{$formTags}">
+                    </div>
+
+                    {if $anonAllowed}
+                        <div class="col-12 md:col-8 mb-3">
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="switch">
+                                    <input type="checkbox" id="annon" name="annon" value="yes" role="switch" switch aria-label="{t('anon.upload', 'torrent')}" {if $formAnon === 'yes'}checked{/if}>
+                                </div>
+                                <label for="annon">{t('anon.upload', 'torrent')}</label>
+                                <span class="badge rounded-pill theme-dark" data-bs-toggle="tooltip" data-bs-placement="right" data-bs-title="{t('anon.info', 'torrent')}"><i class="bi bi-question"></i></span>
+                            </div>
+                        </div>
+                    {/if}
+
+                    <div class="col-12 md:col-8 mb-3">
+                        <label for="descr" class="form-label">{t('descr', 'torrent')}</label>
+                        {$descrBox|noescape}
+                    </div>
+
+                    <div class="col-12 md:col-8 mb-3">
+                        <label for="mediainfo" class="form-label">{t('mediainfo.label', 'torrent')}</label>
+                        <textarea class="form-control font-monospace small" id="mediainfo" name="mediainfo" rows="5" placeholder="{t('mediainfo.help', 'torrent')}">{$formMediaInfo}</textarea>
+                        <label for="nfo_file" class="form-label small fg-2 mt-2 mb-1">{t('mediainfo.nfo.upload', 'torrent')}</label>
+                        <input class="form-control form-control-sm" id="nfo_file" name="nfo_file" type="file" accept=".nfo,.txt,.log">
+                    </div>
+
+                    <div class="mb-3">
+                        <button type="submit" class="btn-solid theme-success">{t('complete.btn', 'torrent')}</button>
+                        <a href="/torrent/add/" class="btn-link fg-2">{t('cancel.btn', 'torrent')}</a>
+                    </div>
+                </form>
+            {else}
+                <div class="alert theme-danger p-2 mb-0">
+                    {t('upload.session.expired', 'torrent')}
+                    <a href="/torrent/add/" class="fw-bold">{$startOver}</a>.
+                </div>
+            {/if}
+        </div>
+    </div>
+{elseif $step === 3}
+    <div class="alert theme-warning p-3">{t('upload.error', 'torrent')}</div>
+{/if}
+{/block}
+{block page_scripts}
+{if $step === 2 && $staged}
+<script src="{=asset('/static/js/tom-select.complete.js')}" nonce="{$csp_nonce ?? null}"></script>
+{/if}
+{/block}
+{block js}
+    {if $step === 2 && $staged}
+        {include '_select_js.latte', catId: 'type', imdbJson: $imdbJson}
+    {/if}
+{/block}

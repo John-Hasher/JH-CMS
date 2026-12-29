@@ -1,0 +1,26 @@
+{* Shared account dropdown trigger + menu used by main/nav.latte and home/search.latte *}
+{default $triggerId = 'dd-auto-a'}
+{default $menuId = 'accountMenu'}
+{default $triggerClass = 'site-account-trigger'}
+{default $nameClass = 'site-account-name d-none lg:d-inline'}
+{default $avatarSize = 28}
+{default $unreadCount = null}
+{var $uid = (int) ($current_user['id'] ?? 0)}
+{var $resolvedUnread = $unreadCount !== null ? (int) $unreadCount : ($uid > 0 ? unread_messages($uid) : 0)}
+{var $hasAlert = $resolvedUnread > 0 || ((int) ($unread_notifications ?? 0)) > 0}
+
+<button id="{$triggerId}" class="{$triggerClass}" type="button" data-bs-toggle="menu"
+        data-bs-placement="bottom-end" aria-controls="{$menuId}" aria-expanded="false"
+        aria-label="{$current_user['username']}">
+  <span class="avatar avatar-sm">
+    <img src="{$current_user['avatar'] ?: $site_config['de_avatar']}" alt=""
+         class="avatar-img" loading="lazy" decoding="async" width="{$avatarSize}" height="{$avatarSize}">
+    <span data-account-alert-dot n:class="'avatar-status status-busy', !$hasAlert ? 'd-none'" role="img" aria-label="{=t('new.alert', 'common')}"></span>
+  </span>
+  <span class="{$nameClass}">{$current_user['username']}</span>
+  <i class="bi bi-chevron-down small" aria-hidden="true"></i>
+</button>
+
+<div id="{$menuId}" class="menu shadow" aria-labelledby="{$triggerId}">
+  {include '_account_links.latte', variant: 'menu', unreadCount: $resolvedUnread}
+</div>

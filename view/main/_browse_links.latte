@@ -1,0 +1,26 @@
+{* Shared 2-column browse category links + Requests/Collections footer. Params: $columns, $showHeader (bool) *}
+{default $showHeader = false}
+<div class="row g-2">
+    <div n:if="$showHeader" class="col-12 mb-1">
+        <a href="/browse/" class="menu-header text-uppercase fs-7 px-0 text-decoration-none d-inline-flex align-items-center">
+            <i class="bi bi-collection-fill" aria-hidden="true"></i>&nbsp;{=t('browse', 'common')}
+        </a>
+    </div>
+    {foreach $columns as $column}
+        <div class="col-6 vstack gap-1">
+            {foreach $column as $c}
+                <a class="menu-item rounded-3" href="/category/{$c['name']|lower|replace:' ', ''|escapeUrl}/">
+                    <i class="bi bi-{$c['icon']}" aria-hidden="true"></i>&nbsp;{$c['name']}
+                </a>
+            {/foreach}
+        </div>
+    {/foreach}
+    <div class="col-12 border-top mt-2 pt-2 d-flex gap-2">
+        <a class="menu-item flex-fill justify-content-center rounded-3" href="/requests/">
+            <i class="bi bi-megaphone me-1" aria-hidden="true"></i>Requests
+        </a>
+        <a class="menu-item flex-fill justify-content-center rounded-3" href="/collections/">
+            <i class="bi bi-collection-play me-1" aria-hidden="true"></i>Collections
+        </a>
+    </div>
+</div>

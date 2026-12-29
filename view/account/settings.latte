@@ -1,0 +1,675 @@
+{block vendor_styles}
+<link rel="stylesheet" href="{=asset('/static/css/flag-icon.min.css')}">
+<link rel="stylesheet" href="{=asset('/static/css/tom-select.bootstrap5.min.css')}">
+{/block}
+{block content}
+<div class="container py-3" style="max-width: 70rem;">
+    <header class="mb-4">
+        <h1 class="h3 fw-bold"><i class="bi bi-gear-fill fg-primary me-2" aria-hidden="true"></i>{=t('settings.title', 'account')}</h1>
+    </header>
+    <div n:if="$alert !== null" class="alert theme-danger" role="alert">{$alert}</div>
+    <div n:if="$notice !== null" class="alert theme-success" role="status">{$notice}</div>
+    <div n:if="JH\Http::query('require_2fa') === '1'" class="alert theme-warning" role="alert">
+        <i class="bi bi-shield-exclamation me-1" aria-hidden="true"></i>
+        Two-factor authentication is required before accessing staff or moderation tools. Please enable an authenticator app (TOTP) or register a passkey below.
+    </div>
+
+    <div class="card shadow-sm border-0 rounded-4 overflow-hidden">
+        <div class="card-header bg-body border-0 p-0">
+            <ul class="nav nav-underline flex-nowrap overflow-x-auto border-bottom px-3 pt-2" role="tablist" aria-label="{=t('settings.title', 'account')}">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link text-nowrap {if $activeTab === 'profile'}active{/if}" id="settings-profile-tab" data-bs-toggle="tab" data-bs-target="#pane-profile" type="button" role="tab" aria-controls="pane-profile" aria-selected="{$activeTab === 'profile' ? 'true' : 'false'}">{=t('settings.profile', 'account')}</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link text-nowrap {if $activeTab === 'privacy'}active{/if}" id="settings-privacy-tab" data-bs-toggle="tab" data-bs-target="#pane-privacy" type="button" role="tab" aria-controls="pane-privacy" aria-selected="{$activeTab === 'privacy' ? 'true' : 'false'}">{=t('settings.privacy', 'account')}</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link text-nowrap {if $activeTab === 'security'}active{/if}" id="settings-security-tab" data-bs-toggle="tab" data-bs-target="#pane-security" type="button" role="tab" aria-controls="pane-security" aria-selected="{$activeTab === 'security' ? 'true' : 'false'}">{=t('settings.security', 'account')}</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link text-nowrap {if $activeTab === 'preferences'}active{/if}" id="settings-preferences-tab" data-bs-toggle="tab" data-bs-target="#pane-preferences" type="button" role="tab" aria-controls="pane-preferences" aria-selected="{$activeTab === 'preferences' ? 'true' : 'false'}">{=t('settings.preferences', 'account')}</button>
+                </li>
+            </ul>
+        </div>
+        <div class="card-body tab-content p-3 md:p-4">
+            <section class="tab-pane fade {if $activeTab === 'profile'}show active{/if}" id="pane-profile" role="tabpanel" aria-labelledby="settings-profile-tab" tabindex="0">
+                <form method="post" action="/accountsettings/#profile">
+                    <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                    <input type="hidden" name="action" value="profile">
+                    <h2 class="h5 mb-3">{=t('settings.account', 'account')}</h2>
+                    <div class="row g-3">
+                        <div class="col-12 md:col-6">
+                            <div id="settings-username-label" class="form-label">{=t('username', 'account')}</div>
+                            <div id="settings-username" class="form-control-plaintext" aria-labelledby="settings-username-label">{$account['username']}</div>
+                        </div>
+                    </div>
+                    <h2 class="h5 mt-4 mb-3">{=t('settings.profile', 'account')}</h2>
+                    <div class="row g-3">
+                        <div class="col-12 md:col-6">
+                            <label for="settings-birthday" class="form-label">{=t('settings.birthday', 'account')}</label>
+                            <input id="settings-birthday" type="date" name="birthday" class="form-control" value="{$values['birthday']}" max="{date('Y-m-d')}" aria-describedby="birthday-help">
+                            <div id="birthday-help" class="form-text">{=t('settings.birthday.help', 'account')}</div>
+                        </div>
+                        <div class="col-12 md:col-6">
+                            <label for="settings-gender" class="form-label">{=t('settings.gender', 'account')}</label>
+                            <select id="settings-gender" name="gender" class="form-control">
+                                <option value="" n:attr="selected: $values['gender'] === ''">{=t('settings.gender.unspecified', 'account')}</option>
+                                <option n:foreach="['male', 'female', 'other'] as $option" value="{$option}" n:attr="selected: $values['gender'] === $option">{=t('settings.gender.' . $option, 'account')}</option>
+                            </select>
+                        </div>
+                        <div class="col-12 md:col-6">
+                            <label for="settings-country" class="form-label">{=t('country', 'account')}</label>
+                            {$countries|noescape} 
+                        </div>
+                        <div class="col-12 md:col-6">
+                            <label for="settings-timezone" class="form-label">{=t('settings.timezone', 'account')}</label>
+                            {$timezones|noescape}
+                        </div>
+                        <div class="col-12 md:col-6">
+                            <label for="settings-language" class="form-label">{=t('settings.language', 'account')}</label>
+                            <select id="settings-language" name="language" class="form-control" aria-describedby="language-help">
+                                <option n:foreach="$languages as $langOpt" value="{$langOpt['id']}" n:attr="selected: (int) $langOpt['id'] === (int) $values['language']">
+                                    {$langOpt['name']} ({=strtoupper($langOpt['locale'])})
+                                </option>
+                            </select>
+                            <div id="language-help" class="form-text">{=t('settings.language.help', 'account')}</div>
+                        </div>
+                        <fieldset class="col-12" aria-describedby="avatar-help">
+                            <legend class="form-label fs-6">{=t('settings.avatar', 'account')}</legend>
+                            <div id="avatar-help" class="form-text mb-2">{=t('settings.avatar.help', 'account')}</div>
+                            <div class="d-flex flex-wrap gap-3 mb-3">
+                                <label class="d-inline-flex align-items-center gap-2">
+                                    <input class="radio" type="radio" name="avatar_choice" value="keep" n:attr="checked: $values['avatar_choice'] === 'keep'">
+                                    <img n:if="!empty($account['avatar'])" src="{$account['avatar']}" alt="" width="48" height="48" class="rounded object-fit-cover" loading="lazy" decoding="async">
+                                    <span>{=t('settings.avatar.keep', 'account')}</span>
+                                </label>
+                                <label class="d-inline-flex align-items-center gap-2">
+                                    <input class="radio" type="radio" name="avatar_choice" value="default" n:attr="checked: $values['avatar_choice'] === 'default'">
+                                    <span>{=t('settings.avatar.default', 'account')}</span>
+                                </label>
+                            </div>
+                            <div n:if="$galleryImages" class="d-flex flex-wrap align-items-center gap-3">
+                                <button type="button" class="btn-outline theme-primary" data-bs-toggle="dialog" data-bs-target="#avatarGalleryModal">{=t('settings.avatar.choose', 'account')}</button>
+                                <span id="avatar-gallery-selected" class="d-inline-flex align-items-center gap-2" hidden>
+                                    <img src="" alt="" width="48" height="48" class="rounded object-fit-cover" loading="lazy" decoding="async">
+                                    <span></span>
+                                </span>
+                            </div>
+                            <div n:if="!$galleryImages" class="form-text">{=t('settings.avatar.empty', 'account')}</div>
+                            <dialog n:if="$galleryImages" class="dialog" id="avatarGalleryModal" aria-labelledby="avatarGalleryTitle">
+                                <div class="dialog-header">
+                                    <h2 class="dialog-title fs-5" id="avatarGalleryTitle">{=t('settings.avatar.modal', 'account')}</h2>
+                                    <button type="button" class="btn-close" data-bs-dismiss="dialog" aria-label="{=t('close', 'common')}"></button>
+                                </div>
+                                <div class="dialog-body">
+                                    <div class="d-flex flex-wrap gap-3">
+                                        <label n:foreach="$galleryImages as $image" class="d-inline-flex flex-column align-items-center gap-1" style="width: 96px">
+                                            <img src="/image/{urlencode($image['filename'])}/thumb/" alt="" width="96" height="96" class="rounded object-fit-cover" loading="lazy">
+                                            <input class="radio" type="radio" name="avatar_choice" value="image:{$image['id']}" data-title="{$image['custom_title'] ?: $image['filename']}" n:attr="checked: $values['avatar_choice'] === 'image:' . $image['id']">
+                                            <span class="small text-truncate w-100 text-center">{$image['custom_title'] ?: $image['filename']}</span>
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="dialog-footer">
+                                    <button type="button" class="btn-solid theme-primary" data-bs-dismiss="dialog">{=t('settings.avatar.select', 'account')}</button>
+                                </div>
+                            </dialog>
+                            <a n:if="$canManageGallery" href="/gallery/" class="d-inline-block mt-2">{=t('settings.avatar.gallery', 'account')}</a>
+                        </fieldset>
+                        <div class="col-12">
+                            <label for="settings-signature" class="form-label">{=t('settings.signature', 'account')}</label>
+                            <textarea id="settings-signature" name="signature" class="form-control" rows="3" maxlength="200">{$values['signature']}</textarea>
+                            <div class="form-text">{=t('settings.signature.help', 'account')}</div>
+                        </div>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2 mt-4">
+                        <button type="submit" class="btn-solid theme-primary">{=t('settings.save', 'account')}</button>
+                        <button type="reset" class="btn-outline theme-secondary">{=t('settings.reset', 'account')}</button>
+                    </div>
+                </form>
+            </section>
+
+            <section class="tab-pane fade {if $activeTab === 'privacy'}show active{/if}" id="pane-privacy" role="tabpanel" aria-labelledby="settings-privacy-tab" tabindex="0">
+                <h2 class="h5 mb-3">{=t('settings.privacy', 'account')}</h2>
+                <form method="post" action="/accountsettings/#privacy">
+                    <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                    <input type="hidden" name="action" value="privacy">
+                    <div class="row g-3">
+                        <div class="col-12 md:col-6">
+                            <label for="settings-online" class="form-label">{=t('settings.online', 'account')}</label>
+                            <select id="settings-online" name="online" class="form-control" aria-describedby="online-help">
+                                <option n:foreach="['show', 'hide'] as $option" value="{$option}" n:attr="selected: $values['online'] === $option">{=t('settings.' . $option, 'account')}</option>
+                            </select>
+                            <div id="online-help" class="form-text">{=t('settings.online.help', 'account')}</div>
+                        </div>
+                        <div class="col-12 md:col-6">
+                            <label for="settings-shoutbox" class="form-label">{=t('settings.shoutbox', 'account')}</label>
+                            <select id="settings-shoutbox" name="shoutbox" class="form-control" aria-describedby="shoutbox-help">
+                                <option n:foreach="['show', 'hide'] as $option" value="{$option}" n:attr="selected: $values['shoutbox'] === $option">{=t('settings.' . $option, 'account')}</option>
+                            </select>
+                            <div id="shoutbox-help" class="form-text">{=t('settings.shoutbox.help', 'account')}</div>
+                        </div>
+                        <div class="col-12 md:col-6">
+                            <label for="settings-acceptpms" class="form-label">{=t('settings.acceptpms', 'account')}</label>
+                            <select id="settings-acceptpms" name="acceptpms" class="form-control" aria-describedby="acceptpms-help">
+                                <option n:foreach="['all', 'friends', 'staff'] as $option" value="{$option}" n:attr="selected: ($values['acceptpms'] ?? 'all') === $option">{=t('settings.acceptpms.' . $option, 'account')}</option>
+                            </select>
+                            <div id="acceptpms-help" class="form-text">{=t('settings.acceptpms.help', 'account')}</div>
+                        </div>
+                    </div>
+                    <h3 class="h6 mt-4 mb-1">{=t('settings.visibility', 'account')}</h3>
+                    <p class="fg-2 small">{=t('settings.visibility.help', 'account')}</p>
+                    <div class="row g-3">
+                        <div n:foreach="['show_country', 'show_birthday', 'show_uploads', 'show_friends'] as $field" class="col-12 md:col-6">
+                            <label for="settings-{$field}" class="form-label">{=t('settings.' . $field, 'account')}</label>
+                            <select id="settings-{$field}" name="{$field}" class="form-control">
+                                <option n:foreach="['public', 'friends', 'private'] as $option" value="{$option}" n:attr="selected: ($values[$field] ?? 'public') === $option">{=t('settings.level.' . $option, 'account')}</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="alert theme-secondary mt-4" role="note">{=t('settings.privacy.notice', 'account')}</div>
+                    <div class="d-flex flex-wrap gap-2 mt-4">
+                        <button type="submit" class="btn-solid theme-primary">{=t('settings.save', 'account')}</button>
+                        <button type="reset" class="btn-outline theme-secondary">{=t('settings.reset', 'account')}</button>
+                    </div>
+                </form>
+            </section>
+
+            <section class="tab-pane fade {if $activeTab === 'security'}show active{/if}" id="pane-security" role="tabpanel" aria-labelledby="settings-security-tab" tabindex="0">
+                <h2 class="h5">{=t('settings.password', 'account')}</h2>
+                <p class="fg-2">{=t('settings.password.help', 'account')}</p>
+                <form method="post" action="/accountsettings/#security" class="mb-4">
+                    <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                    <input type="hidden" name="action" value="password">
+                    <input type="hidden" name="username" autocomplete="username" value="{$account['username']}">
+                    <div class="row g-3">
+                        <div class="col-12 md:col-4">
+                            <label for="current-password" class="form-label">{=t('settings.password.current', 'account')}</label>
+                            <input id="current-password" name="current_password" type="password" class="form-control" autocomplete="current-password" required maxlength="256">
+                        </div>
+                        <div class="col-12 md:col-4">
+                            <label for="new-password" class="form-label">{=t('settings.password.new', 'account')}</label>
+                            <input id="new-password" name="new_password" type="password" class="form-control" autocomplete="new-password" required minlength="8" maxlength="256">
+                        </div>
+                        <div class="col-12 md:col-4">
+                            <label for="confirm-password" class="form-label">{=t('settings.password.confirm', 'account')}</label>
+                            <input id="confirm-password" name="confirm_password" type="password" class="form-control" autocomplete="new-password" required minlength="8" maxlength="256">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn-solid theme-primary mt-3">{=t('settings.password', 'account')}</button>
+                </form>
+
+                <hr>
+                <h2 class="h5 mt-4"><i class="bi bi-envelope-fill fg-primary me-2" aria-hidden="true"></i>{=t('settings.email.change', 'account')}</h2>
+                <p class="fg-2">{=t('settings.email.change.help', 'account')}</p>
+                <form method="post" action="/accountsettings/#security" class="mb-4">
+                    <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                    <input type="hidden" name="action" value="email">
+                    <div class="row g-3">
+                        <div class="col-12 md:col-4">
+                            <label for="current-email" class="form-label">{=t('settings.email.current', 'account')}</label>
+                            <input id="current-email" type="email" class="form-control" value="{$account['email']}" readonly>
+                        </div>
+                        <div class="col-12 md:col-4">
+                            <label for="new-email" class="form-label">{=t('settings.email.new', 'account')}</label>
+                            <input id="new-email" name="new_email" type="email" class="form-control" autocomplete="email" required maxlength="255">
+                        </div>
+                        <div class="col-12 md:col-4">
+                            <label for="email-current-password" class="form-label">{=t('settings.password.current', 'account')}</label>
+                            <input id="email-current-password" name="current_password" type="password" class="form-control" autocomplete="current-password" required maxlength="256">
+                        </div>
+                    </div>
+                    <div class="form-check mt-3">
+                        <input id="confirm-email-change" name="confirm_email_change" type="checkbox" class="form-check-input" value="1" required>
+                        <label for="confirm-email-change" class="form-check-label">{=t('settings.email.confirm.label', 'account')}</label>
+                    </div>
+                    <button type="submit" class="btn-solid theme-primary mt-3">{=t('settings.email.send', 'account')}</button>
+                </form>
+
+                <hr>
+                <h2 class="h5 mt-4"><i class="bi bi-shield-lock-fill fg-success me-2" aria-hidden="true"></i>{=t('settings.2fa', 'account')}
+                    <span class="badge badge-subtle {$twofa['enabled'] ? 'theme-success' : 'theme-secondary'} ms-2">{=$twofa['enabled'] ? t('settings.2fa.status.on', 'account') : t('settings.2fa.status.off', 'account')}</span></h2>
+                <p class="fg-2">{=t('settings.2fa.help', 'account')}</p>
+
+                {if $recoveryCodes !== null}
+                <div class="alert theme-warning" role="alert">
+                    <strong>{=t('settings.2fa.recovery.title', 'account')}</strong>
+                    <p class="mb-2">{=t('settings.2fa.recovery.help', 'account')}</p>
+                    <ul class="list-unstyled mb-0 font-monospace">
+                        <li n:foreach="$recoveryCodes as $code">{$code}</li>
+                    </ul>
+                </div>
+                {/if}
+
+                {if $twofa['enabled']}
+                <form method="post" action="/accountsettings/#security" class="mb-4">
+                    <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                    <input type="hidden" name="action" value="2fa_disable">
+                    <p class="fg-2">{=t('settings.2fa.disable.help', 'account')}</p>
+                    <div class="row g-3">
+                        <div class="col-12 md:col-6">
+                            <label for="2fa-disable-password" class="form-label">{=t('settings.password.current', 'account')}</label>
+                            <input id="2fa-disable-password" name="current_password" type="password" class="form-control" autocomplete="current-password" required maxlength="256">
+                        </div>
+                        <div class="col-12 md:col-6">
+                            <label for="2fa-disable-code" class="form-label">{=t('settings.2fa.code', 'account')}</label>
+                            <input id="2fa-disable-code" name="otp_code" type="text" class="form-control" inputmode="numeric" autocomplete="one-time-code" required maxlength="20">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn-outline theme-danger mt-3">{=t('settings.2fa.disable', 'account')}</button>
+                </form>
+                {elseif $twofa['qr'] !== null}
+                <button type="button" class="btn-solid theme-primary mb-4" data-bs-toggle="dialog" data-bs-target="#twofa-setup">{=t('settings.2fa.continue', 'account')}</button>
+                {else}
+                <form method="post" action="/accountsettings/#security" class="mb-4">
+                    <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                    <input type="hidden" name="action" value="2fa_start">
+                    <button type="submit" class="btn-solid theme-primary">{=t('settings.2fa.start', 'account')}</button>
+                </form>
+                {/if}
+
+                <hr>
+                <h2 class="h5 mt-4"><i class="bi bi-key-fill fg-warning me-2" aria-hidden="true"></i>{=t('settings.passkeys', 'account')}</h2>
+                <p class="fg-2">{=t('settings.passkeys.help', 'account')}</p>
+                <p n:if="$passkeys === []" class="fg-2">{=t('settings.passkeys.none', 'account')}</p>
+                <ul n:if="$passkeys !== []" class="list-group mb-3">
+                    <li n:foreach="$passkeys as $key" class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-3">
+                        <div class="text-break flex-grow-1">
+                            <strong n:attr="title: !empty($key['is_legacy_ua']) ? $key['raw_device_name'] : null"><i class="bi {$key['device_icon'] ?? 'bi-key-fill'} fg-primary me-2" aria-hidden="true"></i>{$key['display_name'] ?: t('settings.passkey.unnamed', 'account')}</strong>
+                            <div class="small fg-2">{=t('settings.passkey.added', 'account')}: {$key['created_at'] ?? '—'} &middot; {=t('settings.passkey.last_used', 'account')}: {!empty($key['last_used_at']) ? $key['last_used_at'] : t('settings.passkey.never_used', 'account')}</div>
+                            <form method="post" action="/accountsettings/#security" class="d-flex flex-wrap align-items-center gap-2 mt-2" data-pk-rename-form="{$key['id']}" hidden>
+                                <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                                <input type="hidden" name="action" value="rename_passkey">
+                                <input type="hidden" name="passkey_id" value="{$key['id']}">
+                                <input type="text" name="device_name" class="form-control form-control-sm" value="{$key['display_name'] ?? ''}" maxlength="100" required placeholder="{=t('settings.passkey.device_name.placeholder', 'account')}" aria-label="{=t('settings.passkey.device_name', 'account')}">
+                                <button type="submit" class="btn-solid theme-primary btn-sm">{=t('settings.passkey.save_name', 'account')}</button>
+                                <button type="button" class="btn-outline theme-secondary btn-sm" data-pk-rename-cancel="{$key['id']}">{=t('settings.passkey.cancel', 'account')}</button>
+                            </form>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <button type="button" class="btn-outline theme-secondary btn-sm" data-pk-rename-toggle="{$key['id']}"><i class="bi bi-pencil me-1" aria-hidden="true"></i>{=t('settings.passkey.rename', 'account')}</button>
+                            <form method="post" action="/accountsettings/#security" data-confirm="{=t('settings.passkey.confirm', 'account')}">
+                                <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                                <input type="hidden" name="action" value="revoke_passkey">
+                                <input type="hidden" name="passkey_id" value="{$key['id']}">
+                                <button type="submit" class="btn-outline theme-danger btn-sm">{=t('settings.passkey.revoke', 'account')}</button>
+                            </form>
+                        </div>
+                    </li>
+                </ul>
+                <button type="button" class="btn-outline theme-primary" data-action="reset-pk-form" data-bs-toggle="dialog" data-bs-target="#pkreg"><i class="bi bi-plus-circle me-1" aria-hidden="true"></i>{=t('settings.passkey.register', 'account')}</button>
+
+                <hr>
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-4 mb-2">
+                    <div>
+                        <h2 class="h5 mb-1"><i class="bi bi-laptop fg-info me-2" aria-hidden="true"></i>{=t('settings.sessions', 'account')}</h2>
+                        <p class="fg-2 mb-0">{=t('settings.sessions.help', 'account')}</p>
+                    </div>
+                    {if count($activeSessions ?? []) > 1}
+                    <form method="post" action="/accountsettings/#security" data-confirm="{=t('settings.sessions.revoke_all.confirm', 'account')}">
+                        <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                        <input type="hidden" name="action" value="revoke_other_sessions">
+                        <button type="submit" class="btn-outline theme-danger btn-sm">
+                            <i class="bi bi-box-arrow-right me-1" aria-hidden="true"></i>{=t('settings.sessions.revoke_all', 'account')}
+                        </button>
+                    </form>
+                    {/if}
+                </div>
+                <p n:if="($activeSessions ?? []) === []" class="fg-2 mt-2">{=t('settings.sessions.none', 'account')}</p>
+                <ul n:if="($activeSessions ?? []) !== []" class="list-group mt-3">
+                    <li n:foreach="$activeSessions as $sess" class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-3">
+                        <div class="text-break">
+                            <div class="d-flex align-items-center gap-2">
+                                <strong>{$sess['device']}</strong>
+                                <span n:if="$sess['is_current']" class="badge badge-subtle theme-success">{=t('settings.sessions.current', 'account')}</span>
+                            </div>
+                            <div class="small fg-2">
+                                {$sess['flag_html']|noescape}<span>{$sess['ip'] ?: '—'}</span>
+                                &middot; {=t('settings.sessions.last_seen', 'account')}: {=date('Y-m-d H:i', $sess['last_seen'])}
+                            </div>
+                        </div>
+                        {if !$sess['is_current']}
+                        <form method="post" action="/accountsettings/#security" data-confirm="{=t('settings.sessions.revoke.confirm', 'account')}">
+                            <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                            <input type="hidden" name="action" value="revoke_session">
+                            <input type="hidden" name="session_hash" value="{$sess['id']}">
+                            <button type="submit" class="btn-outline theme-danger btn-sm">{=t('settings.sessions.revoke', 'account')}</button>
+                        </form>
+                        {/if}
+                    </li>
+                </ul>
+
+                <hr>
+                <h2 class="h5 mt-4"><i class="bi bi-key-fill fg-primary me-2" aria-hidden="true"></i>{=t('settings.api.title', 'account')}</h2>
+                <p class="fg-2">{=t('settings.api.help', 'account')}</p>
+
+                <div n:if="($apiKeys ?? []) !== []" class="mb-4">
+                    <h3 class="h6 fw-semibold mb-2">{=t('settings.api.keys', 'account')}</h3>
+                    <ul class="list-group">
+                        <li n:foreach="$apiKeys as $ak" class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-3">
+                            <div class="text-break flex-grow-1">
+                                <div class="d-flex align-items-center gap-2 flex-wrap">
+                                    <strong>{$ak['label']}</strong>
+                                    <span n:class="'badge badge-subtle', !empty($ak['active']) ? 'theme-success' : 'theme-secondary'">
+                                        {=!empty($ak['active']) ? t('settings.api.active', 'account') : t('settings.api.revoked_badge', 'account')}
+                                    </span>
+                                    <span class="badge badge-subtle theme-info font-monospace">{$ak['scopes']}</span>
+                                </div>
+                                <div n:if="!empty($ak['token_value'])" class="input-group input-group-sm mt-2">
+                                    <input type="text" class="form-control font-monospace" value="{$ak['token_value']}" readonly aria-label="API token">
+                                    <button type="button" class="btn-outline theme-secondary" data-copy-text="{$ak['token_value']}">
+                                        <i class="bi bi-clipboard me-1" aria-hidden="true"></i>Copy
+                                    </button>
+                                </div>
+                                <div class="small fg-2 mt-1">
+                                    Prefix: <span class="font-monospace">{$ak['key_prefix']}...</span>
+                                    &middot; Created: {$ak['created_at']}
+                                    <span n:if="!empty($ak['last_used_at'])"> &middot; Last used: {$ak['last_used_at']}</span>
+                                </div>
+                            </div>
+                            <form n:if="!empty($ak['active'])" method="post" action="/accountsettings/#security" data-confirm="{=t('settings.api.revoke.confirm', 'account')}">
+                                <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                                <input type="hidden" name="action" value="revoke_api_key">
+                                <input type="hidden" name="api_key_id" value="{$ak['id']}">
+                                <button type="submit" class="btn-outline theme-danger btn-sm">{=t('settings.api.revoke', 'account')}</button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
+
+                {if $apiEnabled ?? true}
+                <form method="post" action="/accountsettings/#security" class="card border rounded-3 p-3 mb-4">
+                    <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                    <input type="hidden" name="action" value="request_api_key">
+                    <h3 class="h6 fw-semibold mb-3">{=t('settings.api.request_new', 'account')}</h3>
+                    <div class="row g-3">
+                        <div class="col-12 md:col-5">
+                            <label for="api-app-name" class="form-label">{=t('settings.api.app_name', 'account')}</label>
+                            <input id="api-app-name" name="api_app_name" type="text" class="form-control" required minlength="2" maxlength="100" placeholder="e.g. Prowlarr / Personal Script">
+                        </div>
+                        <div class="col-12 md:col-7">
+                            <span class="form-label d-block">{=t('settings.api.scopes', 'account')}</span>
+                            <div class="d-flex flex-wrap gap-3 pt-1">
+                                <label n:foreach="($apiScopes ?? []) as $sc" class="d-inline-flex align-items-center gap-2">
+                                    <input type="checkbox" class="check" name="api_scopes[]" value="{$sc}" checked>
+                                    <span class="font-monospace small">{$sc}</span>
+                                </label>
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <label for="api-reason" class="form-label">{=t('settings.api.reason', 'account')}</label>
+                            <textarea id="api-reason" name="api_reason" class="form-control" rows="2" required minlength="10" maxlength="500" placeholder="{=t('settings.api.reason.help', 'account')}"></textarea>
+                        </div>
+                    </div>
+                    <div class="mt-3">
+                        <button type="submit" class="btn-solid theme-primary btn-sm">{=t('settings.api.submit', 'account')}</button>
+                    </div>
+                </form>
+                {else}
+                <div class="alert theme-warning small mb-4" role="status">
+                    {=t('settings.api.disabled', 'account')}
+                </div>
+                {/if}
+
+                <div n:if="($apiRequests ?? []) !== []">
+                    <h3 class="h6 fw-semibold mb-2">{=t('settings.api.history', 'account')}</h3>
+                    <div class="table-responsive border rounded-3">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead>
+                                <tr class="small fg-2">
+                                    <th class="ps-3">App</th>
+                                    <th>Scopes</th>
+                                    <th>Status</th>
+                                    <th>Staff note</th>
+                                    <th class="pe-3 text-end">Date</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr n:foreach="$apiRequests as $ar">
+                                    <td class="ps-3 fw-semibold">{$ar['app_name']}</td>
+                                    <td class="font-monospace small">{$ar['scopes']}</td>
+                                    <td>
+                                        <span n:class="'badge badge-subtle',
+                                            $ar['status'] === 'approved' ? 'theme-success' :
+                                            ($ar['status'] === 'pending' ? 'theme-warning' : 'theme-danger')">
+                                            {$ar['status']|firstUpper}
+                                        </span>
+                                    </td>
+                                    <td class="small fg-2">{$ar['review_note'] ?: '—'}</td>
+                                    <td class="pe-3 text-end small fg-2">{$ar['created_at']}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <section class="tab-pane fade {if $activeTab === 'preferences'}show active{/if}" id="pane-preferences" role="tabpanel" aria-labelledby="settings-preferences-tab" tabindex="0">
+                <form method="post" action="/accountsettings/#preferences" class="mb-4">
+                    <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                    <input type="hidden" name="action" value="hidden_categories">
+                    <h2 class="h5 mb-2"><i class="bi bi-eye-slash-fill fg-primary me-2" aria-hidden="true"></i>{=t('settings.hidden.categories', 'account')}</h2>
+                    <p class="small fg-2 mb-3">{=t('settings.hidden.categories.help', 'account')}</p>
+                    <div class="hidden-cats-grid mb-3">
+                        <label n:foreach="$parentCategories as $pCat" class="hidden-cat-option">
+                            <input type="checkbox" class="form-check-input" name="hidden_categories[]" value="{$pCat['id']}"
+                                   n:attr="checked: in_array((int) $pCat['id'], $hiddenCategoryIds, true)">
+                            <i class="bi bi-{$pCat['icon'] ?? 'folder'}" aria-hidden="true"></i>
+                            <span>{$pCat['name']}</span>
+                        </label>
+                    </div>
+                    <button type="submit" class="btn-solid theme-primary">
+                        <i class="bi bi-check2-circle me-1" aria-hidden="true"></i>{=t('settings.save', 'account')}
+                    </button>
+                </form>
+
+                <hr>
+                <form method="post" action="/accountsettings/#preferences" class="mb-4">
+                    <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                    <input type="hidden" name="action" value="notification_prefs">
+                    <h2 class="h5 mb-2"><i class="bi bi-sliders fg-primary me-2" aria-hidden="true"></i>{=t('settings.notif.prefs', 'account')}</h2>
+                    <p class="small fg-2 mb-3">{=t('settings.notif.prefs.help', 'account')}</p>
+                    <div class="form-check form-switch mb-3">
+                        <input class="form-check-input" type="checkbox" role="switch" id="notifToasts" name="notif_toasts" value="1"
+                               n:attr="checked: !empty($notificationPrefs['toasts'])">
+                        <label class="form-check-label fw-medium" for="notifToasts">{=t('settings.notif.toasts', 'account')}</label>
+                    </div>
+                    <div class="table-responsive mb-3">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>{=t('settings.notif.type', 'account')}</th>
+                                    <th class="text-center">{=t('settings.notif.in_site', 'account')}</th>
+                                    <th class="text-center">{=t('settings.notif.push', 'account')}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr n:foreach="$notificationPrefTypes as $nKey => $nLabel">
+                                    <td>{$nLabel}</td>
+                                    <td class="text-center">
+                                        <input type="checkbox" class="form-check-input" name="notif_in_site[{$nKey}]" value="1"
+                                               aria-label="{$nLabel} in-site"
+                                               n:attr="checked: !empty($notificationPrefs['types'][$nKey]['in_site'])">
+                                    </td>
+                                    <td class="text-center">
+                                        <input type="checkbox" class="form-check-input" name="notif_push[{$nKey}]" value="1"
+                                               aria-label="{$nLabel} push"
+                                               n:attr="checked: !empty($notificationPrefs['types'][$nKey]['push'])">
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <button type="submit" class="btn-solid theme-primary">
+                        <i class="bi bi-check2-circle me-1" aria-hidden="true"></i>{=t('settings.save', 'account')}
+                    </button>
+                </form>
+
+                <hr>
+
+                <div class="mt-4" id="push-settings-panel"
+                     data-push-enabled="{$pushEnabled ? '1' : '0'}"
+                     data-push-key="{$pushPublicKey}"
+                     data-push-count="{$pushSubCount}">
+                    <h2 class="h5 mb-2"><i class="bi bi-bell-fill fg-primary me-2" aria-hidden="true"></i>{=t('settings.push.title', 'account')}</h2>
+                    <p class="small fg-2 mb-3">{=t('settings.push.help', 'account')}</p>
+
+                    {if !$pushEnabled}
+                        <div class="alert theme-warning mb-0" role="status">
+                            <i class="bi bi-info-circle-fill me-1" aria-hidden="true"></i>{=t('settings.push.disabled.site', 'account')}
+                        </div>
+                    {else}
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <button type="button" class="btn-solid theme-primary" data-push-toggle>
+                                <i class="bi bi-bell-fill me-1" aria-hidden="true"></i>{=t('settings.push.enable', 'account')}
+                            </button>
+                            <button type="button" class="btn-outline theme-secondary" data-push-test n:attr="hidden: $pushSubCount < 1">
+                                <i class="bi bi-send-check me-1" aria-hidden="true"></i>{=t('settings.push.test', 'account')}
+                            </button>
+                            <span class="small fg-2 ms-1" data-push-status>
+                                {=t('settings.push.active.devices', 'account', ['%count%' => $pushSubCount])}
+                            </span>
+                        </div>
+                    {/if}
+                </div>
+            </section>
+        </div>
+    </div>
+</div>
+
+<dialog n:if="$twofa['qr'] !== null && !$twofa['enabled']" class="dialog dialog-scrollable" id="twofa-setup" data-open="{$twofa['open'] ? '1' : '0'}" aria-labelledby="twofa-setup-title">
+    <form method="post" action="/accountsettings/#security">
+        <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+        <input type="hidden" name="action" value="2fa_enable">
+        <div class="dialog-header">
+            <h2 class="dialog-title h5" id="twofa-setup-title">{=t('settings.2fa', 'account')}</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="dialog" aria-label="{=t('close', 'common')}"></button>
+        </div>
+        <div class="dialog-body text-center">
+            <div n:if="$alert !== null" class="alert theme-danger text-start"             role="alert">{$alert}</div>
+                        <p class="fg-2">{=t('settings.2fa.scan', 'account')}</p>
+            <img src="{$twofa['qr']|nocheck}" width="220" height="220" alt="QR" class="mb-2 rounded qr-frame">
+            <div class="mb-3"><span class="form-label">{=t('settings.2fa.key', 'account')}:</span> <code class="user-select-all text-break">{$twofa['secret']}</code></div>
+            <div class="mb-3">
+                <label for="2fa-enable-password" class="form-label">{=t('settings.password.current', 'account')}</label>
+                <input id="2fa-enable-password" name="current_password" type="password" class="form-control mx-auto" style="max-width: 14rem" autocomplete="current-password" required maxlength="256">
+            </div>
+            <label for="2fa-enable-code" class="form-label">{=t('settings.2fa.code', 'account')}</label>
+            <input id="2fa-enable-code" name="otp_code" type="text" class="form-control mx-auto" style="max-width: 14rem" inputmode="numeric" autocomplete="one-time-code" required maxlength="10">
+        </div>
+        <div class="dialog-footer">
+            <button type="button" class="btn-outline theme-secondary" data-bs-dismiss="dialog">{=t('close', 'common')}</button>
+            <button type="submit" class="btn-solid theme-primary">{=t('settings.2fa.enable', 'account')}</button>
+        </div>
+    </form>
+</dialog>
+
+<dialog class="dialog dialog-scrollable" id="pkreg" data-bs-backdrop="static" data-bs-keyboard="false" aria-labelledby="pkreg-title">
+    <div class="dialog-header">
+        <h2 class="dialog-title h5" id="pkreg-title">{=t('passkey.register', 'auth')}</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="dialog" aria-label="{=t('close', 'common')}"></button>
+    </div>
+    <div class="dialog-body">
+        <input type="hidden" id="pk-csrf-token" value="{$passkeyToken}">
+        <div id="pkspinner" class="text-center" style="display:none"><div class="spinner-border fg-primary my-3" role="status"></div><p>{=t('pk.checking.device', 'auth')}</p></div>
+        <div id="pksuccess" class="text-center" style="display:none"><p>{=t('pk.registered', 'auth')}</p><button type="button" class="btn-outline theme-primary" data-action="reload-page">{=t('settings.passkey.refresh', 'account')}</button></div>
+        <div id="pkerror" class="alert theme-warning" role="alert" style="display:none"></div>
+        <div id="pkcontent">
+            <p>{=t('pk.start.prompt', 'auth')}</p>
+            <div class="mb-2">
+                <label for="pkDeviceName" class="form-label">{=t('settings.passkey.device_name', 'account')}</label>
+                <input id="pkDeviceName" type="text" class="form-control" maxlength="100" autocomplete="off" placeholder="{=t('settings.passkey.device_name.placeholder', 'account')}">
+                <div class="form-text">{=t('settings.passkey.device_name.help', 'account')}</div>
+            </div>
+        </div>
+    </div>
+    <div class="dialog-footer" id="pkmodalfooter">
+        <button type="button" class="btn-outline theme-secondary" data-bs-dismiss="dialog">{=t('close', 'common')}</button>
+        <button type="button" class="btn-solid theme-primary" data-action="register-passkey">{=t('start', 'common')}</button>
+    </div>
+</dialog>
+{/block}
+
+{block js}
+(function () {
+    var setup = document.getElementById('twofa-setup');
+    if (setup && setup.dataset.open === '1' && !setup.open) setup.showModal();
+})();
+(function () {
+    var hash = location.hash.replace('#', '');
+    var tab = hash ? document.getElementById('settings-' + hash + '-tab') : null;
+    if (tab && !tab.classList.contains('active')) tab.click();
+    document.querySelectorAll('[role="tab"][id^="settings-"]').forEach(function (button) {
+        button.addEventListener('click', function () {
+            history.replaceState(null, '', location.pathname + location.search + '#' + button.id.replace(/^settings-|-tab$/g, ''));
+        });
+    });
+})();
+
+(function () {
+    var box = document.getElementById('avatar-gallery-selected');
+    if (!box) return;
+    function sync() {
+        var checked = document.querySelector('#avatarGalleryModal input[name="avatar_choice"]:checked');
+        box.hidden = !checked;
+        if (!checked) return;
+        box.querySelector('img').src = checked.closest('label').querySelector('img').src;
+        box.querySelector('span').textContent = checked.dataset.title;
+    }
+    document.querySelectorAll('input[name="avatar_choice"]').forEach(function (input) {
+        input.addEventListener('change', sync);
+    });
+    document.querySelector('form[action$="#profile"]').addEventListener('reset', function () {
+        setTimeout(sync, 0);
+    });
+    sync();
+})();
+
+if (document.getElementById('country')) {
+    const typeSelect = new TomSelect('#country', {
+        create: false,
+        maxItems: 1,
+        maxOptions: null,
+        render: {
+            option: function(data, escape) {
+                const icon = data.icon ? '<i class="' + escape(data.icon) + ' me-2"></i>' : '';
+                return '<div>' + icon + escape(data.text) + '</div>';
+            },
+            item: function(data, escape) {
+                const icon = data.icon ? '<i class="' + escape(data.icon) + ' me-2"></i>' : '';
+                return '<div>' + icon +  escape(data.text) + '</div>';
+            }
+        }
+    });
+}
+document.getElementById('pkreg').addEventListener('hidden.bs.dialog', function () {
+    if (document.getElementById('pksuccess').style.display !== 'none') location.reload();
+});
+(function () {
+    document.querySelectorAll('[data-pk-rename-toggle]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var id = btn.getAttribute('data-pk-rename-toggle');
+            var form = document.querySelector('[data-pk-rename-form="' + id + '"]');
+            if (!form) return;
+            form.hidden = !form.hidden;
+            if (!form.hidden) {
+                var input = form.querySelector('input[name="device_name"]');
+                if (input) {
+                    input.focus();
+                    input.select();
+                }
+            }
+        });
+    });
+    document.querySelectorAll('[data-pk-rename-cancel]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var id = btn.getAttribute('data-pk-rename-cancel');
+            var form = document.querySelector('[data-pk-rename-form="' + id + '"]');
+            if (form) form.hidden = true;
+        });
+    });
+})();
+{/block}
+{block page_scripts}
+<script src="{=asset('/static/js/tom-select.complete.js')}" nonce="{$csp_nonce ?? null}"></script>
+{/block}

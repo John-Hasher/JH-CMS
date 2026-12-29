@@ -1,0 +1,41 @@
+{block content}
+<div style="max-width: 52rem;">
+
+    <div n:if="$error" class="alert alert-danger" role="alert">{$error}</div>
+    <div n:if="$success" class="alert alert-success" role="status">{$success}</div>
+
+    <div n:if="$canUpload" class="alert alert-info" role="status">
+        Your account already have an uploader status, you want to get it revoked?
+    </div>
+
+    <div n:if="!$canUpload && $request && !$canResubmit && !$error" class="alert alert-info" role="status">
+        {if ($request['rereq'] ?? 'no') === 'yes' && empty($request['rereqd'])}
+            You may submit another request at any time.
+        {elseif ($request['rereq'] ?? 'no') === 'yes'}
+            You may submit another request in <b>{=timetag($request['rereqd'])|noescape}</b>.
+        {elseif $request['rstatus'] === 'yes'}
+            This request is closed. A staff will contact you.
+        {else}
+            Your request is already submitted, a staff will review it.
+        {/if}
+    </div>
+
+    <div n:if="!$canUpload && $request && $canResubmit && $unlimitedRerequest" class="alert alert-info" role="status">
+        You may submit another request at any time.
+    </div>
+
+    <form n:if="!$canUpload && (!$request || $canResubmit)" method="post" class="vstack gap-3">
+        <input type="hidden" name="ucontrol_request_token" value="{$csrfToken}">
+        <div>
+            <label for="request-body" class="form-label fw-semibold">Describe what you plan to upload</label>
+            <textarea id="request-body" name="body" class="form-control" rows="6" minlength="20" maxlength="200" required>{$body}</textarea>
+            <div class="form-text">between 20 and 200 characters.</div>
+        </div>
+        <div class="d-flex justify-content-end">
+            <button type="submit" name="submit" value="1" class="btn-solid theme-primary">
+                <i class="bi bi-send me-1"></i>{if $request}Resubmit request{else}Send request{/if}
+            </button>
+        </div>
+    </form>
+</div>
+{/block}

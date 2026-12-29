@@ -1,0 +1,123 @@
+<link rel="stylesheet" href="{=asset('/static/css/uPlot.min.css')}">
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <h4 class="fw-bold m-0"><i class="bi {$sectionIcon} fg-primary me-2" aria-hidden="true"></i>{$sectionTitle}</h4>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <a href="{$base}export/?days={$days}" class="btn-outline theme-secondary btn-sm">
+            <i class="bi bi-filetype-csv me-1"></i>{=t('export.csv', 'staff')}
+        </a>
+        <div class="btn-group btn-group-sm" role="group" aria-label="{=t('searchinsights.days', 'staff')}">
+            <a n:foreach="[7, 14, 30] as $d"
+               href="{$base}?days={$d}"
+               n:class="'btn-outline theme-primary btn-sm', $days === $d ? 'active'">
+                {=t('searchinsights.window', 'staff', ['%days%' => $d])}
+            </a>
+        </div>
+    </div>
+</div>
+
+<div n:if="!empty($dailyChart['timestamps'])" class="card border-0 shadow-sm rounded-4 mb-3">
+    <div class="card-header bg-transparent fw-semibold d-flex align-items-center justify-content-between">
+        <span><i class="bi bi-activity fg-primary me-2" aria-hidden="true"></i>{=t('searchinsights.chart.title', 'staff')}</span>
+        <span class="small fg-2">{=t('searchinsights.window', 'staff', ['%days%' => $days])}</span>
+    </div>
+    <div class="card-body">
+        <div id="searchVolumeChart" style="width: 100%; min-height: 220px;"></div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-12 xl:col-6">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-header bg-transparent fw-semibold d-flex align-items-center justify-content-between">
+                <span><i class="bi bi-fire fg-primary me-2" aria-hidden="true"></i>{=t('searchinsights.trending', 'staff')}</span>
+                <span class="badge badge-subtle theme-primary rounded-pill">{=count($trending)}</span>
+            </div>
+            <div class="card-body p-0">
+                <div n:if="empty($trending)" class="p-4 text-center small fg-2">
+                    {=t('searchinsights.empty', 'staff')}
+                </div>
+                <div n:if="!empty($trending)" class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>{=t('searchinsights.query', 'staff')}</th>
+                                <th class="text-end">{=t('searchinsights.count', 'staff')}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr n:foreach="$trending as $row">
+                                <td>
+                                    <a href="/search/{$row['query']|escapeUrl}/" class="fw-semibold text-decoration-none">{$row['query']}</a>
+                                </td>
+                                <td class="text-end font-monospace">{=number_format((int) $row['searches'])}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 xl:col-6">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-header bg-transparent fw-semibold d-flex align-items-center justify-content-between">
+                <span><i class="bi bi-exclamation-circle-fill fg-warning me-2" aria-hidden="true"></i>{=t('searchinsights.zero', 'staff')}</span>
+                <span class="badge badge-subtle theme-warning rounded-pill">{=count($zeroResults)}</span>
+            </div>
+            <div class="card-body p-0">
+                <div n:if="empty($zeroResults)" class="p-4 text-center small fg-2">
+                    {=t('searchinsights.empty', 'staff')}
+                </div>
+                <div n:if="!empty($zeroResults)" class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>{=t('searchinsights.query', 'staff')}</th>
+                                <th class="text-end">{=t('searchinsights.count', 'staff')}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr n:foreach="$zeroResults as $row">
+                                <td class="fw-semibold">{$row['query']}</td>
+                                <td class="text-end font-monospace">{=number_format((int) $row['searches'])}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="{=asset('/static/js/uPlot.iife.min.js')}" nonce="{$csp_nonce ?? null}"></script>
+<script n:if="!empty($dailyChart['timestamps'])" nonce="{$csp_nonce ?? null}">
+(function () {
+    var el = document.getElementById('searchVolumeChart');
+    if (!el || typeof uPlot !== 'function') return;
+    var raw = {json_encode($dailyChart)|noescape};
+    var data = [raw.timestamps || [], raw.total || [], raw.zero || []];
+    var labels = {json_encode([t('searchinsights.chart.total', 'staff'), t('searchinsights.chart.zero', 'staff')])|noescape};
+    var width = Math.max(320, el.clientWidth || 600);
+    var opts = {
+        width: width,
+        height: 220,
+        scales: { x: { time: true }, y: { auto: true } },
+        axes: [
+            { stroke: '#6c757d', grid: { stroke: 'rgba(128,128,128,.12)' } },
+            { stroke: '#6c757d', grid: { stroke: 'rgba(128,128,128,.12)' }, size: 48 }
+        ],
+        series: [
+            {},
+            { label: labels[0], stroke: '#0d6efd', width: 2, fill: 'rgba(13,110,253,0.12)' },
+            { label: labels[1], stroke: '#ffc107', width: 2, fill: 'rgba(255,193,7,0.14)' }
+        ]
+    };
+    var chart = new uPlot(opts, data, el);
+    if (typeof ResizeObserver === 'function') {
+        new ResizeObserver(function () {
+            var w = Math.max(320, el.clientWidth || 600);
+            chart.setSize({ width: w, height: 220 });
+        }).observe(el);
+    }
+})();
+</script>

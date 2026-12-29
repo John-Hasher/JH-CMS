@@ -1,0 +1,74 @@
+{var $frame_caption = $title}
+
+{block content}
+<div class="container pb-5" style="max-width: 760px;">
+    {include '../main/_breadcrumb.latte',
+        class: 'small mb-3',
+        items: [
+            ['label' => t('title', 'polls'), 'url' => '/polls/'],
+        ]
+    }
+    <div n:if="$message" class="alert {$messageClass}" role="alert">{$message}</div>
+
+    <article class="card border-0 shadow-sm rounded-4">
+        <div class="card-body p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-1">
+                <h1 class="h4 fw-bold mb-0 text-break"><i class="bi bi-bar-chart-fill fg-primary me-2" aria-hidden="true"></i>{$poll['question']}</h1>
+                <span n:class="'badge badge-subtle', $poll['open'] ? 'theme-success' : 'theme-secondary'">{$poll['open'] ? t('widget.open', 'polls') : t('widget.closed', 'polls')}</span>
+            </div>
+            <div class="small fg-secondary mb-4">
+                {if $owner !== ''}{$owner|noescape} &middot; {/if}{$createdTag|noescape}
+                {if $closesTag !== ''} &middot; {t('closes.at', 'polls')} {$closesTag|noescape}{/if}
+                &middot; {t('widget.voters', 'polls', ['%count%' => $poll['voters']])}
+                {if $poll['multiple']} &middot; {t('multiple.short', 'polls')}{/if}
+            </div>
+
+            <form n:tag-if="$canVote" method="post" action="/polls/{$poll['id']}/">
+                <input n:if="$canVote" type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                <input n:if="$canVote" type="hidden" name="action" value="vote">
+                <div n:foreach="$poll['options'] as $option" class="mb-3">
+                    <label n:tag-if="$canVote" class="d-block">
+                        <span class="d-flex justify-content-between align-items-center gap-2">
+                            <span class="d-flex align-items-center gap-2 text-break">
+                                <input n:if="$canVote" type="{$poll['multiple'] ? 'checkbox' : 'radio'}" name="choice[]" value="{$option['id']}" class="form-check-input mt-0" {if !$poll['multiple']}required{/if}>
+                                <i n:if="in_array($option['id'], $choices, true)" class="bi bi-check-circle-fill fg-success" title="{t('your.vote', 'polls')}"></i>
+                                {$option['label']}
+                            </span>
+                            <span class="text-nowrap fg-secondary small">{$option['votes']} ({$option['percent']}%)</span>
+                        </span>
+                        <span class="progress mt-1" style="height: 8px;" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{$option['percent']}">
+                            <span class="progress-bar" style="width: {$option['percent']}%"></span>
+                        </span>
+                    </label>
+                </div>
+                <button n:if="$canVote" type="submit" class="btn-solid theme-primary"><i class="bi bi-check2-square me-1" aria-hidden="true"></i>{t('vote', 'polls')}</button>
+            </form>
+
+            <p n:if="!$loggedIn && $poll['open']" class="mb-0 small fg-secondary">{t('login.to.vote', 'polls')}</p>
+            <p n:if="$loggedIn && $choices" class="mb-0 small fg-secondary">{t('already.voted', 'polls')}</p>
+        </div>
+    </article>
+
+    <section class="card shadow-sm rounded-4 mt-3">
+        <div class="card-body bg-1 rounded-4 p-3">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <a href="{$postUrl}" class="btn-outline theme-secondary btn-sm">
+                    <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>{t('view.post', 'polls')}: {$postSubject}
+                </a>
+                <div class="d-flex gap-2" n:if="$canManage">
+                    <form n:if="$poll['open']" method="post" action="/polls/{$poll['id']}/">
+                        <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                        <input type="hidden" name="action" value="close">
+                        <button type="submit" class="btn-outline theme-secondary btn-sm"><i class="bi bi-lock me-1" aria-hidden="true"></i>{t('close', 'polls')}</button>
+                    </form>
+                    <form method="post" action="/polls/{$poll['id']}/" data-confirm="{=t('delete.confirm', 'polls')}">
+                        <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                        <input type="hidden" name="action" value="delete">
+                        <button type="submit" class="btn-outline theme-danger btn-sm"><i class="bi bi-trash me-1" aria-hidden="true"></i>{t('delete', 'polls')}</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+{/block}

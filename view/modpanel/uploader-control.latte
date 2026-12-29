@@ -1,0 +1,279 @@
+{block content}
+<div class="container-fluid py-3 px-3 px-md-4">
+    {include '../main/_breadcrumb.latte',
+        items: [
+            ['label' => 'Uploader Control Panel', 'url' => '/uploadercontrol/'],
+            ['label' => ($section === 'request' || $section === 'update')
+                ? ('Review Request #' . $request['id'])
+                : ($section === 'finished' ? 'Closed Requests' : 'Pending Queue')],
+        ]
+    }
+
+    <div n:if="$error" class="alert theme-danger mb-3" role="alert">{$error}</div>
+
+    {* Auto-promotion status banner *}
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-body p-3 d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div class="d-flex align-items-center gap-3">
+                <span class="rounded-3 bg-1 p-2 d-inline-flex align-items-center justify-content-center">
+                    <i class="bi bi-cloud-arrow-up-fill fs-4 fg-primary" aria-hidden="true"></i>
+                </span>
+                <div>
+                    <h1 class="h5 fw-bold mb-0">Uploader Control Panel</h1>
+                    <div class="small fg-2">
+                        {if $autoPromoteEnabled && $autoRoleId > 0 && $autoRoleName !== null}
+                            Auto-promotion enabled: marking a user <strong>Eligible</strong> assigns role
+                            <span class="badge badge-subtle theme-success">#{$autoRoleId} {$autoRoleName}</span>
+                        {elseif $autoPromoteEnabled}
+                            Auto-promotion is <span class="badge badge-subtle theme-warning">Missing Role</span> (select a target role in Torrents Config)
+                        {else}
+                            Auto-promotion is currently <span class="badge badge-subtle theme-secondary">Disabled</span> (manual role assignment)
+                        {/if}
+                    </div>
+                </div>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <nav n:if="$request === null" class="nav nav-pills" aria-label="Uploader request status">
+                    <a href="/uploadercontrol/" n:class="'nav-link', $listMode === 'pending' ? 'active'">
+                        Pending <span class="badge badge-subtle theme-secondary ms-1">{$summary['pending']}</span>
+                    </a>
+                    <a href="/uploadercontrol/finished/" n:class="'nav-link', $listMode === 'finished' ? 'active'">
+                        Closed <span class="badge badge-subtle theme-secondary ms-1">{$summary['finished']}</span>
+                    </a>
+                </nav>
+            </div>
+        </div>
+    </div>
+
+    {if $request === null}
+    {* KPI Summary Row *}
+    <div class="row g-3 mb-4">
+        <div class="col-12 md:col-4">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-body p-3">
+                    <div class="small fg-2 text-uppercase fw-semibold">Pending Queue</div>
+                    <div class="h3 fw-bold mb-0 mt-1">{$summary['pending']}</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 md:col-4">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-body p-3">
+                    <div class="small fg-2 text-uppercase fw-semibold">Unviewed</div>
+                    <div class="h3 fw-bold fg-warning mb-0 mt-1">{$summary['unviewed']}</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 md:col-4">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-body p-3">
+                    <div class="small fg-2 text-uppercase fw-semibold">Closed</div>
+                    <div class="h3 fw-bold fg-success mb-0 mt-1">{$summary['finished']}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {* Filter Bar *}
+    <form method="get" action="{$listMode === 'finished' ? '/uploadercontrol/finished/' : '/uploadercontrol/'}" class="card border-0 shadow-sm rounded-4 p-3 mb-4">
+        <div class="row g-2 align-items-end">
+            <div class="col-12 md:col-5">
+                <label for="uploader-search" class="form-label small mb-1">Requested by</label>
+                <input id="uploader-search" type="search" name="q" value="{$query}" maxlength="64" class="form-control" placeholder="Search username...">
+            </div>
+            <div n:if="$listMode === 'pending'" class="col-12 md:col-4">
+                <label for="uploader-filter" class="form-label small mb-1">Queue filter</label>
+                <select id="uploader-filter" name="filter" class="form-control">
+                    <option n:foreach="['all' => 'All pending', 'unviewed' => 'Not viewed', 'unattended' => 'Unattended', 'open' => 'Open', 'mine' => 'Assigned to me'] as $value => $label" value="{$value}" n:attr="selected: $filter === $value">{$label}</option>
+                </select>
+            </div>
+            <div class="col-12 md:col-3 d-flex gap-2">
+                <button type="submit" class="btn-solid theme-primary flex-fill">Apply</button>
+                <a href="{$listMode === 'finished' ? '/uploadercontrol/finished/' : '/uploadercontrol/'}" class="btn-outline theme-secondary">Reset</a>
+            </div>
+        </div>
+    </form>
+
+    {* Queue Table *}
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr class="small fg-2">
+                        <th class="ps-3">Applicant</th>
+                        <th>Current Role</th>
+                        <th>Requested</th>
+                        <th>Last Action</th>
+                        <th>Status</th>
+                        <th>Viewed</th>
+                        <th class="pe-3 text-end">Review</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr n:foreach="$rows as $row">
+                        <td class="ps-3">
+                            <div class="fw-semibold">{$row['requester_html']|noescape}</div>
+                        </td>
+                        <td><span class="badge badge-subtle theme-secondary">{$row['requester_role']}</span></td>
+                        <td class="text-nowrap">
+                            {=timetag($row['rerdate'] ?: $row['rdate'])|noescape}
+                            <div n:if="$row['rerdate']" class="small fg-2">Resubmitted</div>
+                        </td>
+                        <td class="text-nowrap">
+                            <div>{$row['last_moderator_html']|noescape}</div>
+                            <div class="small fg-2">{if $row['lact']}{=timetag($row['lact'])|noescape}{else}No action yet{/if}</div>
+                        </td>
+                        <td>
+                            <span n:class="'badge badge-subtle', $row['rstatus'] === 'yes' ? 'theme-success' : ($row['rstatus'] === 'on' ? 'theme-primary' : 'theme-warning')">
+                                {$row['status_label']}
+                            </span>
+                        </td>
+                        <td>
+                            {if $row['viewer_html'] !== ''}{$row['viewer_html']|noescape}<div n:if="$row['viewon']" class="small fg-2">{=timetag($row['viewon'])|noescape}</div>{else}<span class="badge badge-subtle theme-warning">Unviewed</span>{/if}
+                        </td>
+                        <td class="pe-3 text-end">
+                            <a href="/uploadercontrol/request/{$row['id']}/" class="btn-outline theme-primary btn-sm">Review</a>
+                        </td>
+                    </tr>
+                    <tr n:if="!$rows"><td colspan="7" class="text-center fg-2 py-4">No requests found.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    {include '../main/_pager.latte',
+        page: $page,
+        pages: $totalPages,
+        total: $total,
+        unit: 'matching',
+        arrows: true,
+        ariaLabel: 'Request pages',
+        prevUrl: $pageBase . ($page - 1),
+        nextUrl: $pageBase . ($page + 1)
+    }
+
+    {else}
+    {* Redesigned Two-Column Request Review *}
+    <div class="row g-4">
+        <div class="col-12 lg:col-7 vstack gap-4">
+            <section class="card border-0 shadow-sm rounded-4">
+                <div class="card-body p-4">
+                    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+                        <div>
+                            <h2 class="h4 fw-bold mb-1">{$request['requester_html']|noescape}'s Application</h2>
+                            <span class="badge badge-subtle theme-secondary">Current role: {$request['requester_role']}</span>
+                        </div>
+                        <span n:class="'badge badge-subtle fs-6', $request['rstatus'] === 'yes' ? 'theme-success' : ($request['rstatus'] === 'on' ? 'theme-primary' : 'theme-warning')">
+                            {$request['rstatus'] === 'yes' ? 'Closed' : ($request['rstatus'] === 'on' ? 'Open' : 'Unattended')}
+                        </span>
+                    </div>
+
+                    <dl class="row mb-3 small">
+                        <dt class="sm:col-4 fg-2">Requested on</dt><dd class="sm:col-8">{=timetag($request['rdate'])|noescape}</dd>
+                        <dt n:if="$request['rerdate']" class="sm:col-4 fg-2">Resubmitted on</dt><dd n:if="$request['rerdate']" class="sm:col-8">{=timetag($request['rerdate'])|noescape}</dd>
+                        <dt class="sm:col-4 fg-2">Handling staff</dt><dd class="sm:col-8">{$request['assignee_html']|noescape}</dd>
+                        <dt class="sm:col-4 fg-2">Last action by</dt><dd class="sm:col-8">{$request['last_moderator_html']|noescape}</dd>
+                        <dt class="sm:col-4 fg-2">Eligibility</dt><dd class="sm:col-8"><span class="badge badge-subtle theme-secondary">{$request['eligible']}</span></dd>
+                        <dt class="sm:col-4 fg-2">Uploader decision</dt><dd class="sm:col-8"><span class="badge badge-subtle theme-secondary">{$request['isuploader'] ?? 'Not set'}</span></dd>
+                        <dt n:if="$request['rereq'] === 'yes'" class="sm:col-4 fg-2">Resubmission</dt><dd n:if="$request['rereq'] === 'yes'" class="sm:col-8">{$request['rerequest_description']}</dd>
+                    </dl>
+
+                    <h3 class="h6 fw-semibold mb-2">Applicant Pitch</h3>
+                    <div class="border rounded-3 p-3 bg-1 text-break" style="white-space: pre-wrap;">{$request['rtext']}</div>
+                </div>
+            </section>
+
+            <section class="card border-0 shadow-sm rounded-4">
+                <div class="card-body p-4">
+                    <h3 class="h6 fw-semibold mb-3">Staff Activity Timeline</h3>
+                    <div class="vstack gap-2" style="max-height: 20rem; overflow: auto;">
+                        <div n:foreach="$requestLogs as $entry" class="border rounded-3 p-2 bg-1">
+                            <div class="d-flex justify-content-between align-items-center gap-2 small">
+                                <strong>{$entry['user_html']|noescape}</strong>
+                                <span class="fg-2">{$entry['time']}</span>
+                            </div>
+                            <div class="small mt-1 text-break">{$entry['text']}</div>
+                        </div>
+                        <span n:if="!$requestLogs" class="fg-2 small">No log entries yet.</span>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <div class="col-12 lg:col-5">
+            <section class="card border-0 shadow-sm rounded-4">
+                <div class="card-body p-4">
+                    <h3 class="h5 fw-bold mb-3">Decision &amp; Role Assignment</h3>
+                    {if !$logInvalid && ($request['rstatus'] !== 'yes' || $canEditClosed)}
+                    <form method="post" action="{$requestUrl}" class="vstack gap-3">
+                        <input type="hidden" name="ucontrol_moderation_token" value="{$csrfToken}">
+                        <input type="hidden" name="request_version" value="{$requestVersion}">
+
+                        <div n:if="$autoPromoteEnabled && $autoRoleId > 0 && $autoRoleName !== null" class="alert theme-success mb-0 small" role="note">
+                            <i class="bi bi-stars me-1" aria-hidden="true"></i>
+                            Selecting <strong>Eligible</strong> (unless decision is Not granted) will automatically promote this user to
+                            <strong>{$autoRoleName}</strong> (#{$autoRoleId}) and notify them.
+                        </div>
+
+                        <fieldset>
+                            <legend class="form-label fw-semibold small text-uppercase fg-2">User eligibility</legend>
+                            <div class="d-flex flex-wrap gap-3">
+                                <label n:foreach="['yes' => 'Eligible', 'pending' => 'Pending', 'no' => 'Not eligible'] as $value => $label" class="d-flex align-items-center gap-2">
+                                    <input class="radio" type="radio" name="el" value="{$value}" n:attr="checked: $formValues['eligible'] === $value" required>
+                                    <span>{$label}</span>
+                                </label>
+                            </div>
+                        </fieldset>
+
+                        <fieldset>
+                            <legend class="form-label fw-semibold small text-uppercase fg-2">Uploader status decision</legend>
+                            <div class="d-flex flex-wrap gap-3">
+                                <label n:foreach="['yes' => 'Granted', 'no' => 'Not granted', 'none' => 'No selection'] as $value => $label" class="d-flex align-items-center gap-2">
+                                    <input class="radio" type="radio" name="iu" value="{$value}" n:attr="checked: $formValues['isuploader'] === $value" required>
+                                    <span>{$label}</span>
+                                </label>
+                            </div>
+                            <div n:if="$canManageUserPermissions" class="form-text mt-1">
+                                <a href="/staffpanel/users/edit/{$request['uid']}/">Open user permissions editor</a>
+                            </div>
+                        </fieldset>
+
+                        <fieldset>
+                            <legend class="form-label fw-semibold small text-uppercase fg-2">Allow resubmission</legend>
+                            <div class="vstack gap-1">
+                                <label n:foreach="['no' => 'No', 'yes' => 'Yes, after 3 days', 'unlimited' => 'Yes, no time limit'] as $value => $label" class="d-flex align-items-center gap-2">
+                                    <input class="radio" type="radio" name="rr" value="{$value}" n:attr="checked: $formValues['rerequest_option'] === $value" required>
+                                    <span>{$label}</span>
+                                </label>
+                            </div>
+                        </fieldset>
+
+                        <div>
+                            <label for="request-log" class="form-label fw-semibold small text-uppercase fg-2">Staff note</label>
+                            <textarea id="request-log" name="logs" class="form-control" rows="3" maxlength="350" placeholder="Summarize decision or handover notes...">{$formValues['log']}</textarea>
+                        </div>
+
+                        <fieldset>
+                            <legend class="form-label fw-semibold small text-uppercase fg-2">Request status</legend>
+                            <div class="d-flex flex-wrap gap-3">
+                                <label class="d-flex align-items-center gap-2"><input class="radio" type="radio" name="rs" value="on" n:attr="checked: $formValues['rstatus'] === 'on'" required><span>Open</span></label>
+                                <label class="d-flex align-items-center gap-2"><input class="radio" type="radio" name="rs" value="yes" n:attr="checked: $formValues['rstatus'] === 'yes'" required><span>Closed</span></label>
+                            </div>
+                        </fieldset>
+
+                        <button class="btn-solid theme-primary w-100" type="submit">
+                            <i class="bi bi-check2-circle me-1" aria-hidden="true"></i>Save Decision
+                        </button>
+                    </form>
+                    {elseif $request['rstatus'] === 'yes' && !$canEditClosed}
+                    <div class="alert theme-secondary mb-0" role="status">
+                        This request is closed. Only administrators can reopen it.
+                    </div>
+                    {/if}
+                </div>
+            </section>
+        </div>
+    </div>
+    {/if}
+</div>
+{/block}

@@ -1,0 +1,288 @@
+{block content}
+<section class="container-fluid px-0">
+    <header class="card border-0 shadow-sm rounded-4 mb-3">
+        <div class="card-body d-flex flex-wrap align-items-center justify-content-between gap-3">
+            <div class="d-flex align-items-center gap-3">
+                <span class="rounded-3 p-3 bg-warning bg-opacity-10 fg-warning fs-4 lh-1" aria-hidden="true">
+                    <i class="bi bi-rss-fill"></i>
+                </span>
+                <div>
+                    <h1 class="h4 fw-bold mb-1">{=t('rss.builder.title', 'common')}</h1>
+                    <p class="small fg-2 mb-0">{if $torrentsEnabled ?? true}{=t('rss.builder.subtitle', 'common')}{else}Subscribe to available RSS 2.0 and Atom 1.0 syndication feeds.{/if}</p>
+                </div>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <a n:if="$torrentsEnabled ?? true" href="/rss/latest/" target="_blank" rel="noopener" class="btn-outline theme-primary btn-sm rounded-pill px-3">
+                    <i class="bi bi-rss-fill fg-warning me-1" aria-hidden="true"></i>{=t('rss.feed', 'common')}
+                </a>
+                <a n:if="$torrentsEnabled ?? true" href="/atom/latest/" target="_blank" rel="noopener" class="btn-outline theme-secondary btn-sm rounded-pill px-3">
+                    <i class="bi bi-broadcast me-1" aria-hidden="true"></i>{=t('atom.feed', 'common')}
+                </a>
+                <a n:if="$blogEnabled ?? false" href="/rss/blog/" target="_blank" rel="noopener" class="btn-outline theme-secondary btn-sm rounded-pill px-3">
+                    <i class="bi bi-journal-text me-1" aria-hidden="true"></i>Blog RSS
+                </a>
+                <a n:if="$communityAccessible ?? false" href="/rss/community/" target="_blank" rel="noopener" class="btn-outline theme-secondary btn-sm rounded-pill px-3">
+                    <i class="bi bi-people me-1" aria-hidden="true"></i>Community RSS
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <div n:if="!($torrentsEnabled ?? false) && !($blogEnabled ?? false) && !($communityAccessible ?? false)" class="alert theme-info rounded-4">
+        <i class="bi bi-info-circle me-2" aria-hidden="true"></i>No RSS or Atom feeds are currently enabled.
+    </div>
+
+    <div n:if="$torrentsEnabled ?? true" class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-12 md:col-4">
+                    <label for="rssCatSelect" class="form-label small fw-semibold">{=t('rss.builder.category', 'common')}</label>
+                    <select id="rssCatSelect" class="form-control">
+                        <option value="">{=t('rss.builder.all_categories', 'common')}</option>
+                        <option n:foreach="$categories as $cat" value="{$cat['slug']}">{$cat['name']}</option>
+                    </select>
+                </div>
+                <div class="col-12 md:col-4">
+                    <label for="rssSubcatSelect" class="form-label small fw-semibold">{=t('rss.builder.subcategory', 'common')}</label>
+                    <select id="rssSubcatSelect" class="form-control" disabled>
+                        <option value="">{=t('rss.builder.all_subcategories', 'common')}</option>
+                    </select>
+                </div>
+                <div class="col-12 md:col-4">
+                    <label for="rssModeSelect" class="form-label small fw-semibold">{=t('rss.builder.mode', 'common')}</label>
+                    <select id="rssModeSelect" class="form-control">
+                        <option value="latest">{=t('rss.builder.mode.latest', 'common')}</option>
+                        <option value="top">{=t('rss.builder.mode.top', 'common')}</option>
+                    </select>
+                </div>
+            </div>
+
+            <hr class="my-4">
+
+            <div class="row g-3">
+                <div class="col-12 lg:col-6">
+                    <label for="rssGeneratedUrl" class="form-label small fw-semibold">
+                        <i class="bi bi-rss-fill fg-warning me-1" aria-hidden="true"></i>{=t('rss.builder.generated.rss', 'common')}
+                    </label>
+                    <div class="input-group">
+                        <input type="text" id="rssGeneratedUrl" class="form-control font-monospace small" readonly value="{$baseUrl}/rss/latest/">
+                        <button type="button" class="btn-outline theme-secondary" data-copy-target="rssGeneratedUrl">
+                            <i class="bi bi-clipboard me-1" aria-hidden="true"></i><span>{=t('rss.builder.copy', 'common')}</span>
+                        </button>
+                        <a id="rssOpenLink" href="{$baseUrl}/rss/latest/" target="_blank" rel="noopener" class="btn-solid theme-primary">
+                            <i class="bi bi-box-arrow-up-right me-1" aria-hidden="true"></i>{=t('rss.builder.open', 'common')}
+                        </a>
+                    </div>
+                </div>
+
+                <div class="col-12 lg:col-6">
+                    <label for="atomGeneratedUrl" class="form-label small fw-semibold">
+                        <i class="bi bi-broadcast fg-primary me-1" aria-hidden="true"></i>{=t('rss.builder.generated.atom', 'common')}
+                    </label>
+                    <div class="input-group">
+                        <input type="text" id="atomGeneratedUrl" class="form-control font-monospace small" readonly value="{$baseUrl}/atom/latest/">
+                        <button type="button" class="btn-outline theme-secondary" data-copy-target="atomGeneratedUrl">
+                            <i class="bi bi-clipboard me-1" aria-hidden="true"></i><span>{=t('rss.builder.copy', 'common')}</span>
+                        </button>
+                        <a id="atomOpenLink" href="{$baseUrl}/atom/latest/" target="_blank" rel="noopener" class="btn-outline theme-primary">
+                            <i class="bi bi-box-arrow-up-right me-1" aria-hidden="true"></i>{=t('rss.builder.open', 'common')}
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <p class="small fg-2 mt-3 mb-0">
+                <i class="bi bi-info-circle me-1" aria-hidden="true"></i>{=t('rss.builder.pagination_hint', 'common', ['%limit%' => $limit])}
+            </p>
+        </div>
+    </div>
+
+    <div n:if="($torrentsEnabled ?? true) && !empty($categories)" class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-header bg-transparent fw-semibold">
+            <i class="bi bi-grid-3x3-gap-fill fg-primary me-2" aria-hidden="true"></i>{=t('rss.builder.directory', 'common')}
+        </div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div n:foreach="$categories as $cat" class="col-12 md:col-6 xl:col-4">
+                    <div class="border rounded-3 p-3 h-100 d-flex flex-column gap-2">
+                        <div class="d-flex align-items-center justify-content-between gap-2">
+                            <a href="/category/{$cat['slug']|escapeUrl}/" class="fw-bold text-decoration-none fg-body d-inline-flex align-items-center gap-2">
+                                <i class="bi bi-{$cat['icon']} fg-primary" aria-hidden="true"></i>
+                                <span>{$cat['name']}</span>
+                            </a>
+                            <div class="d-flex flex-wrap gap-1">
+                                <a href="/rss/{$cat['slug']|escapeUrl}/" target="_blank" rel="noopener" class="badge theme-warning text-decoration-none">RSS</a>
+                                <a href="/rss/top/{$cat['slug']|escapeUrl}/" target="_blank" rel="noopener" class="badge theme-primary text-decoration-none">Top RSS</a>
+                                <a href="/atom/{$cat['slug']|escapeUrl}/" target="_blank" rel="noopener" class="badge theme-secondary text-decoration-none">Atom</a>
+                            </div>
+                        </div>
+                        <div n:if="!empty($cat['subs'])" class="d-flex flex-wrap gap-1 pt-1 border-top">
+                            <a n:foreach="$cat['subs'] as $sub"
+                               href="/rss/{$cat['slug']|escapeUrl}/{$sub['slug']|escapeUrl}/"
+                               target="_blank"
+                               rel="noopener"
+                               class="badge badge-subtle theme-secondary text-decoration-none">
+                                <i class="bi bi-rss me-1 fg-warning" aria-hidden="true"></i>{$sub['name']}
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div n:if="$blogEnabled ?? false" class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-header bg-transparent fw-semibold d-flex align-items-center justify-content-between gap-2">
+            <span><i class="bi bi-journal-richtext fg-primary me-2" aria-hidden="true"></i>Blog &amp; Site News Feeds</span>
+            <a href="/blog/" class="small text-decoration-none">Visit Blog &rarr;</a>
+        </div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-12 md:col-6">
+                    <label for="rssBlogAllUrl" class="form-label small fw-semibold">All Published Blog &amp; News (RSS 2.0)</label>
+                    <div class="input-group">
+                        <input type="text" id="rssBlogAllUrl" class="form-control font-monospace small" readonly value="{$baseUrl}/rss/blog/">
+                        <button type="button" class="btn-outline theme-secondary" data-copy-target="rssBlogAllUrl">
+                            <i class="bi bi-clipboard me-1" aria-hidden="true"></i><span>{=t('rss.builder.copy', 'common')}</span>
+                        </button>
+                        <a href="{$baseUrl}/rss/blog/" target="_blank" rel="noopener" class="btn-solid theme-primary">RSS</a>
+                        <a href="{$baseUrl}/atom/blog/" target="_blank" rel="noopener" class="btn-outline theme-secondary">Atom</a>
+                    </div>
+                </div>
+                <div class="col-12 md:col-6">
+                    <label for="rssBlogNewsUrl" class="form-label small fw-semibold">Site News Only (RSS 2.0)</label>
+                    <div class="input-group">
+                        <input type="text" id="rssBlogNewsUrl" class="form-control font-monospace small" readonly value="{$baseUrl}/rss/blog/news/">
+                        <button type="button" class="btn-outline theme-secondary" data-copy-target="rssBlogNewsUrl">
+                            <i class="bi bi-clipboard me-1" aria-hidden="true"></i><span>{=t('rss.builder.copy', 'common')}</span>
+                        </button>
+                        <a href="{$baseUrl}/rss/blog/news/" target="_blank" rel="noopener" class="btn-solid theme-primary">RSS</a>
+                        <a href="{$baseUrl}/atom/blog/news/" target="_blank" rel="noopener" class="btn-outline theme-secondary">Atom</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div n:if="$communityAccessible ?? false" class="card border-0 shadow-sm rounded-4">
+        <div class="card-header bg-transparent fw-semibold d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <span><i class="bi bi-people-fill fg-primary me-2" aria-hidden="true"></i>Community Forum Feeds</span>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="/rss/community/" target="_blank" rel="noopener" class="badge theme-warning text-decoration-none">All Forums RSS</a>
+                <a href="/atom/community/" target="_blank" rel="noopener" class="badge theme-secondary text-decoration-none">All Forums Atom</a>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="input-group mb-3">
+                <input type="text" id="rssCommunityAllUrl" class="form-control font-monospace small" readonly value="{$baseUrl}/rss/community/">
+                <button type="button" class="btn-outline theme-secondary" data-copy-target="rssCommunityAllUrl">
+                    <i class="bi bi-clipboard me-1" aria-hidden="true"></i><span>{=t('rss.builder.copy', 'common')}</span>
+                </button>
+                <a href="{$baseUrl}/rss/community/" target="_blank" rel="noopener" class="btn-solid theme-primary">{=t('rss.builder.open', 'common')}</a>
+            </div>
+            <div n:if="!empty($forums)" class="row g-3">
+                <div n:foreach="$forums as $forum" class="col-12 md:col-6 xl:col-4">
+                    <div class="border rounded-3 p-3 h-100 d-flex align-items-center justify-content-between gap-2">
+                        <div class="text-truncate">
+                            <a href="/community/{$forum['slug']|escapeUrl}/" class="fw-semibold text-decoration-none fg-body">{$forum['name']}</a>
+                            <div class="small fg-2 text-truncate">{$forum['group_name']}</div>
+                        </div>
+                        <div class="d-flex flex-shrink-0 gap-1">
+                            <a href="/rss/community/{$forum['slug']|escapeUrl}/" target="_blank" rel="noopener" class="badge theme-warning text-decoration-none">RSS</a>
+                            <a href="/atom/community/{$forum['slug']|escapeUrl}/" target="_blank" rel="noopener" class="badge theme-secondary text-decoration-none">Atom</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{/block}
+
+{block js}
+const rssBaseUrl = {=json_encode($baseUrl, \JSON_HEX_TAG | \JSON_HEX_AMP | \JSON_HEX_APOS | \JSON_HEX_QUOT)|noescape};
+const rssCats = {=json_encode($categories, \JSON_HEX_TAG | \JSON_HEX_AMP | \JSON_HEX_APOS | \JSON_HEX_QUOT)|noescape};
+const rssAllSubLabel = {=json_encode(t('rss.builder.all_subcategories', 'common'), \JSON_HEX_TAG | \JSON_HEX_AMP | \JSON_HEX_APOS | \JSON_HEX_QUOT)|noescape};
+const rssCopyLabel = {=json_encode(t('rss.builder.copy', 'common'), \JSON_HEX_TAG | \JSON_HEX_AMP | \JSON_HEX_APOS | \JSON_HEX_QUOT)|noescape};
+const rssCopiedLabel = {=json_encode(t('rss.builder.copied', 'common'), \JSON_HEX_TAG | \JSON_HEX_AMP | \JSON_HEX_APOS | \JSON_HEX_QUOT)|noescape};
+
+const catSelect = document.getElementById('rssCatSelect');
+const subSelect = document.getElementById('rssSubcatSelect');
+const modeSelect = document.getElementById('rssModeSelect');
+const rssInput = document.getElementById('rssGeneratedUrl');
+const atomInput = document.getElementById('atomGeneratedUrl');
+const rssOpen = document.getElementById('rssOpenLink');
+const atomOpen = document.getElementById('atomOpenLink');
+
+function buildFeedPath(proto) {
+    const cat = catSelect.value;
+    const sub = subSelect.value;
+    const mode = modeSelect.value;
+    if (!cat) {
+        return '/' + proto + '/' + (mode === 'top' ? 'top/' : 'latest/');
+    }
+    const prefix = mode === 'top' ? '/' + proto + '/top/' : '/' + proto + '/';
+    return sub ? prefix + encodeURIComponent(cat) + '/' + encodeURIComponent(sub) + '/' : prefix + encodeURIComponent(cat) + '/';
+}
+
+function updateGeneratedUrls() {
+    const rssUrl = rssBaseUrl + buildFeedPath('rss');
+    const atomUrl = rssBaseUrl + buildFeedPath('atom');
+    rssInput.value = rssUrl;
+    atomInput.value = atomUrl;
+    rssOpen.href = rssUrl;
+    atomOpen.href = atomUrl;
+}
+
+function populateSubcategories() {
+    const slug = catSelect.value;
+    const found = rssCats.find(function (c) {
+        return c.slug === slug;
+    });
+    subSelect.innerHTML = '';
+    const allOpt = document.createElement('option');
+    allOpt.value = '';
+    allOpt.textContent = rssAllSubLabel;
+    subSelect.appendChild(allOpt);
+
+    if (found && Array.isArray(found.subs) && found.subs.length > 0) {
+        found.subs.forEach(function (s) {
+            const opt = document.createElement('option');
+            opt.value = s.slug;
+            opt.textContent = s.name;
+            subSelect.appendChild(opt);
+        });
+        subSelect.disabled = false;
+    } else {
+        subSelect.disabled = true;
+    }
+    updateGeneratedUrls();
+}
+
+if (catSelect && subSelect && modeSelect) {
+    catSelect.addEventListener('change', populateSubcategories);
+    subSelect.addEventListener('change', updateGeneratedUrls);
+    modeSelect.addEventListener('change', updateGeneratedUrls);
+    updateGeneratedUrls();
+}
+
+document.addEventListener('click', function (e) {
+    const btn = e.target.closest('[data-copy-target]');
+    if (!btn) return;
+    const target = document.getElementById(btn.dataset.copyTarget);
+    if (!target) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(target.value);
+    } else {
+        target.select();
+        document.execCommand('copy');
+    }
+    const span = btn.querySelector('span');
+    if (span) {
+        span.textContent = rssCopiedLabel;
+        setTimeout(function () {
+            span.textContent = rssCopyLabel;
+        }, 1600);
+    }
+});
+{/block}

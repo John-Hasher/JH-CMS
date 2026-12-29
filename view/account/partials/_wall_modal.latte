@@ -1,0 +1,17 @@
+<dialog class="dialog dialog-lg" id="editStatusModal" data-csrf="{$csrf_token}" aria-labelledby="editStatusModalLabel">
+	<div class="dialog-header">
+		<h5 class="dialog-title fw-bold" id="editStatusModalLabel">{$lang->trans('edit.wall.status', [], 'account')}</h5>
+		<button type="button" class="btn-close" data-bs-dismiss="dialog" aria-label="{=t('close', 'common')}"></button>
+	</div>
+	<div class="dialog-body">
+		<div id="modalStatusWrapper" data-loading="{=t('loading.status', 'account')}" data-fetch-failed="{=t('wall.fetch.failed', 'account')}" data-fetch-error="{=t('wall.fetch.error', 'account')}"></div>
+		<div id="modalAlert" class="alert alert-danger d-none mt-3 mb-0" role="alert"></div>
+	</div>
+	<div class="dialog-footer">
+		<button type="button" class="btn-outline theme-secondary rounded-pill px-3" data-bs-dismiss="dialog">{$lang->trans('close', [], 'common')}</button>
+		<button type="button" class="btn-solid theme-primary rounded-pill px-3" id="saveStatusBtn">
+			<span class="spinner-grow spinner-grow-sm d-none" id="saveSpinner" role="status" aria-hidden="true"></span>
+			{$lang->trans('save.changes', [], 'common')}
+		</button>
+	</div>
+</dialog>

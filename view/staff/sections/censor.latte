@@ -1,0 +1,97 @@
+{* Global Word Censor Filter Toggle *}
+<div class="card border rounded-3 mb-3">
+    <div class="card-body py-3 d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div>
+            <div class="d-flex align-items-center gap-2">
+                <span class="fw-semibold">Word Censor Filter</span>
+                <span n:class="'badge badge-subtle', ($censorEnabled ?? false) ? 'theme-success' : 'theme-secondary'">
+                    {($censorEnabled ?? false) ? 'Enabled' : 'Disabled'}
+                </span>
+            </div>
+            <div class="small fg-2">Controls <code>OLD_CENSOR</code> across formatted comments, forum posts, and descriptions.</div>
+        </div>
+        <form method="post" action="{$base}toggle/" class="d-flex align-items-center gap-3">
+            <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+            <label class="d-inline-flex align-items-center gap-2 mb-0" for="toggle-old-censor">
+                <span class="switch">
+                    <input type="checkbox" role="switch" switch id="toggle-old-censor" name="old_censor" value="1" {if $censorEnabled ?? false}checked{/if}>
+                </span>
+                <span class="small fw-medium">Enable Censor</span>
+            </label>
+            <button type="submit" class="btn-solid theme-primary btn-sm">Save</button>
+        </form>
+    </div>
+</div>
+
+{* Add New Censored Word *}
+<div class="card border rounded-3 mb-3">
+    <div class="card-body py-3">
+        <h2 class="h6 fw-semibold mb-2">Add Censored Word</h2>
+        <form method="post" action="{$base}add/" class="row g-2 align-items-end">
+            <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+            <div class="col-12 md:col-5">
+                <label for="censor-new-word" class="form-label small fw-semibold">Word</label>
+                <input id="censor-new-word" type="text" name="word" class="form-control" maxlength="25" required placeholder="Word to censor (max 25 chars)">
+            </div>
+            <div class="col-12 md:col-5">
+                <label for="censor-new-repl" class="form-label small fw-semibold">Replacement</label>
+                <input id="censor-new-repl" type="text" name="censor" class="form-control" maxlength="25" placeholder="****">
+            </div>
+            <div class="col-12 md:col-2">
+                <button type="submit" class="btn-solid theme-primary w-100">
+                    <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Add Word
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{* Search *}
+<form method="get" action="{$base}" class="d-flex flex-wrap gap-2 mb-3">
+    <input type="search" name="q" value="{$q}" class="form-control" style="max-width: 320px;" placeholder="Search word or replacement...">
+    <button type="submit" class="btn-outline theme-primary">Search</button>
+    <a n:if="$q !== ''" href="{$base}" class="btn-outline theme-secondary">Reset</a>
+</form>
+
+{* Censor List Table (Inline Edit + Delete) *}
+<div class="table-responsive border rounded-3">
+    <table class="table table-hover align-middle mb-0">
+        <thead>
+            <tr class="small fg-2">
+                <th class="ps-3">Word</th>
+                <th>Replacement</th>
+                <th class="pe-3 text-end">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr n:foreach="$rows as $idx => $r">
+                {var $formId = 'censor-edit-' . $idx}
+                <td class="ps-3">
+                    <form id="{$formId}" method="post" action="{$base}edit/">
+                        <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                        <input type="hidden" name="original_word" value="{$r['word']}">
+                    </form>
+                    <input form="{$formId}" type="text" name="word" value="{$r['word']}" class="form-control form-control-sm" maxlength="25" required aria-label="Censored word">
+                </td>
+                <td>
+                    <input form="{$formId}" type="text" name="censor" value="{$r['censor']}" class="form-control form-control-sm" maxlength="25" aria-label="Replacement text">
+                </td>
+                <td class="pe-3 text-end">
+                    <div class="d-inline-flex gap-2 align-items-center">
+                        <button form="{$formId}" type="submit" class="btn-outline theme-primary btn-sm">Save</button>
+                        <form method="post" action="{$base}delete/" class="m-0" data-confirm="Remove '{$r['word']}' from the censor list?">
+                            <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                            <input type="hidden" name="word" value="{$r['word']}">
+                            <button type="submit" class="btn-outline theme-danger btn-sm">Delete</button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+            <tr n:if="!$rows">
+                <td colspan="3" class="text-center py-4 fg-2">No censored words found.</td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+{include '../../main/_pager.latte', page: $page, pages: $pages, total: $total, prevUrl: $base . '?q=' . rawurlencode($q) . '&page=' . ($page - 1), nextUrl: $base . '?q=' . rawurlencode($q) . '&page=' . ($page + 1), unit: 'words', ariaLabel: 'Censor list pages'}

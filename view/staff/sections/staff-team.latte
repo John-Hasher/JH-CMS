@@ -1,0 +1,89 @@
+{* staff/sections/staff-team.latte: manage the public /staff/ listing *}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <div>
+        <h4 class="fw-bold m-0"><i class="bi bi-people-fill fg-primary me-2"></i>{=t('team.title', 'staff')}</h4>
+        <p class="fg-2 mb-0 small">{=t('team.description', 'staff')}</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="/staff/" target="_blank" rel="noopener" class="btn-outline theme-secondary btn-sm rounded-pill px-3"><i class="bi bi-box-arrow-up-right me-1"></i>{=t('team.view.public', 'staff')}</a>
+        <form method="post" action="{$base}sync/">
+            <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+            <button type="submit" class="btn-outline theme-info btn-sm rounded-pill px-3" title="{=t('team.sync.help', 'staff')}"><i class="bi bi-arrow-repeat me-1"></i>{=t('team.sync', 'staff')}</button>
+        </form>
+    </div>
+</div>
+
+<div n:if="!$columns" class="alert theme-warning">{=t('team.no.roles', 'staff')}</div>
+
+{if $columns}
+{* Add member *}
+<form method="post" action="{$base}add/" class="card border-0 shadow-sm rounded-4 mb-4">
+    <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+    <div class="card-body">
+        <h6 class="fw-bold mb-3">{=t('team.add.title', 'staff')}</h6>
+        <div class="row g-2 align-items-end">
+            <div class="col-12 md:col-3">
+                <label for="tm_username" class="form-label small fw-bold">{=t('accounts.field.username', 'staff')}</label>
+                <input type="text" id="tm_username" name="username" maxlength="40" class="form-control form-control-sm" required>
+            </div>
+            <div class="col-12 md:col-3">
+                <label for="tm_role" class="form-label small fw-bold">{=t('role', 'staff')}</label>
+                <select id="tm_role" name="role_id" class="form-control form-control-sm">
+                    <option n:foreach="$columns as $c" value="{$c['id']}">{$c['name']}</option>
+                </select>
+            </div>
+            <div class="col-12 md:col-4">
+                <label for="tm_note" class="form-label small fw-bold">{=t('team.note', 'staff')}</label>
+                <input type="text" id="tm_note" name="note" maxlength="200" class="form-control form-control-sm">
+            </div>
+            <div class="col-12 md:col-2">
+                <button type="submit" class="btn-solid theme-primary btn-sm w-100"><i class="bi bi-plus-lg me-1"></i>{=t('team.add', 'staff')}</button>
+            </div>
+        </div>
+    </div>
+</form>
+
+{* Edit roles & members *}
+<form method="post" action="{$base}save/">
+    <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+    <div class="row g-3">
+        <section n:foreach="$columns as $c" class="col-12 xl:col-6">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-body">
+                    <h5 class="fw-bold mb-2">{$c['prefix']|noescape}{$c['name']}{$c['suffix']|noescape}
+                        <span class="badge badge-subtle theme-secondary rounded-pill ms-1">{count($c['members'])}</span></h5>
+                    <label for="rd_{$c['id']}" class="form-label small fw-bold">{=t('team.role.description', 'staff')}</label>
+                    <textarea id="rd_{$c['id']}" name="roles[{$c['id']}][description]" rows="2" maxlength="500" class="form-control form-control-sm mb-3">{$c['description']}</textarea>
+
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead n:if="$c['members']"><tr class="small fg-2">
+                                <th>{=t('user', 'staff')}</th><th>{=t('role', 'staff')}</th><th style="width:5rem">{=t('blocks.sort', 'staff')}</th><th>{=t('team.note', 'staff')}</th><th></th>
+                            </tr></thead>
+                            <tbody>
+                                <tr n:foreach="$c['members'] as $m">
+                                    <td class="fw-semibold">{$m['username']}</td>
+                                    <td>
+                                        <select name="members[{$m['user_id']}][role_id]" class="form-control form-control-sm">
+                                            <option n:foreach="$columns as $o" value="{$o['id']}" n:attr="selected => (int) $o['id'] === (int) $m['role_id']">{$o['name']}</option>
+                                        </select>
+                                    </td>
+                                    <td><input type="number" min="0" max="65535" name="members[{$m['user_id']}][sort]" value="{$m['sort']}" class="form-control form-control-sm"></td>
+                                    <td><input type="text" maxlength="200" name="members[{$m['user_id']}][note]" value="{$m['note']}" class="form-control form-control-sm"></td>
+                                    <td class="text-end">
+                                        <button type="submit" formaction="{$base}remove/{$m['user_id']}/" formmethod="post" formnovalidate
+                                                class="btn-outline theme-danger btn-sm" aria-label="{=t('blocks.delete', 'staff')}"
+                                                data-confirm="{=t('team.remove.confirm', 'staff')}"><i class="bi bi-x-lg"></i></button>
+                                    </td>
+                                </tr>
+                                <tr n:if="!$c['members']"><td class="small fg-2">{=t('team.empty.role', 'staff')}</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+    <button type="submit" class="btn-solid theme-primary rounded-pill px-4 mt-4"><i class="bi bi-check-lg me-1"></i>{=t('save.changes', 'staff')}</button>
+</form>
+{/if}

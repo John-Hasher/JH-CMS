@@ -1,0 +1,269 @@
+{default $missingQuery = false}
+{default $status = true}
+{default $suggestion = null}
+{default $total = 0}
+{default $count = 0}
+{default $categories = []}
+{default $parentCats = []}
+{default $sortOptions = []}
+{default $activeFilterChips = []}
+{default $qualityFacets = []}
+{default $savedSearchJson = null}
+{default $catName = null}
+{default $totalPages = 0}
+{default $activeType = 'torrents'}
+{default $scopeTabs = []}
+{default $contentItems = []}
+{default $allTorrentsHtml = ''}
+{default $allTorrentTotal = 0}
+{default $torrentsTabUrl = ''}
+{default $contentTotal = 0}
+
+<header class="catalog-hero">
+    <div class="catalog-hero-row">
+        <div class="catalog-hero-title">
+            <span class="catalog-hero-icon" aria-hidden="true">
+                <i class="bi bi-search"></i>
+            </span>
+            <div class="catalog-hero-copy">
+                <h1>{=t('search', 'common')}</h1>
+                <p n:if="!$missingQuery && $status" class="catalog-hero-sub">
+                    {if $q !== ''}
+                        {=t('results.for', 'common', ['%count%' => number_format($count), '%query%' => $q])}
+                    {else}
+                        {=t('results.page', 'common', ['%count%' => number_format($count), '%page%' => $page])}
+                    {/if}
+                    {if $catName}{=t('results.in.category', 'common', ['%category%' => $catName])}{/if}
+                </p>
+                <p n:if="$missingQuery" class="catalog-hero-sub">
+                    {=t('search.query.missing', 'common')}
+                </p>
+            </div>
+        </div>
+
+        <div n:if="!$missingQuery && $status" class="catalog-meta-pills">
+            <span class="catalog-meta-pill">
+                <i class="bi bi-collection-fill" aria-hidden="true"></i>
+                <span>{=number_format($count)}</span>
+            </span>
+            <span n:if="$count > 0" class="catalog-meta-pill">
+                <i class="bi bi-file-earmark-text" aria-hidden="true"></i>
+                <span>{=t('page.number', 'common', ['%page%' => $page])}{if $totalPages > 1} / {$totalPages}{/if}</span>
+            </span>
+            <button n:if="$savedSearchJson !== null" type="button"
+                    class="btn-outline theme-primary btn-sm rounded-pill px-3"
+                    data-save-search="{$savedSearchJson}">
+                <i class="bi bi-bell-fill me-1" aria-hidden="true"></i><span>{=t('saved.search.save', 'common')}</span>
+            </button>
+        </div>
+    </div>
+</header>
+
+<div n:if="$suggestion" class="catalog-suggestion" role="status">
+    <i class="bi bi-lightbulb-fill flex-shrink-0" aria-hidden="true"></i>
+    <span>{$q}</span>
+    <i class="bi bi-arrow-right" aria-hidden="true"></i>
+    <a class="catalog-suggestion-link" href="/search/{$suggestion|escapeUrl}/">{$suggestion}</a>
+</div>
+
+<nav n:if="!empty($scopeTabs)" class="catalog-filters mb-3" aria-label="Search type" hx-boost="true" hx-target="closest [data-partial-root='catalog']" hx-swap="innerHTML show:window:top" hx-push-url="true">
+    <a n:foreach="$scopeTabs as $tab"
+       n:class="'catalog-filter-pill', $tab['active'] ? is-active"
+       href="{$tab['url']}"
+       aria-current="{$tab['active'] ? 'page' : null}">
+        <i class="bi bi-{$tab['icon']}" aria-hidden="true"></i>
+        <span>{$tab['label']}</span>
+        <span n:if="$tab['count'] !== null" class="catalog-filter-count">{=number_format($tab['count'])}</span>
+    </a>
+</nav>
+
+<nav n:if="$status && $total > 0 && !empty($categories)" class="catalog-filters" aria-label="{=t('browse', 'common')}" hx-boost="true" hx-target="closest [data-partial-root='catalog']" hx-swap="innerHTML show:window:top" hx-push-url="true">
+    <a n:class="'catalog-filter-pill', !$catName ? is-active"
+       href="{$allUrl}"
+       title="{=t('all.results', 'common')}"
+       aria-current="{!$catName ? 'page' : null}">
+        <i class="bi bi-files" aria-hidden="true"></i>
+        <span>{=t('all.short', 'common')}</span>
+        <span class="catalog-filter-count">{=number_format($total)}</span>
+    </a>
+    <a n:foreach="$categories as $c"
+       n:class="'catalog-filter-pill', $c['active'] ? is-active"
+       href="{$c['url']}"
+       title="{$c['name']}"
+       aria-current="{$c['active'] ? 'page' : null}">
+        <i class="bi bi-{$c['icon']}" aria-hidden="true"></i>
+        <span>{$c['name']}</span>
+        <span class="catalog-filter-count">{=number_format($c['count'])}</span>
+    </a>
+</nav>
+
+<nav n:if="$status && !empty($qualityFacets)" class="d-flex flex-wrap gap-1 mb-3" aria-label="Category search tags" hx-boost="true" hx-target="closest [data-partial-root='catalog']" hx-swap="innerHTML show:window:top" hx-push-url="true">
+    <a n:foreach="$qualityFacets as $qf"
+       href="{$qf['url']}"
+       n:class="'badge text-decoration-none px-2 py-1 rounded-pill', $qf['active'] ? 'bg-primary text-white' : 'badge-subtle theme-secondary'">
+        {$qf['label']}
+    </a>
+</nav>
+
+<div n:if="$status && ($catName !== null || !empty($activeFilterChips) || ($count > 0 && !empty($sortOptions)))" class="catalog-toolbar">
+    <div n:if="$catName !== null || !empty($activeFilterChips)" class="catalog-active-filter" hx-boost="true" hx-target="closest [data-partial-root='catalog']" hx-swap="innerHTML show:window:top" hx-push-url="true">
+        <span n:if="$catName !== null" class="catalog-active-chip">
+            <span>{$catName}</span>
+            <a href="{$allUrl}" aria-label="{=t('clear', 'common')}" title="{=t('clear', 'common')}">
+                <i class="bi bi-x-lg" aria-hidden="true"></i>
+            </a>
+        </span>
+        <span n:foreach="$activeFilterChips as $chip" class="catalog-active-chip">
+            <span>{$chip['label']}</span>
+            <a href="{$chip['removeUrl']}" aria-label="{=t('clear', 'common')}" title="{=t('clear', 'common')}">
+                <i class="bi bi-x-lg" aria-hidden="true"></i>
+            </a>
+        </span>
+    </div>
+
+    <div n:if="$count > 0 && !empty($sortOptions)" class="catalog-sort-bar" aria-label="{=t('name', 'torrent')}" hx-boost="true" hx-target="closest [data-partial-root='catalog']" hx-swap="innerHTML show:window:top" hx-push-url="true">
+        <a n:foreach="$sortOptions as $opt"
+           n:class="'catalog-sort-pill', $opt['active'] ? is-active"
+           href="{$opt['url']}">
+            <span>{$opt['label']}</span>
+            <i n:if="$opt['active']" n:class="'bi', $opt['dir'] === 'asc' ? 'bi-arrow-up-short' : 'bi-arrow-down-short'" aria-hidden="true"></i>
+        </a>
+    </div>
+</div>
+
+{if !$status}
+    <div class="alert theme-warning d-flex align-items-center gap-2 mb-0" role="alert">
+        <i class="bi bi-exclamation-triangle-fill flex-shrink-0" aria-hidden="true"></i>
+        <span>{=t('search.unavailable', 'common')}</span>
+    </div>
+{elseif $missingQuery}
+    <div class="catalog-empty">
+        <span class="catalog-empty-icon" aria-hidden="true"><i class="bi bi-search"></i></span>
+        <h2 class="h5 m-0 fw-bold">{=t('search.query.missing', 'common')}</h2>
+        <p class="small fg-2 m-0">{=t('query.info', 'common')}</p>
+        <div n:if="!empty($parentCats) && ($site_config['torrents_enabled'] ?? true)" class="catalog-empty-actions">
+            <a n:foreach="$parentCats as $p" class="catalog-filter-pill" href="{$p['url']}">
+                <i class="bi bi-{$p['icon']}" aria-hidden="true"></i>
+                <span>{$p['name']}</span>
+            </a>
+        </div>
+    </div>
+{elseif $activeType === 'all' && ($allTorrentsHtml !== '' || !empty($contentItems))}
+    <div class="d-flex flex-column gap-4">
+        <section n:if="$allTorrentsHtml !== ''">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                <h2 class="h6 fw-bold mb-0 d-flex align-items-center gap-2">
+                    <i class="bi bi-hdd-network fg-primary" aria-hidden="true"></i>
+                    <span>{=t('torrents', 'common')}</span>
+                    <span class="badge badge-subtle theme-secondary rounded-pill">{=number_format($allTorrentTotal)}</span>
+                </h2>
+                <a n:if="$allTorrentTotal > 10 && $torrentsTabUrl !== ''"
+                   href="{$torrentsTabUrl}"
+                   class="small text-decoration-none fw-semibold"
+                   hx-boost="true" hx-target="closest [data-partial-root='catalog']" hx-swap="innerHTML show:window:top" hx-push-url="true">
+                    {=t('all.results', 'common')} <i class="bi bi-arrow-right-short" aria-hidden="true"></i>
+                </a>
+            </div>
+            <div class="catalog-results">
+                {$allTorrentsHtml|noescape}
+            </div>
+        </section>
+
+        <section n:if="!empty($contentItems)">
+            <div n:if="$allTorrentsHtml !== ''" class="d-flex align-items-center gap-2 mb-2">
+                <h2 class="h6 fw-bold mb-0 d-flex align-items-center gap-2">
+                    <i class="bi bi-collection fg-primary" aria-hidden="true"></i>
+                    <span>Topics, Blogs &amp; FAQ</span>
+                    <span class="badge badge-subtle theme-secondary rounded-pill">{=number_format($contentTotal)}</span>
+                </h2>
+            </div>
+            <div class="d-flex flex-column gap-2">
+                <article n:foreach="$contentItems as $item" class="card border-0 shadow-sm rounded-3 p-3">
+                    {var $isSiteNews = $item['type'] === 'blog' && ($item['category'] === 'News' || !empty($item['is_top']))}
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                        {if $item['type'] === 'thread'}
+                            <span class="badge badge-subtle theme-primary rounded-pill"><i class="bi bi-chat-square-text me-1" aria-hidden="true"></i>Topic</span>
+                        {elseif $isSiteNews}
+                            <span class="badge badge-subtle theme-warning rounded-pill"><i class="bi bi-newspaper me-1" aria-hidden="true"></i>News</span>
+                        {elseif $item['type'] === 'blog'}
+                            <span class="badge badge-subtle theme-info rounded-pill"><i class="bi bi-journal-richtext me-1" aria-hidden="true"></i>Blog</span>
+                        {else}
+                            <span class="badge badge-subtle theme-success rounded-pill"><i class="bi bi-question-circle me-1" aria-hidden="true"></i>FAQ</span>
+                        {/if}
+                        <span n:if="$item['category'] !== '' && !$isSiteNews" class="small fg-2">{$item['category']}</span>
+                        <span n:if="$item['is_top'] && !$isSiteNews" class="badge badge-subtle theme-warning rounded-pill"><i class="bi bi-pin-angle-fill" aria-hidden="true"></i></span>
+                    </div>
+                    <h3 class="h6 fw-semibold mb-1">
+                        <a class="text-decoration-none" href="{$item['url']}">{$item['titleHtml']|noescape}</a>
+                    </h3>
+                    <p n:if="$item['snippet'] !== ''" class="small fg-2 mb-2">{$item['snippet']|noescape}</p>
+                    <div class="d-flex flex-wrap align-items-center gap-3 small fg-2">
+                        <span n:if="$item['author_name'] !== '' && !$isSiteNews"><i class="bi bi-person me-1" aria-hidden="true"></i>{$item['author_name']}</span>
+                        <span n:if="$item['created_at'] > 0"><i class="bi bi-clock me-1" aria-hidden="true"></i>{=date('Y-m-d', $item['created_at'])}</span>
+                        <span n:if="$item['reply_count'] > 0"><i class="bi bi-chat-dots me-1" aria-hidden="true"></i>{=number_format($item['reply_count'])}</span>
+                        <span n:if="$item['views'] > 0"><i class="bi bi-eye me-1" aria-hidden="true"></i>{=number_format($item['views'])}</span>
+                    </div>
+                </article>
+                <div n:if="$paginationHtml !== ''" class="catalog-pagination mt-2" hx-boost="true" hx-target="closest [data-partial-root='catalog']" hx-swap="innerHTML show:window:top" hx-push-url="true">
+                    {$paginationHtml|noescape}
+                </div>
+            </div>
+        </section>
+    </div>
+{elseif $activeType !== 'torrents' && !empty($contentItems)}
+    <div class="d-flex flex-column gap-2">
+        <article n:foreach="$contentItems as $item" class="card border-0 shadow-sm rounded-3 p-3">
+            {var $isSiteNews = $item['type'] === 'blog' && ($item['category'] === 'News' || !empty($item['is_top']))}
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                {if $item['type'] === 'thread'}
+                    <span class="badge badge-subtle theme-primary rounded-pill"><i class="bi bi-chat-square-text me-1" aria-hidden="true"></i>Topic</span>
+                {elseif $isSiteNews}
+                    <span class="badge badge-subtle theme-warning rounded-pill"><i class="bi bi-newspaper me-1" aria-hidden="true"></i>News</span>
+                {elseif $item['type'] === 'blog'}
+                    <span class="badge badge-subtle theme-info rounded-pill"><i class="bi bi-journal-richtext me-1" aria-hidden="true"></i>Blog</span>
+                {else}
+                    <span class="badge badge-subtle theme-success rounded-pill"><i class="bi bi-question-circle me-1" aria-hidden="true"></i>FAQ</span>
+                {/if}
+                <span n:if="$item['category'] !== '' && !$isSiteNews" class="small fg-2">{$item['category']}</span>
+                <span n:if="$item['is_top'] && !$isSiteNews" class="badge badge-subtle theme-warning rounded-pill"><i class="bi bi-pin-angle-fill" aria-hidden="true"></i></span>
+            </div>
+            <h3 class="h6 fw-semibold mb-1">
+                <a class="text-decoration-none" href="{$item['url']}">{$item['titleHtml']|noescape}</a>
+            </h3>
+            <p n:if="$item['snippet'] !== ''" class="small fg-2 mb-2">{$item['snippet']|noescape}</p>
+            <div class="d-flex flex-wrap align-items-center gap-3 small fg-2">
+                <span n:if="$item['author_name'] !== '' && !$isSiteNews"><i class="bi bi-person me-1" aria-hidden="true"></i>{$item['author_name']}</span>
+                <span n:if="$item['created_at'] > 0"><i class="bi bi-clock me-1" aria-hidden="true"></i>{=date('Y-m-d', $item['created_at'])}</span>
+                <span n:if="$item['reply_count'] > 0"><i class="bi bi-chat-dots me-1" aria-hidden="true"></i>{=number_format($item['reply_count'])}</span>
+                <span n:if="$item['views'] > 0"><i class="bi bi-eye me-1" aria-hidden="true"></i>{=number_format($item['views'])}</span>
+            </div>
+        </article>
+        <div n:if="$paginationHtml !== ''" class="catalog-pagination mt-2" hx-boost="true" hx-target="closest [data-partial-root='catalog']" hx-swap="innerHTML show:window:top" hx-push-url="true">
+            {$paginationHtml|noescape}
+        </div>
+    </div>
+{elseif $count > 0}
+    <div class="catalog-results">
+        {$tableHtml|noescape}
+        <div n:if="$paginationHtml !== ''" class="catalog-pagination" hx-boost="true" hx-target="closest [data-partial-root='catalog']" hx-swap="innerHTML show:window:top" hx-push-url="true">
+            {$paginationHtml|noescape}
+        </div>
+    </div>
+{else}
+    <div class="catalog-empty">
+        <span class="catalog-empty-icon" aria-hidden="true"><i class="bi bi-search"></i></span>
+        <h2 class="h5 m-0 fw-bold">{=t('search.no.results', 'common')}</h2>
+        <div class="catalog-empty-actions">
+            <a n:if="$catName !== null" class="btn-solid theme-primary btn-sm rounded-pill px-3" href="{$allUrl}">
+                <i class="bi bi-files me-1" aria-hidden="true"></i>{=t('all.results', 'common')}
+            </a>
+            <a n:if="$suggestion" class="btn-outline theme-primary btn-sm rounded-pill px-3" href="/search/{$suggestion|escapeUrl}/">
+                <i class="bi bi-lightbulb me-1" aria-hidden="true"></i>{$suggestion}
+            </a>
+            <a n:foreach="$parentCats as $p" class="catalog-filter-pill" href="{$p['url']}">
+                <i class="bi bi-{$p['icon']}" aria-hidden="true"></i>
+                <span>{$p['name']}</span>
+            </a>
+        </div>
+    </div>
+{/if}

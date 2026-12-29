@@ -1,0 +1,174 @@
+{default $base = '/staffpanel/gallery-moderation/'}
+{default $csrfKey = 'staff_panel_token'}
+{default $csrfToken = ''}
+{default $q = ''}
+{default $filter = 'all'}
+{default $images = []}
+{default $total = 0}
+{default $page = 1}
+{default $totalPages = 1}
+{default $settings = ['max_file_mb' => 5, 'max_images_per_user' => 100, 'max_storage_mb' => 100, 'max_dimension' => 2560, 'auto_webp' => false, 'allowed_formats' => ['jpg','jpeg','png','gif','webp','avif']]}
+{default $openReportsCount = 0}
+{default $unusedCount = 0}
+
+<div class="card border shadow-sm bg-1 mb-4">
+    <div class="card-header bg-transparent fw-semibold">
+        <i class="bi bi-sliders me-2" aria-hidden="true"></i>Gallery Quotas &amp; Processing Settings
+    </div>
+    <div class="card-body">
+        <form method="post" action="{$base}save-settings/" class="row g-2 align-items-end">
+            <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+            <div class="col-6 md:col-2">
+                <label class="form-label small mb-1">Max File (MB)</label>
+                <input type="number" name="image_max_filesize" class="form-control form-control-sm" min="1" max="100" value="{$settings['max_file_mb']}">
+            </div>
+            <div class="col-6 md:col-2">
+                <label class="form-label small mb-1">Max Images/User</label>
+                <input type="number" name="gallery_max_images_per_user" class="form-control form-control-sm" min="0" max="10000" value="{$settings['max_images_per_user']}">
+            </div>
+            <div class="col-6 md:col-2">
+                <label class="form-label small mb-1">Max Storage (MB)</label>
+                <input type="number" name="gallery_max_storage_mb" class="form-control form-control-sm" min="0" max="50000" value="{$settings['max_storage_mb']}">
+            </div>
+            <div class="col-6 md:col-2">
+                <label class="form-label small mb-1">Max Dimension (px)</label>
+                <input type="number" name="gallery_max_dimension" class="form-control form-control-sm" min="0" max="8192" value="{$settings['max_dimension']}">
+            </div>
+            <div class="col-12 md:col-2">
+                <label class="form-label small mb-1">Allowed Formats</label>
+                <input type="text" name="gallery_allowed_formats" class="form-control form-control-sm" value="{implode(',', $settings['allowed_formats'])}">
+            </div>
+            <div class="col-12 md:col-2 d-flex align-items-center justify-content-between gap-2">
+                <div class="form-check form-switch mb-0">
+                    <input class="form-check-input" type="checkbox" id="galAutoWebp" name="gallery_auto_webp" value="1" n:attr="checked => !empty($settings['auto_webp'])">
+                    <label class="form-check-label small" for="galAutoWebp">Auto WebP</label>
+                </div>
+                <button type="submit" class="btn-solid theme-primary btn-sm">Save</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{if $openReportsCount > 0}
+<div class="alert theme-warning d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4" role="status">
+    <span><i class="bi bi-flag-fill me-2" aria-hidden="true"></i><strong>{$openReportsCount}</strong> open image report{if $openReportsCount !== 1}s{/if} in the Moderation Panel.</span>
+    <a href="/modpanel/images/" class="btn-solid theme-warning btn-sm">Review in Mod Panel</a>
+</div>
+{/if}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <ul class="nav nav-pills nav-sm">
+        <li class="nav-item"><a n:class="'nav-link', $filter === 'all' ? 'active'" href="{$base}?q={$q|escapeUrl}&filter=all">All</a></li>
+        <li class="nav-item"><a n:class="'nav-link', $filter === 'reported' ? 'active'" href="{$base}?q={$q|escapeUrl}&filter=reported">Reported ({$openReportsCount})</a></li>
+        <li class="nav-item"><a n:class="'nav-link', $filter === 'spoiler' ? 'active'" href="{$base}?q={$q|escapeUrl}&filter=spoiler">Spoiler/NSFW</a></li>
+        <li class="nav-item"><a n:class="'nav-link', $filter === 'unused' ? 'active'" href="{$base}?q={$q|escapeUrl}&filter=unused">Unused ({$unusedCount})</a></li>
+    </ul>
+
+    {if $unusedCount > 0}
+    <form method="post" action="{$base}delete-unused/" data-confirm="Delete up to 200 unused images not referenced in posts/torrents/avatars?">
+        <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+        <button type="submit" class="btn-outline theme-danger btn-sm">
+            <i class="bi bi-trash me-1" aria-hidden="true"></i>Cleanup Unused ({$unusedCount})
+        </button>
+    </form>
+    {/if}
+</div>
+
+<form method="get" action="{$base}" class="row g-2 align-items-center mb-4">
+    <input type="hidden" name="filter" value="{$filter}">
+    <div class="col-12 md:col-8">
+        <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-search" aria-hidden="true"></i></span>
+            <input type="search" name="q" value="{$q}" class="form-control" placeholder="{=t('gallery.mod.search.placeholder', 'staff')}" autofocus>
+        </div>
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn-solid theme-primary">{=t('search', 'staff')}</button>
+        {if $q !== ''}
+            <a href="{$base}?filter={$filter}" class="btn-outline theme-secondary ms-1">{=t('clear', 'common')}</a>
+        {/if}
+    </div>
+    <div class="col text-end text-muted small">
+        {=t('gallery.mod.summary', 'staff', ['%count%' => $total])}
+    </div>
+</form>
+
+{if $images === []}
+    <div class="alert alert-info mb-0">{=t('gallery.mod.empty', 'staff')}</div>
+{else}
+    <div class="row g-2">
+        {foreach $images as $img}
+            <div class="col-6 sm:col-4 md:col-3 xl:col-2">
+                <div class="card h-100 border shadow-sm bg-1">
+                    <div class="bg-dark rounded-top overflow-hidden position-relative" style="height: 115px;">
+                        {if $img['fileExists']}
+                            <a href="{$img['fullUrl']}" target="_blank" rel="noopener" class="d-block w-100 h-100 glightbox" data-type="image">
+                                <img src="{$img['thumbUrl']}" alt="{$img['title']}" class="w-100 h-100 object-fit-cover" loading="lazy">
+                            </a>
+                        {else}
+                            <div class="d-flex align-items-center justify-content-center h-100 text-muted small">
+                                <i class="bi bi-image-alt me-1" aria-hidden="true"></i>{=t('gallery.mod.file.missing', 'staff')}
+                            </div>
+                        {/if}
+                        {if !empty($img['isSpoiler'])}
+                        <span class="badge theme-warning position-absolute top-0 start-0 m-1" style="font-size: 0.65rem;">Spoiler</span>
+                        {/if}
+                    </div>
+                    <div class="card-body p-2 d-flex flex-column gap-1">
+                        <div class="d-flex justify-content-between align-items-center gap-1">
+                            <div class="small fw-semibold text-truncate" title="{$img['title']}">{$img['title']}</div>
+                            <span class="badge theme-secondary" style="font-size: 0.65rem;">#{$img['id']}</span>
+                        </div>
+
+                        <div class="text-muted text-truncate" style="font-size: 0.72rem;">
+                            <i class="bi bi-person me-1" aria-hidden="true"></i>
+                            {if $img['username'] !== ''}
+                                <a href="/user/{$img['username']|escapeUrl}/" class="text-decoration-none">{$img['username']}</a>
+                            {else}
+                                #{$img['userId']}
+                            {/if}
+                            {if !empty($img['width']) && !empty($img['height'])} &middot; {$img['width']}x{$img['height']}{/if}
+                            {if !empty($img['format'])} &middot; {$img['format']}{/if}
+                        </div>
+
+                        <div class="input-group input-group-sm">
+                            <input type="text" class="form-control form-control-sm font-monospace" value="{$img['bbtag']}" readonly>
+                            <button type="button" class="btn-outline theme-secondary btn-sm py-0 px-2" data-copy-text="{$img['bbtag']}" title="{=t('copy', 'gallery')}">
+                                <i class="bi bi-clipboard" aria-hidden="true"></i>
+                            </button>
+                        </div>
+
+                        <div class="mt-auto pt-1 d-flex justify-content-end align-items-center gap-1">
+                            <form method="post" action="{$base}toggle-spoiler/" class="d-inline">
+                                <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                                <input type="hidden" name="image_id" value="{$img['id']}">
+                                <input type="hidden" name="is_spoiler" value="{!empty($img['isSpoiler']) ? '0' : '1'}">
+                                <button type="submit" class="btn-outline theme-warning btn-sm py-0 px-2" title="Toggle Spoiler/NSFW">
+                                    <i class="bi bi-eye-slash" aria-hidden="true"></i>
+                                </button>
+                            </form>
+                            <form method="post" action="{$base}delete/" class="d-inline" data-confirm="{=t('gallery.mod.delete.confirm', 'staff', ['%tag%' => $img['bbtag']])}">
+                                <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                                <input type="hidden" name="image_id" value="{$img['id']}">
+                                <input type="hidden" name="q" value="{$q}">
+                                <button type="submit" class="btn-solid theme-danger btn-sm py-0 px-2" title="{=t('delete', 'common')}" aria-label="{=t('delete', 'common')}">
+                                    <i class="bi bi-trash" aria-hidden="true"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {/foreach}
+    </div>
+
+    {include '../../main/_pager.latte',
+        mode: 'numbers',
+        page: $page,
+        pages: $totalPages,
+        mt: 'mt-4',
+        ariaLabel: 'Pagination',
+        ulClass: 'pagination justify-content-center mb-0',
+        pageUrl: fn($p) => $base . '?page=' . $p . '&q=' . rawurlencode((string) $q) . '&filter=' . $filter
+    }
+{/if}

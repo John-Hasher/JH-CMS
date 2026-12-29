@@ -1,0 +1,165 @@
+Setup
+
+Run reputation.sql. It adds a reputation column to users and creates a reputation_log table. Change the table and column names, and the user_id type, to match your schema.
+Put Reputation.php in the JH\User namespace folder.
+
+Usage
+
+php
+// after a blog, comment or torrent is saved
+Reputation::award($userId, 'blog_post', $blogId);
+Reputation::award($userId, 'comment', $commentId);
+
+// after it's deleted or removed by a moderator
+Reputation::revoke($userId, 'comment', $commentId);
+
+// profile page
+$rep   = Reputation::total($userId);
+$title = Reputation::level($rep);        // "Member", "Trusted", ...
+$log   = Reputation::history($userId);
+
+How it works
+
+Points and caps: the RULES constant holds the points per action and a daily cap per action. To add an action, add one line there. The LEVELS constant sets the titles.
+One reward per item: a unique key on (user_id, action, ref_id) blocks a second award for the same item. That also stops someone from posting, deleting and reposting to farm points.
+Revoking: it writes a negative log row and subtracts the points. Revoking the same item twice does nothing, and a revoked item can’t be rewarded again.
+Repair: recalculate($userId) rebuilds the total from the log if the two ever drift apart.
+
+Things to check
+
+Database layer: I couldn’t see your Dbexec, so the class assumes run($sql, array $params) returns a PDOStatement. The private run() method at the bottom is the only place that touches it, so adapt it there if yours differs.
+Daily cap: two requests at the same moment could both pass the cap check, so it can be exceeded by a small amount. That is fine for reputation, but a strict cap would need a lock.
+Likes: received_like is in RULES, but you must prevent users from liking their own posts yourself, otherwise it can be abused.
+Time zone: CURDATE() uses the database’s time zone, so “daily” resets at the database’s midnight.
+
+Do you want a threads/forum hook, or a rule that gives bonus points for blogs above a certain length?
+
+
+# Achievement & Task Types System Documentation
+
+## 1. Overview
+The achievement system awards badges to users when they complete specific tasks.
+Key design choices:
+- Evaluation happens on profile view: When a user visits their profile, `Achievement::evaluateForUser($userId)` checks all enabled tasks and automatically awards any qualifying achievements.
+- Custom tasks can be added, edited, or deleted from the Staff Panel.
+- Dynamic task types allow existing tracker queries, date triggers, and future third-party modules to feed into the achievement engine.
+
+---
+
+## 2. Database Migrations
+The system is built upon two SQL migrations:
+
+### File: `database/010_achievements.sql`
+- `achievement_categories`: Stores tiers (Special, Diamond, Gold, Silver, Bronze, Common).
+- `achievement_tasks`: Stores task rules (e.g. Upload 100 torrents, Christmas Day Login).
+- `achievements`: Links a Category to a Task with custom name and description.
+- `achievement_events`: Logs discrete event history per user and reference ID.
+- `user_achievements`: Ledger of achievements won by each user with timestamps.
+
+### File: `database/011_achievement_task_types.sql`
+- `achievement_task_types`: Defines task types, display units, and tracking modes (`builtin`, `counter`, `event`, `date`).
+- `user_task_progress`: Stores counters updated by modules (`user_id`, `task_type`, `current_value`, `last_reference_id`, `updated_at`).
+
+---
+
+## 3. Staff Panel Sections
+Accessible to staff holding the `staff.achievements.manage` permission (or `admin.full`).
+
+### A. Achievements Dashboard & Management (`/staff/achievements/`)
+- View all Achievements, Custom Tasks, and Categories in organized tables.
+- Add an Achievement (`/staff/achievements/new-achievement/`): Pick Category, Task, Name, and Description.
+- Edit an Achievement (`/staff/achievements/edit-achievement/{id}/`).
+- Delete an Achievement (`/staff/achievements/delete-achievement/{id}/`): Also revokes it from users who earned it.
+
+### B. Custom Tasks Management (`/staff/achievements/new-task/`)
+- Add a Task: Provide a key (e.g., `uploads_100`), name, select a Task Type, set target value (e.g., `100` or `12-25`), and toggle enabled state.
+- Edit a Task (`/staff/achievements/edit-task/{id}/`).
+- Delete a Task (`/staff/achievements/delete-task/{id}/`): Blocked if achievements are currently linked to it.
+
+### C. Task Types Management (`/staff/task-types/`)
+- Add a Task Type (`/staff/achievements/new-task-type/`): Define `type_key`, name, unit label (e.g. `tickets`, `points`), tracking mode (`counter`, `event`, `builtin`, `date`), and placeholder.
+- Edit a Task Type (`/staff/achievements/edit-task-type/{id}/`).
+- Delete a Task Type (`/staff/achievements/delete-task-type/{id}/`): Blocked if tasks currently use it.
+
+### D. Categories Management
+- Add Category (`/staff/achievements/new-category/`): Set key, display name, and sort order.
+- Edit Category (`/staff/achievements/edit-category/{id}/`).
+- Delete Category (`/staff/achievements/delete-category/{id}/`): Only allowed if empty.
+
+---
+
+## 4. Tracking Modes & How Tasks Work
+
+1. `builtin`:
+   - Evaluates tracker database queries directly at profile-view time.
+   - Built-in types included:
+     * `torrent_uploads`: Counts active torrents where owner = user.
+     * `post_likes`: Peak likes received on any single comment or wall post.
+     * `comment_count`: Total active comments posted.
+     * `forum_topics`: Total forum topics created.
+     * `forum_replies`: Total forum replies posted.
+     * `reputation_points`: User's total reputation points (`reps`).
+
+2. `date`:
+   - Special date trigger (`MM-DD`).
+   - Example: `12-25` for Christmas Day Login. When user logs in/views profile on that date, the event is logged and task completes.
+
+3. `counter`:
+   - Incremented or updated directly by external or future PHP modules via the API.
+   - Values are stored in `user_task_progress`.
+
+4. `event`:
+   - Count of specific entries recorded in `achievement_events`.
+
+---
+
+## 5. Developer API for Future Modules
+
+Include the class:
+```php
+use JH\User\Achievement;
+```
+
+### A. Increment a Counter (e.g., lottery, casino, seed bonus, shop)
+```php
+// Add 1 to user's counter for this task type
+Achievement::increment($userId, 'lottery_tickets_bought');
+
+// Increment by custom amount (e.g. spent 500 bonus points)
+Achievement::track($userId, 'bonus_points_spent', 500, true, $orderId);
+```
+
+### B. Set Absolute Progress
+```php
+// Set exact number
+Achievement::setProgress($userId, 'badges_collected', 10);
+```
+
+### C. Log an Event
+```php
+// Record discrete event (idempotent for the same reference ID)
+Achievement::recordEvent($userId, 'custom_quest_finished', $questId);
+```
+
+### D. Direct Grant or Revoke
+```php
+// Grant an achievement directly by Name or ID
+Achievement::grantToUser($userId, 'Special Supporter');
+
+// Revoke an achievement directly
+Achievement::revokeFromUser($userId, 'Special Supporter');
+```
+
+---
+
+## 6. User Profile Display
+- **Header Badges**: Earned achievements display as pill badges in the profile header with category styling:
+  * Special: Red (`text-bg-danger`)
+  * Diamond: Cyan (`text-bg-info`)
+  * Gold: Yellow (`text-bg-warning`)
+  * Silver: Gray (`text-bg-secondary`)
+  * Bronze: Dark with border (`text-bg-dark border border-warning`)
+  * Common: Primary (`text-bg-primary`)
+- **About Tab Section**:
+  * Displays all won achievements in a responsive grid with category, description, and task details.
+  * For profile owners: displays the **Task Tracker** with live progress bars, metrics (e.g., `3 / 1000 likes`, `7 / 100 torrents`), and percentage complete.

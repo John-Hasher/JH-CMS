@@ -1,0 +1,25 @@
+<?php
+return [
+    'send.req' => 'Send Friend Request',
+    'req.send' => 'Friend Requested',
+    'req.excist' => '%name% has sent you a friend request.',
+    'friends' => 'Friends',
+    'reqs' => 'Requests',
+    'no.friends' => 'No Friends Found',
+    'no.reqs' => 'No Friend Request',
+    'invalid.request' => 'Invalid request.',
+    'unfriend.success' => 'Unfriended successfully.',
+    'unfriend.failed' => 'Failed to unfriend. Please try again.',
+    'unfriend' => 'Unfriend',
+    'request.sent' => 'Friend request sent.',
+    'request.exists' => 'A friend request or friendship already exists.',
+    'request.incoming' => 'This user has already sent you a friend request. Respond to it from your friends tab.',
+    'request.accepted' => 'Friend request accepted.',
+    'request.rejected' => 'Friend request rejected.',
+    'request.not.pending' => 'This friend request is no longer pending.',
+    'request.failed' => 'The social action failed. Please try again.',
+    'accept' => 'Accept',
+    'reject' => 'Reject',
+    'filter.placeholder' => 'Filter friends...',
+
+];

@@ -1,0 +1,67 @@
+{default $items = []}
+
+{block content}
+<section class="catalog-page">
+    <header class="catalog-hero">
+        <div class="catalog-hero-row">
+            <div class="catalog-hero-title">
+                <span class="catalog-hero-icon" aria-hidden="true">
+                    <i class="bi bi-bell-fill"></i>
+                </span>
+                <div class="catalog-hero-copy">
+                    <h1>{=t('saved.searches', 'common')}</h1>
+                    <p class="catalog-hero-sub">{=t('saved.searches.help', 'common')}</p>
+                </div>
+            </div>
+            <div class="catalog-meta-pills">
+                <span class="catalog-meta-pill">
+                    <i class="bi bi-bookmark-check-fill" aria-hidden="true"></i>
+                    <span>{=count($items)}</span>
+                </span>
+            </div>
+        </div>
+    </header>
+
+    {if empty($items)}
+        <div class="catalog-empty">
+            <span class="catalog-empty-icon" aria-hidden="true"><i class="bi bi-bell-slash"></i></span>
+            <h2 class="h5 m-0 fw-bold">{=t('saved.searches.empty', 'common')}</h2>
+            <p class="small fg-2 m-0">{=t('saved.searches.help', 'common')}</p>
+            <div class="catalog-empty-actions">
+                <a class="btn-solid theme-primary btn-sm rounded-pill px-3" href="/search/">
+                    <i class="bi bi-search me-1" aria-hidden="true"></i>{=t('search', 'common')}
+                </a>
+            </div>
+        </div>
+    {else}
+        <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+            <ul class="list-group list-group-flush">
+                <li n:foreach="$items as $item" class="list-group-item d-flex flex-wrap align-items-center justify-content-between gap-3 py-3" data-saved-search-row="{$item['id']}">
+                    <div class="min-w-0">
+                        <a class="fw-bold text-decoration-none d-inline-flex align-items-center gap-2" href="{$item['url']}">
+                            <i class="bi bi-search fg-primary" aria-hidden="true"></i>
+                            <span>{$item['query']}</span>
+                        </a>
+                        <div class="small fg-2 mt-1 d-flex flex-wrap gap-2">
+                            <span n:if="!empty($item['filters']['category_slug'])" class="badge badge-subtle theme-secondary rounded-pill">{$item['filters']['category_slug']}</span>
+                            <span n:if="!empty($item['filters']['tag'])" class="badge badge-subtle theme-secondary rounded-pill">#{$item['filters']['tag']}</span>
+                            <span n:if="!empty($item['filters']['min_seeders'])" class="badge badge-subtle theme-success rounded-pill">&ge; {$item['filters']['min_seeders']} {=t('seed', 'torrent')}</span>
+                            <span n:if="!empty($item['filters']['hide_dead'])" class="badge badge-subtle theme-warning rounded-pill">{=t('adv.hide.dead', 'common')}</span>
+                            <span n:if="!empty($item['created_at'])">{$item['created_at']}</span>
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <a class="btn-outline theme-primary btn-sm rounded-pill px-3" href="{$item['url']}">
+                            <i class="bi bi-box-arrow-up-right me-1" aria-hidden="true"></i>{=t('search', 'common')}
+                        </a>
+                        <button type="button" class="btn-outline theme-danger btn-sm rounded-pill px-3"
+                                data-delete-saved-search="{$item['id']}">
+                            <i class="bi bi-trash3 me-1" aria-hidden="true"></i>{=t('delete', 'common')}
+                        </button>
+                    </div>
+                </li>
+            </ul>
+        </div>
+    {/if}
+</section>
+{/block}

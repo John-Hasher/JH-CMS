@@ -1,0 +1,17 @@
+{* Shared light/dark theme toggle button. *}
+{default $class = 'site-icon-btn'}
+{default $id = null}
+{default $showLabel = false}
+{default $showTitle = true}
+{default $theme_mode = 'light'}
+<button type="button"
+        n:attr="id: $id, title: $showTitle ? t('theme.toggle', 'common') : null"
+        class="{$class}"
+        data-action="toggle-theme"
+        data-label-dark="{=t('theme.dark', 'common')}"
+        data-label-light="{=t('theme.light', 'common')}"
+        aria-label="{=t('theme.toggle', 'common')}"
+        aria-pressed="{$theme_mode === 'dark' ? 'true' : 'false'}">
+    <i n:class="'bi', $theme_mode === 'dark' ? 'bi-sun-fill' : 'bi-moon-stars-fill'" aria-hidden="true"></i>
+    <span n:if="$showLabel" data-theme-label>{=t($theme_mode === 'dark' ? 'theme.light' : 'theme.dark', 'common')}</span>
+</button>

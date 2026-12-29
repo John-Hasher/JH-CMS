@@ -1,0 +1,49 @@
+{* Shared breadcrumb trail. Params: $items (list<array{label,url?,icon?,raw?,truncate?}>), $variant ('default'|'catalog'), $ariaLabel, $class *}
+{default $variant = 'default'}
+{default $ariaLabel = 'Breadcrumb'}
+{default $class = 'mb-3'}
+{var $count = count($items)}
+
+{if $variant === 'catalog'}
+<nav n:if="$count > 0" aria-label="{$ariaLabel}" n:class="'catalog-breadcrumb', $class">
+    {foreach $items as $item}
+        {if !$iterator->first}<i class="bi bi-chevron-right catalog-breadcrumb-sep" aria-hidden="true"></i>{/if}
+        {var $isLast = $iterator->last}
+        {var $hasUrl = !empty($item['url']) && (!$isLast || $count === 1)}
+        {if $hasUrl}
+            <a href="{$item['url']}">
+                <i n:if="!empty($item['icon'])" class="bi {$item['icon']}" aria-hidden="true"></i>
+                {if !empty($item['raw'])}{$item['label']|noescape}{else}<span>{$item['label']}</span>{/if}
+            </a>
+        {else}
+            <span n:attr="aria-current: $isLast ? 'page' : null" n:class="!empty($item['truncate']) ? 'text-truncate'">
+                <i n:if="!empty($item['icon'])" class="bi {$item['icon']} me-1" aria-hidden="true"></i>
+                {if !empty($item['raw'])}{$item['label']|noescape}{else}{$item['label']}{/if}
+            </span>
+        {/if}
+    {/foreach}
+</nav>
+{else}
+<nav n:if="$count > 0" aria-label="{$ariaLabel}" n:class="$class">
+    <ol class="breadcrumb mb-0">
+        {foreach $items as $item}
+            {if !$iterator->first}<li class="breadcrumb-divider" aria-hidden="true">/</li>{/if}
+            {var $isLast = $iterator->last}
+            {var $hasUrl = !empty($item['url']) && (!$isLast || $count === 1)}
+            {if $hasUrl}
+                <li class="breadcrumb-item">
+                    <a href="{$item['url']}" class="breadcrumb-link">
+                        <i n:if="!empty($item['icon'])" class="bi {$item['icon']} me-1" aria-hidden="true"></i>
+                        {if !empty($item['raw'])}{$item['label']|noescape}{else}{$item['label']}{/if}
+                    </a>
+                </li>
+            {else}
+                <li n:class="'breadcrumb-item', $isLast ? 'active', !empty($item['truncate']) ? 'text-truncate'" n:attr="aria-current: $isLast ? 'page' : null">
+                    <i n:if="!empty($item['icon'])" class="bi {$item['icon']} me-1" aria-hidden="true"></i>
+                    {if !empty($item['raw'])}{$item['label']|noescape}{else}{$item['label']}{/if}
+                </li>
+            {/if}
+        {/foreach}
+    </ol>
+</nav>
+{/if}

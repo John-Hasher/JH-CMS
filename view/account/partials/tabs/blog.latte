@@ -1,0 +1,14 @@
+				<div class="tab-pane container px-0 active" id="blog">
+					<div class="d-flex align-items-center justify-content-between mb-3">
+						<h5 class="fw-bold m-0"><i class="bi bi-book text-primary me-2"></i>{=t('blog', 'account')}</h5>
+						<div class="d-flex align-items-center gap-2">
+							<a n:if="$showBlogRss ?? false" href="/rss/blog/user/{$name|escapeUrl}/" target="_blank" rel="noopener" class="btn-outline theme-secondary btn-sm rounded-pill px-3">
+								<i class="bi bi-rss-fill fg-warning me-1" aria-hidden="true"></i>RSS
+							</a>
+							<a n:if="$isOwner" href="/blog/create/" class="btn-solid theme-primary btn-sm rounded-pill px-3">
+								<i class="bi bi-plus-circle-fill me-1"></i> {$lang->trans('newpost', [], 'blog')}
+							</a>
+						</div>
+					</div>
+					{$blogHtml|noescape}
+				</div>

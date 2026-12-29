@@ -1,0 +1,170 @@
+{* staff/sections/roles.latte: fragment included by panel.latte *}
+
+{if $view === 'list'}
+
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <h4 class="fw-bold m-0"><i class="bi bi-shield-lock-fill fg-primary me-2"></i>{=t('roles.title', 'staff')}</h4>
+    <a href="{$base}new/" class="btn-solid theme-primary btn-sm rounded-pill px-3">
+        <i class="bi bi-plus-circle-fill me-1"></i> {=t('role.new', 'staff')}
+    </a>
+</div>
+
+<div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr class="small fg-2">
+                    <th class="ps-4">{=t('role', 'staff')}</th>
+                    <th class="text-center">{=t('users', 'staff')}</th>
+                    <th class="text-center">{=t('role.permissions', 'staff')}</th>
+                    <th class="text-center d-none md:d-table-cell">{=t('public.staff.page', 'staff')}</th>
+                    <th class="text-end pe-4"></th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr n:foreach="$roles as $r">
+                    <td class="ps-4">
+                        <span class="fw-semibold">{$r['preview']|noescape}</span>
+                        <span class="badge badge-subtle theme-secondary rounded-pill ms-1">#{$r['id']}</span>
+                        <span n:if="$r['own']" class="badge badge-subtle theme-primary rounded-pill ms-1">{=t('your.role', 'staff')}</span>
+                    </td>
+                    <td class="text-center">{$r['user_count']}</td>
+                    <td class="text-center">{$r['perm_count']}</td>
+                    <td class="text-center d-none md:d-table-cell">
+                        <i n:class="'bi', $r['staff_public'] === 'yes' ? 'bi-check-circle-fill fg-success' : 'bi-dash-circle fg-2'"></i>
+                    </td>
+                    <td class="text-end pe-4 text-nowrap">
+                        <a href="{$base}edit/{$r['id']}/" class="btn-outline theme-secondary btn-sm rounded-pill px-3">
+                            {if $r['manageable']}<i class="bi bi-pencil-square me-1"></i>{=t('role.edit', 'staff')}{else}<i class="bi bi-eye me-1"></i>{=t('role.view', 'staff')}{/if}
+                        </a>
+                        <form n:if="$r['deletable']" method="post" action="{$base}delete/{$r['id']}/" class="d-inline"
+                              data-confirm="{=t('role.delete.confirm', 'staff')}">
+                            <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                            <button type="submit" class="btn-outline theme-danger btn-sm rounded-pill px-3" title="{=t('role.delete.title', 'staff')}" aria-label="{=t('role.delete.title', 'staff')}">
+                                <i class="bi bi-trash3-fill"></i>
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<p class="small fg-2 mt-3 mb-0">
+    {=t('role.access.guidance', 'staff')}
+</p>
+
+{elseif $view === 'form'}
+
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <h4 class="fw-bold m-0">
+        <i class="bi bi-shield-lock-fill fg-primary me-2"></i>{if $isNew}{=t('role.new', 'staff')}{else}{$role['name']}{/if}
+    </h4>
+    <a href="{$base}" class="btn-outline theme-secondary btn-sm rounded-pill px-3"><i class="bi bi-arrow-left me-1"></i> {=t('role.all', 'staff')}</a>
+</div>
+
+<div n:if="$errors" class="alert theme-danger" role="alert">
+    <ul class="mb-0 ps-3">
+        <li n:foreach="$errors as $e">{$e}</li>
+    </ul>
+</div>
+
+<div n:if="!$editable" class="alert theme-secondary" role="alert">
+    <i class="bi bi-lock-fill me-1"></i> {=t('role.view.only', 'staff')}
+</div>
+
+{* "Start from another role" (new roles only): reloads the form with that role's permissions ticked *}
+<form n:if="$isNew" method="get" action="{$base}new/" class="mb-3">
+    <div class="input-group input-group-sm" style="max-width: 24rem;">
+        <label class="input-group-text" for="copy">{=t('role.copy.label', 'staff')}</label>
+        <select class="form-control" id="copy" name="copy" data-auto-submit>
+            <option value="0">{=t('role.copy.none', 'staff')}</option>
+            <option n:foreach="$copyRoles as $c" value="{$c['id']}" n:attr="selected => (int) $c['id'] === $copyId">{$c['name']}</option>
+        </select>
+    </div>
+</form>
+
+<form method="post" action="{$isNew ? $base . 'new/' : $base . 'edit/' . $role['id'] . '/'}">
+    <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+    <input type="hidden" name="perm_sent" value="1">
+
+    {* ---- Details ---- *}
+    <div class="card border-0 shadow-sm rounded-4 mb-3">
+        <div class="card-body p-4">
+            <h6 class="fw-bold mb-3">{=t('role.details', 'staff')}</h6>
+            <div class="row g-3">
+                <div class="md:col-6">
+                    <label for="r_name" class="form-label small fw-bold">{=t('role.name', 'staff')}</label>
+                    <input type="text" class="form-control" id="r_name" name="name" maxlength="50" value="{$role['name']}" required n:attr="disabled => !$editable">
+                </div>
+                <div class="md:col-3">
+                    <label for="r_sort" class="form-label small fw-bold">{=t('role.sort', 'staff')}</label>
+                    <input type="number" class="form-control" id="r_sort" name="staff_sort" min="0" max="255" value="{$role['staff_sort']}" n:attr="disabled => !$editable">
+                </div>
+                <div class="md:col-3 d-flex align-items-end">
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <div class="switch">
+                            <input type="checkbox" role="switch" switch id="r_public" name="staff_public" value="yes"
+                                   n:attr="checked => $role['staff_public'] === 'yes', disabled => !$editable">
+                        </div>
+                        <label class="small fw-bold" for="r_public">{=t('public.staff.page', 'staff')}</label>
+                    </div>
+                </div>
+                <div class="md:col-6">
+                    <label for="r_prefix" class="form-label small fw-bold">{=t('role.prefix', 'staff')}</label>
+                    <input type="text" class="form-control font-monospace" id="r_prefix" name="prefix" maxlength="500" value="{$role['prefix']}" n:attr="disabled => !$editable">
+                </div>
+                <div class="md:col-6">
+                    <label for="r_suffix" class="form-label small fw-bold">{=t('role.suffix', 'staff')}</label>
+                    <input type="text" class="form-control font-monospace" id="r_suffix" name="suffix" maxlength="500" value="{$role['suffix']}" n:attr="disabled => !$editable">
+                </div>
+                <div class="col-12 form-text">
+                    {=t('role.markup.help', 'staff', ['%tags%' => 'b i u em strong small span', '%example%' => '<span style="color:crimson">', '%suffix%' => '</span>'])}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {* ---- Permissions ---- *}
+    <h6 class="fw-bold mb-2">{=t('role.permissions.heading', 'staff')}</h6>
+    <p class="small fg-2">{=t('role.permissions.help', 'staff')}</p>
+
+    <div class="row g-3">
+        <div n:foreach="$groups as $category => $items" class="col-12 xl:col-6">
+            <div class="card border-0 shadow-sm rounded-4 h-100 perm-group">
+                <div class="card-header bg-transparent border-0 d-flex align-items-center justify-content-between pt-3">
+                    <span class="fw-semibold">{$category}</span>
+                    <span n:if="$editable" class="small">
+                        <button type="button" class="btn-link btn-sm p-0 text-decoration-none" data-check-all="1">{=t('all', 'staff')}</button>
+                        <span class="fg-2">/</span>
+                        <button type="button" class="btn-link btn-sm p-0 text-decoration-none" data-check-all="0">{=t('none', 'staff')}</button>
+                    </span>
+                </div>
+                <div class="card-body pt-0">
+                    <div n:foreach="$items as $p" class="d-flex align-items-center gap-2 py-1">
+                        <div class="switch">
+                            <input type="checkbox" role="switch" switch name="perm[]" value="{$p['perm_key']}" id="p_{$p['id']}"
+                                   n:attr="checked => $p['checked'], disabled => !$editable || !$p['grantable']">
+                        </div>
+                        <label for="p_{$p['id']}">
+                            {$p['label']}
+                            <code class="small fg-2 ms-1">{$p['perm_key']}</code>
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div n:if="$editable" class="mt-4">
+        <button type="submit" class="btn-solid theme-primary rounded-pill px-4">
+            <i class="bi bi-check-lg me-1"></i> {=t($isNew ? 'role.create' : 'role.save', 'staff')}
+        </button>
+        <span n:if="$isOwnRole" class="small fg-2 ms-2">
+            {=t('role.self.lockout', 'staff')}
+        </span>
+    </div>
+</form>
+
+{/if}

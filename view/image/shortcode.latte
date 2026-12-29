@@ -1,0 +1,26 @@
+{default $filename = ''}
+{default $url = ''}
+{default $thumbUrl = ''}
+{default $title = ''}
+{default $caption = ''}
+{default $isSpoiler = false}
+{default $widthAttr = ''}
+{default $heightAttr = ''}
+<figure class="figure d-inline-block my-2 p-2 bg-1 border rounded shadow-sm gallery-shortcode-figure">
+    <div n:class="'position-relative overflow-hidden rounded', $isSpoiler ? 'jh-img-spoiler'">
+        <a href="{$url}" class="glightbox" data-type="image" data-gallery="post-images" data-title="{$title}" data-description="{$caption}">
+            <img src="{$thumbUrl}" alt="{$title ?: $filename}" loading="lazy" class="figure-img img-fluid rounded mb-0"{$widthAttr|noescape}{$heightAttr|noescape}>
+        </a>
+        {if $isSpoiler}
+        <button type="button" class="btn btn-sm btn-dark jh-spoiler-reveal" data-action="gallery-spoiler-toggle">
+            <i class="bi bi-eye me-1" aria-hidden="true"></i>Spoiler / NSFW — Click to Reveal
+        </button>
+        {/if}
+    </div>
+    {if $title !== '' || $caption !== ''}
+    <figcaption class="figure-caption mt-2 text-start">
+        {if $title !== ''}<strong class="d-block">{$title}</strong>{/if}
+        {if $caption !== ''}<span class="small">{$caption}</span>{/if}
+    </figcaption>
+    {/if}
+</figure>

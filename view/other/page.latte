@@ -1,0 +1,7 @@
+{block content}
+{embed '../main/frame.latte', caption: $blocktitle, icon: $icon}
+    {block body}
+        {=$content|noescape}
+    {/block}
+{/embed}
+{/block}

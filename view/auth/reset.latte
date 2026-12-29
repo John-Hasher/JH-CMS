@@ -1,0 +1,56 @@
+{var $title = t('reset.pass','auth')}
+{block content}
+{embed '../main/frame.latte', caption: $title}
+{block body}
+{if $submit}
+    <p class="pt-3 mb-3">{$submit}</p>
+{else}
+    <div n:if="$error" class="alert theme-danger mb-3" role="alert">{$error}</div>
+    <div class="alert theme-warning mb-3" role="alert">
+        {=t('requirement.password',domain:'auth')}
+    </div>
+    <form action="/account/reset/" method="POST">
+        <input type="hidden" name="{$csrf_key}" value="{$csrf_token}">
+        <input type="hidden" name="token" value="{$token}">
+        <div class="mb-3" style="max-width: 42em;">
+            <label class="form-label fw-bold" for="password">
+                {=t('new.password',domain:'auth')}
+            </label>
+            <div class="input-group">
+                <input type="password" id="password" name="password" class="form-control" autocomplete="new-password" required>
+                <button class="btn-outline theme-secondary" type="button" data-action="toggle-pass" data-target="password">{=t('show.btn', 'auth')}</button>
+            </div>
+            <div class="mt-2">
+                <div class="progress" style="height: 6px;">
+                    <div id="strengthBar" class="progress-bar" role="progressbar"></div>
+                </div>
+                <small id="strengthText" class="fg-2"></small>
+            </div>
+        </div>
+        <div class="mb-3" style="max-width: 42em;">
+            <label class="form-label fw-bold" for="confirm_password">
+                {=t('confirm.password',domain:'auth')}
+            </label>
+            <div class="input-group">
+                <input type="password" id="confirm_password" name="confirm_password" class="form-control" autocomplete="new-password" required>
+                <button class="btn-outline theme-secondary" type="button" data-action="toggle-pass" data-target="confirm_password">{=t('show.btn', 'auth')}</button>
+            </div>
+        </div>
+        <button type="submit" class="btn-solid theme-primary py-2">
+            {=t('update.password',domain:'auth')}
+        </button>
+    </form>
+{/if}
+{/block}
+{/embed}
+{/block}
+{block js}
+const password = document.getElementById('password');
+const strengthBar = document.getElementById('strengthBar');
+const strengthText = document.getElementById('strengthText');
+if (password && strengthBar && strengthText) {
+    password.addEventListener('input', function(){
+        passStrength(password, strengthBar, strengthText);
+    });
+}
+{/block}

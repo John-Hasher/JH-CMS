@@ -1,0 +1,56 @@
+{var $title = t('home', 'common')}
+
+{block content}
+
+    {* Quick-access filter strip *}
+    <div n:if="$site_config['torrents_enabled'] ?? true" class="home-quick-strip d-flex align-items-center gap-2 overflow-x-auto pb-2 mb-3">
+        <a href="/search/" class="btn-solid theme-primary btn-sm rounded-pill text-nowrap">
+            <i class="bi bi-fire me-1" aria-hidden="true"></i>Browse All
+        </a>
+        <a href="/requests/" class="btn-outline theme-secondary btn-sm rounded-pill text-nowrap">
+            <i class="bi bi-megaphone me-1" aria-hidden="true"></i>Requests
+        </a>
+        <a href="/collections/" class="btn-outline theme-secondary btn-sm rounded-pill text-nowrap">
+            <i class="bi bi-collection-play me-1" aria-hidden="true"></i>Collections
+        </a>
+        <a n:if="$site_config['rss_enabled'] ?? true" href="/rss/" class="btn-outline theme-secondary btn-sm rounded-pill text-nowrap">
+            <i class="bi bi-rss fg-warning me-1" aria-hidden="true"></i>RSS
+        </a>
+        {foreach nav_categories() as $hqCol}
+            {foreach $hqCol as $hqCat}
+                <a href="/category/{$hqCat['name']|lower|replace:' ', ''|escapeUrl}/" class="btn-outline theme-secondary btn-sm rounded-pill text-nowrap">
+                    <i class="bi bi-{$hqCat['icon']} me-1" aria-hidden="true"></i>{$hqCat['name']}
+                </a>
+            {/foreach}
+        {/foreach}
+    </div>
+
+    {* Shoutbox: output of the legacy shoutbox.php, captured in the controller *}
+    {if $shoutbox !== null}
+        {embed '../main/frame.latte', caption: t('shoutbox', 'common')}
+            {block body}
+                {$shoutbox|noescape}
+                <small class="fg-2">{=t('shoutbox.refresh', 'common', ['%seconds%' => 5])}</small>
+            {/block}
+        {/embed}
+    {/if}
+{*
+    {embed '../main/frame.latte', caption: t('latest.torrents', 'common')}
+        {block body}
+            {if $torrent_state === 'members_only'}
+                <div class="text-center fw-bold py-5">{=t('browse.members.only', 'common')}</div>
+            {elseif $torrent_state === 'error'}
+                <div class="alert alert-warning mb-0">{=t('search.unavailable', 'common')}</div>
+            {elseif $torrent_state === 'empty'}
+                <div class="f-border">
+                    <div class="f-cat" style="width: 100%;">{=t('nothing.found', 'common')}</div>
+                    <div>{=t('no.uploads', 'common')}</div>
+                </div>
+            {else}
+                {$torrent_table|noescape}
+            {/if}
+        {/block}
+    {/embed}
+*}
+
+{/block}

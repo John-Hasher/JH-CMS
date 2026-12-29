@@ -1,0 +1,44 @@
+{block content}
+{include '../main/_breadcrumb.latte',
+    ariaLabel: t('breadcrumb', 'common'),
+    class: 'small mb-3 text-break',
+    items: [
+        ['label' => t('title', 'community'), 'url' => '/community/'],
+        ['label' => $forum['name'], 'url' => '/community/' . $forum['slug'] . '/'],
+        ['label' => $topic['subject'], 'url' => $backUrl],
+        ['label' => $title],
+    ]
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h4 class="fw-bold m-0">{$title}</h4>
+    <a href="{$backUrl}" class="btn-outline theme-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i>{=t('back.to.topic', 'community')}
+    </a>
+</div>
+
+<div n:if="$error" class="alert alert-danger" role="alert">{$error}</div>
+
+<form method="post" enctype="multipart/form-data" action="{$action}" class="vstack gap-3">
+    <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+    <div n:if="$showSubject ?? true">
+        <label for="topic-subject" class="form-label">{=t('title.field', 'community')}</label>
+        <input id="topic-subject" name="subject" type="text" class="form-control" maxlength="260" required value="{$subject}">
+    </div>
+    <div>
+        <label for="body" class="form-label">{=t('message', 'community')}</label>
+        {$bodyEditor|noescape}
+    </div>
+    {include '../main/_attachment_input.latte',
+        attachmentsEnabled: $attachmentsEnabled ?? false,
+        attachmentMaxMb: $attachmentMaxMb ?? 15,
+        attachmentMaxCount: $attachmentMaxCount ?? 3,
+        existingAttachments: $existingAttachments ?? [],
+        attachmentInputId: 'post-edit-attachments'
+    }
+    <div class="d-flex justify-content-end gap-2">
+        <a href="{$backUrl}" class="btn-outline theme-secondary">{=t('topic.edit.cancel', 'community')}</a>
+        <button type="submit" class="btn-solid theme-primary"><i class="bi bi-check2 me-1"></i>{=t('topic.edit.save', 'community')}</button>
+    </div>
+</form>
+{/block}

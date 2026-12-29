@@ -1,0 +1,113 @@
+<div class="card border rounded-3 mb-3">
+    <div class="card-body py-3 d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div>
+            <div class="d-flex align-items-center gap-2">
+                <span class="fw-semibold">JSON API Access</span>
+                <span n:class="'badge badge-subtle', ($apiEnabled ?? true) ? 'theme-success' : 'theme-danger'">
+                    {($apiEnabled ?? true) ? 'Enabled' : 'Disabled'}
+                </span>
+            </div>
+            <div class="small fg-2">Globally enable or disable <code>/api/v1/*</code> endpoints and new API key requests for all users.</div>
+        </div>
+        <form method="post" action="{$base}toggle-api/" class="d-flex align-items-center gap-3">
+            <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+            <label class="d-inline-flex align-items-center gap-2 mb-0" for="toggle-api-enabled">
+                <span class="switch">
+                    <input type="checkbox" role="switch" switch id="toggle-api-enabled" name="api_enabled" value="1" {if $apiEnabled ?? true}checked{/if}>
+                </span>
+                <span class="small fw-medium">Enable API</span>
+            </label>
+            <button type="submit" class="btn-solid theme-primary btn-sm">Save</button>
+        </form>
+    </div>
+</div>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <nav class="nav nav-pills" aria-label="API request status">
+        <a n:foreach="['all' => 'All', 'pending' => 'Pending', 'approved' => 'Approved', 'rejected' => 'Rejected', 'revoked' => 'Revoked'] as $st => $label"
+           href="{$base}?status={$st}&q={$q|escapeUrl}"
+           n:class="'nav-link', $status === $st ? 'active'">
+            {$label} <span class="badge badge-subtle theme-secondary ms-1">{$counts[$st] ?? 0}</span>
+        </a>
+    </nav>
+    <a href="{$base}export/?status={$status}&q={$q|escapeUrl}" class="btn-outline theme-secondary btn-sm">
+        <i class="bi bi-filetype-csv me-1" aria-hidden="true"></i>{=t('export.csv', 'staff')}
+    </a>
+</div>
+
+<form method="get" action="{$base}" class="d-flex flex-wrap gap-2 mb-3">
+    <input type="hidden" name="status" value="{$status}">
+    <input type="search" name="q" value="{$q}" class="form-control" style="max-width: 320px;" placeholder="Search username, app, reason...">
+    <button type="submit" class="btn-outline theme-primary">Search</button>
+</form>
+
+<div class="table-responsive border rounded-3">
+    <table class="table table-hover align-middle mb-0">
+        <thead>
+            <tr class="small fg-2">
+                <th class="ps-3">ID</th>
+                <th>User</th>
+                <th>Application &amp; Reason</th>
+                <th>Scopes</th>
+                <th>Status &amp; Review</th>
+                <th class="pe-3 text-end">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr n:foreach="$rows as $r">
+                <td class="ps-3">#{$r['id']}</td>
+                <td><strong>{$r['username'] ?: ('User #' . $r['user_id'])}</strong></td>
+                <td style="max-width: 340px;">
+                    <div class="fw-semibold">{$r['app_name']}</div>
+                    <div class="small fg-2 text-break">{$r['reason']}</div>
+                    <div class="small fg-2 mt-1">Requested: {$r['created_at']}</div>
+                </td>
+                <td><span class="badge badge-subtle theme-secondary font-monospace">{$r['scopes']}</span></td>
+                <td>
+                    <span n:class="'badge badge-subtle',
+                        $r['status'] === 'approved' ? 'theme-success' :
+                        ($r['status'] === 'pending' ? 'theme-warning' : 'theme-danger')">
+                        {$r['status']|firstUpper}
+                    </span>
+                    <div n:if="!empty($r['key_prefix'])" class="small font-monospace fg-2 mt-1">{$r['key_prefix']}...</div>
+                    <div n:if="$r['status'] === 'approved' && isset($r['request_count'])" class="small fg-2">
+                        <i class="bi bi-activity me-1" aria-hidden="true"></i>{number_format((int) $r['request_count'])} requests
+                    </div>
+                    <div n:if="!empty($r['reviewer_name'])" class="small fg-2">By {$r['reviewer_name']} ({$r['reviewed_at']})</div>
+                    <div n:if="!empty($r['review_note'])" class="small fg-2 fst-italic">{$r['review_note']}</div>
+                </td>
+                <td class="pe-3 text-end">
+                    {if $r['status'] === 'pending'}
+                    <div class="d-flex flex-column gap-1 align-items-end">
+                        <form method="post" action="{$base}approve/" class="d-flex gap-1">
+                            <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                            <input type="hidden" name="request_id" value="{$r['id']}">
+                            <input type="text" name="note" class="form-control form-control-sm" style="width: 150px;" placeholder="Optional note">
+                            <button type="submit" class="btn-solid theme-success btn-sm">Approve</button>
+                        </form>
+                        <form method="post" action="{$base}reject/" class="d-flex gap-1">
+                            <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                            <input type="hidden" name="request_id" value="{$r['id']}">
+                            <input type="text" name="note" class="form-control form-control-sm" style="width: 150px;" placeholder="Rejection reason">
+                            <button type="submit" class="btn-outline theme-danger btn-sm">Reject</button>
+                        </form>
+                    </div>
+                    {elseif $r['status'] === 'approved' && !empty($r['key_id']) && !empty($r['key_active'])}
+                    <form method="post" action="{$base}revoke/" data-confirm="Revoke this active API key?">
+                        <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                        <input type="hidden" name="key_id" value="{$r['key_id']}">
+                        <button type="submit" class="btn-outline theme-danger btn-sm">Revoke Key</button>
+                    </form>
+                    {else}
+                    <span class="small fg-2">—</span>
+                    {/if}
+                </td>
+            </tr>
+            <tr n:if="!$rows">
+                <td colspan="6" class="text-center py-4 fg-2">No API key requests found.</td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+{include '../../main/_pager.latte', page: $page, pages: $pages, total: $total, prevUrl: $base . '?status=' . $status . '&q=' . rawurlencode($q) . '&page=' . ($page - 1), nextUrl: $base . '?status=' . $status . '&q=' . rawurlencode($q) . '&page=' . ($page + 1), unit: 'records', ariaLabel: 'API key request pages'}

@@ -1,0 +1,65 @@
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <h4 class="fw-bold m-0"><i class="bi bi-file-earmark-text fg-primary me-2"></i>{=t('logs.title', 'staff')}</h4>
+    <span class="small fg-secondary">{=t('logs.sensitive', 'staff')}</span>
+</div>
+
+<div n:if="!$channels" class="alert theme-secondary" role="status">{=t('logs.no.channels', 'staff')}</div>
+
+<div n:if="$channels" class="card shadow-sm rounded-4 mb-3">
+    <div class="card-body">
+        <form method="get" action="{$base}" class="row g-2 align-items-end mb-3">
+            <div class="col-12 md:col-6">
+                <label for="log-channel" class="form-label">{=t('logs.channel', 'staff')}</label>
+                <select id="log-channel" name="channel" class="form-control">
+                    <option n:foreach="$channels as $option" value="{$option}" n:attr="selected: $option === $channel">{$option}</option>
+                </select>
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn-outline theme-secondary">{=t('logs.open.channel', 'staff')}</button>
+            </div>
+        </form>
+
+        <form n:if="$files" method="get" action="{$base}" class="row g-2 align-items-end">
+            <input type="hidden" name="channel" value="{$channel}">
+            <div class="col-12 md:col-5">
+                <label for="log-file" class="form-label">{=t('logs.file', 'staff')}</label>
+                <select id="log-file" name="file" class="form-control">
+                    <option n:foreach="$files as $option" value="{$option}" n:attr="selected: $option === $filename">{$option}</option>
+                </select>
+            </div>
+            <div class="col-12 md:col-5">
+                <label for="log-search" class="form-label">{=t('logs.filter', 'staff')}</label>
+                <input type="search" id="log-search" name="q" value="{$q}" class="form-control" maxlength="128">
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn-solid theme-primary"><i class="bi bi-search me-1" aria-hidden="true"></i>{=t('search', 'staff')}</button>
+            </div>
+        </form>
+        <div n:if="!$files" class="small fg-secondary" role="status">{=t('logs.no.files', 'staff')}</div>
+    </div>
+</div>
+
+<div n:if="$files" class="card shadow-sm rounded-4">
+    <div class="card-header d-flex flex-wrap justify-content-between gap-2">
+        <span class="fw-semibold text-break">{$filename}</span>
+        <span class="small fg-secondary">{=t('logs.matches', 'staff', ['%count%' => $logResult['total']])}</span>
+    </div>
+    <div class="card-body">
+        <p n:if="!$logResult['results']" class="fg-secondary mb-0">{=t('logs.no.matches', 'staff')}</p>
+        <pre n:foreach="$logResult['results'] as $line" class="small bg-1 border rounded-3 p-2 mb-2" style="white-space:pre-wrap;overflow-wrap:anywhere;">{$line}</pre>
+    </div>
+</div>
+
+{if $files}
+{include '../../main/_pager.latte',
+    page: $logResult['page'],
+    pages: $logResult['pages'],
+    alwaysShow: true,
+    prevLabel: t('newer', 'staff'),
+    nextLabel: t('older', 'staff'),
+    summary: t('logs.page', 'staff', ['%page%' => $logResult['page'], '%pages%' => $logResult['pages']]),
+    ariaLabel: t('logs.pages', 'staff'),
+    prevUrl: $base . '?channel=' . rawurlencode((string) $channel) . '&file=' . rawurlencode((string) $filename) . '&q=' . rawurlencode((string) $q) . '&page=' . ($logResult['page'] - 1),
+    nextUrl: $base . '?channel=' . rawurlencode((string) $channel) . '&file=' . rawurlencode((string) $filename) . '&q=' . rawurlencode((string) $q) . '&page=' . ($logResult['page'] + 1)
+}
+{/if}

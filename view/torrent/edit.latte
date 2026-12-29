@@ -1,0 +1,167 @@
+{block vendor_styles}
+<link rel="stylesheet" href="{=asset('/static/css/tom-select.bootstrap5.min.css')}">
+{/block}
+{block content}
+<div class="card shadow-sm border-0 mb-4">
+    <div class="card-body p-4">
+        <div class="d-flex justify-content-between align-items-start gap-3 mb-3">
+            <h5 class="fw-bold m-0 text-break">
+                <i class="bi bi-pencil-square me-1 text-primary"></i> {t('edit.torrent', 'torrent')} {$t->name()}
+            </h5>
+            <button type="button" class="btn-solid theme-danger btn-sm flex-shrink-0" data-bs-toggle="dialog" data-bs-target="#deletepost">
+                <i class="bi bi-trash"></i> {t('delete.btn', 'common')}
+            </button>
+        </div>
+
+        {if $errors}
+            <div class="alert theme-danger p-2 mb-3" role="alert">
+                {foreach $errors as $e}{$e}{sep}<br>{/sep}{/foreach}
+            </div>
+        {/if}
+
+        <form method="post" name="edittorrent" enctype="multipart/form-data">
+            <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+            <input type="hidden" name="action" value="edit">
+
+            <div class="row mb-3">
+                <div class="col-12 md:col-8">
+                    <label for="Tname" class="form-label fw-bold">{t('torrent.name', 'torrent')}</label>
+                    <input class="form-control" id="Tname" name="name" type="text" value="{$name}" required>
+                </div>
+            </div>
+
+            <div class="row mb-3">
+                <div class="col-12 md:col-8">
+                    <label for="stag" class="form-label fw-bold">{t('search.tags', 'torrent')}</label>
+                    <span class="ms-1" data-bs-toggle="tooltip" data-bs-placement="right" title="{t('search.tag.info', 'torrent')}">
+                        <i class="bi bi-question"></i>
+                    </span>
+                    <input class="form-control" type="text" name="stags" id="stag" value="{$searchTags}">
+                </div>
+            </div>
+
+            <div class="row mb-3">
+                <div class="col-12 md:col-4">
+                    <label for="category" class="form-label fw-bold">{t('cat', 'torrent')}</label>
+                    {$catDropdown|noescape}
+                </div>
+
+                <div class="col-12 md:col-4" id="imdbb" {if $imdbHidden}style="display:none;"{/if}>
+                    <label for="imdb" class="form-label fw-bold">{t('imdb.id', 'torrent')}</label>
+                    <span class="ms-1" data-bs-toggle="tooltip" data-bs-placement="right" title="{t('imdb.info', 'torrent')}">
+                        <i class="bi bi-question"></i>
+                    </span>
+                    <input class="form-control" id="imdb" name="imdb" type="text" inputmode="numeric"
+                           maxlength="12" pattern="(?:tt)?[0-9]{l}1,12{r}" placeholder="e.g. 0068646 or tt0068646" value="{$imdb}">
+                </div>
+            </div>
+
+            <div class="row mb-3">
+                <div class="col-12 md:col-8 d-flex flex-wrap gap-4">
+                    {if $editTorrents}
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="switch">
+                                <input type="checkbox" id="visible" name="visible" value="yes" role="switch" switch {if $visible === 'yes'}checked{/if}>
+                            </div>
+                            <label class="fw-bold" for="visible">
+                                {t('visibility', 'torrent')}
+                                <span class="ms-1" data-bs-toggle="tooltip" title="{t('visibility.help', 'torrent')}"><i class="bi bi-question"></i></span>
+                            </label>
+                        </div>
+                    {/if}
+
+                    {if $anonAllowed}
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="switch">
+                                <input type="checkbox" id="anon" name="anon" value="yes" role="switch" switch {if $anon === 'yes'}checked{/if}>
+                            </div>
+                            <label class="fw-bold" for="anon">
+                                {t('anon.upload', 'torrent')}
+                                <span class="ms-1" data-bs-toggle="tooltip" title="{t('anon.info', 'torrent')}"><i class="bi bi-question"></i></span>
+                            </label>
+                        </div>
+                    {/if}
+                </div>
+            </div>
+
+            {if $editTorrents}
+            <div class="row mb-3 g-3">
+                <div class="col-12 md:col-4">
+                    <label for="featured_until" class="form-label fw-bold">
+                        <i class="bi bi-star-fill fg-warning me-1" aria-hidden="true"></i>Featured Until
+                    </label>
+                    <input class="form-control" id="featured_until" name="featured_until" type="datetime-local" value="{$featuredUntil ?? ''}">
+                    <div class="form-text">Leave blank to remove Featured badge.</div>
+                </div>
+                <div class="col-12 md:col-4">
+                    <label for="freeleech_until" class="form-label fw-bold">
+                        <i class="bi bi-gift-fill fg-success me-1" aria-hidden="true"></i>Freeleech Until
+                    </label>
+                    <input class="form-control" id="freeleech_until" name="freeleech_until" type="datetime-local" value="{$freeleechUntil ?? ''}">
+                    <div class="form-text">Leave blank to remove Freeleech badge.</div>
+                </div>
+            </div>
+            {/if}
+
+            <div class="row mb-3">
+                <div class="col-12 mb-3">
+                    <label for="descr" class="form-label fw-bold">{t('descr', 'torrent')}</label>
+                    {$descrBox|noescape}
+                </div>
+                <div class="col-12">
+                    <label for="mediainfo" class="form-label fw-bold">{t('mediainfo.label', 'torrent')}</label>
+                    <textarea class="form-control font-monospace small" id="mediainfo" name="mediainfo" rows="6" placeholder="{t('mediainfo.help', 'torrent')}">{$mediainfo}</textarea>
+                    <label for="nfo_file" class="form-label small fg-2 mt-2 mb-1">{t('mediainfo.nfo.upload', 'torrent')}</label>
+                    <input class="form-control form-control-sm" id="nfo_file" name="nfo_file" type="file" accept=".nfo,.txt,.log">
+                    <button type="submit" name="submit" value="yes" class="btn-solid theme-primary mt-3">
+                        <i class="bi bi-floppy-disk me-2"></i>{t('save.btn', 'torrent')}
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+{* Delete modal *}
+<dialog class="dialog dialog-md" id="deletepost" data-bs-backdrop="static" data-bs-keyboard="false" aria-labelledby="deletepostm">
+    <form name="delete" enctype="multipart/form-data" method="post">
+        <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+        <input type="hidden" name="action" value="delete">
+        <div class="dialog-header">
+            <h5 class="dialog-title" id="deletepostm"><i class="bi bi-trash"></i> {t('delete.btn', 'common')}</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="dialog" aria-label="{t('close', 'common')}"></button>
+        </div>
+        <div class="dialog-body">
+                    <div class="alert theme-warning" role="alert">
+                        {t('delete.akn', 'torrent')}
+                    </div>
+                    <div class="row">
+                        <div class="col-12 md:col-8">
+                            <label for="reason" class="form-label fw-bold">{t('reason', 'common')}</label>
+                            <input class="form-control" id="reason" name="reason" type="text" required>
+                        </div>
+                        {if $editTorrents}
+                            <div class="col-12 md:col-10 mt-2">
+                                <div class="alert theme-danger" role="alert">
+                                    <label class="d-flex align-items-start gap-2" for="harddel">
+                                        <input class="check mt-1" type="checkbox" value="yes" id="harddel" name="harddel">
+                                        <span>{t('delete.hard.akn', 'torrent')|noescape}</span>
+                                    </label>
+                                </div>
+                            </div>
+                        {/if}
+                    </div>
+        </div>
+        <div class="dialog-footer">
+            <button type="button" class="btn-outline theme-secondary" data-bs-dismiss="dialog"><i class="bi bi-x-lg"></i> {t('close', 'common')}</button>
+            <button name="delete" type="submit" value="yes" class="btn-solid theme-danger"><i class="bi bi-trash"></i> {t('delete', 'common')}</button>
+        </div>
+    </form>
+</dialog>
+{/block}
+{block js}
+{include '_select_js.latte', catId: 'type', imdbJson: $imdbJson}
+{/block}
+{block page_scripts}
+<script src="{=asset('/static/js/tom-select.complete.js')}" nonce="{$csp_nonce ?? null}"></script>
+{/block}

@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+
+    services:
+      mariadb:
+        image: mariadb:11
+        env:
+          MARIADB_DATABASE: jh_test
+          MARIADB_USER: jh
+          MARIADB_PASSWORD: jh_secret
+          MARIADB_ROOT_PASSWORD: root_secret
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup PHP 8.5
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: pdo_mysql, sodium, gd, mbstring, intl, openssl, fileinfo, zip
+          tools: composer:v2
+          coverage: none
+
+      - name: Cache Composer dependencies
+        uses: actions/cache@v4
+        with:
+          path: backend/vendor
+          key: composer-${{ runner.os }}-php85-${{ hashFiles('backend/composer.lock') }}
+          restore-keys: |
+            composer-${{ runner.os }}-php85-
+
+      - name: Install Composer dependencies
+        run: composer install --working-dir=backend --no-dev --no-interaction --prefer-dist
+
+      - name: Prepare test environment & database schema
+        run: |
+          APP_KEY="base64:$(php -r 'echo base64_encode(random_bytes(32));')"
+          cat > backend/DB.env <<EOF
+          DB_HOST=127.0.0.1
+          DB_USER=jh
+          DB_PASS=jh_secret
+          DB_NAME=jh_test
+          DB_EXT=mysql
+          DB_CHARSET=utf8mb4
+          APP_DEBUG=false
+          APP_KEY=${APP_KEY}
+          EOF
+          mysql -h 127.0.0.1 -u jh -pjh_secret jh_test < database/schema.sql
+
+      - name: PHP syntax lint
+        run: |
+          find backend/app backend/pages bin assets -type f -name '*.php' -print0 \
+            | xargs -0 -n1 -P4 php -l > /dev/null
+          php -l backend/bootstrap.php
+          php -l public_html/index.php
+
+      - name: Composer security audit
+        run: composer audit --working-dir=backend --no-dev --no-interaction

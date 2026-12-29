@@ -1,0 +1,65 @@
+<section n:if="$isOwner && $trackedTasks" class="profile-tracker mb-4">
+    <div class="mb-3">
+        <h2 class="h5 fw-bold m-0 d-flex align-items-center">
+            <i class="bi bi-list-check fg-primary me-2"></i>
+            {=t('achievements.task.tracker', 'account')}
+        </h2>
+        <small class="fg-2">{=t('achievements.task.tracker.help', 'account')}</small>
+    </div>
+
+    <div class="row g-3">
+        <div n:foreach="$trackedTasks as $tt" class="col-12 md:col-6">
+            <article class="profile-task h-100">
+                <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                    <strong>{$tt['name']}</strong>
+                    <span n:class="'profile-task-state', $tt['completed'] ? 'profile-task-state--done' : 'profile-task-state--active'">
+                        {$tt['completed'] ? 'Completed' : 'In Progress'}
+                    </span>
+                </div>
+                <p class="small fg-2 mb-2">{$tt['description']}</p>
+                <div class="progress mb-2" style="height: 6px;">
+                    <div n:class="'progress-bar', $tt['completed'] ? 'bg-success' : 'bg-primary'" role="progressbar"
+                        style="width: {$tt['percent']}%;" aria-valuenow="{$tt['percent']}" aria-valuemin="0" aria-valuemax="100"></div>
+                </div>
+                <div class="d-flex justify-content-between align-items-center small fg-2">
+                    <span>{$tt['progress_label']}</span>
+                    <span>{$tt['percent']}%</span>
+                </div>
+            </article>
+        </div>
+    </div>
+</section>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h5 class="fw-bold mb-1">{=t('reputation.history', 'account')}</h5>
+        <div class="fg-2">{$reputationTotal} points · {$reputationTitle}</div>
+    </div>
+    <span class="small fg-2">{$reputationTotalEntries} entries</span>
+</div>
+
+<div class="table-responsive border rounded-3">
+    <table class="table table-hover align-middle mb-0">
+        <thead><tr class="small fg-2"><th class="ps-3">When</th><th>Action</th><th class="text-end">Points</th></tr></thead>
+        <tbody>
+            <tr n:foreach="$reputationEntries as $entry">
+                <td class="ps-3 text-nowrap">{\JH\Common\Time::timeTag($entry['created_at'])|noescape}</td>
+                <td>
+                    {$entry['action_label']}
+                    <div n:if="$entry['action'] === 'staff_adjustment' && !empty($entry['reason'])" class="small fg-2">{$entry['reason']}</div>
+                </td>
+                <td n:class="'text-end pe-3 fw-semibold', (int) $entry['points'] < 0 ? text-danger : text-success">{(int) $entry['points'] > 0 ? '+' : ''}{(int) $entry['points']}</td>
+            </tr>
+            <tr n:if="!$reputationEntries"><td colspan="3" class="text-center fg-2 py-4">No reputation history.</td></tr>
+        </tbody>
+    </table>
+</div>
+
+{include '../../../main/_pager.latte',
+    page: $reputationPage,
+    pages: $reputationTotalPages,
+    arrows: true,
+    ariaLabel: 'Reputation history pages',
+    prevUrl: $base . 'reputation/' . ($reputationPage - 1) . '/',
+    nextUrl: $base . 'reputation/' . ($reputationPage + 1) . '/'
+}

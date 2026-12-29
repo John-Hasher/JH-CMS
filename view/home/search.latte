@@ -1,0 +1,177 @@
+{var $title = t('home', 'common')}
+{var $body_class = 'home-search-body'}
+{var $show_blocks = false}
+{default $show_nav = false}
+{default $show_md_block = false}
+{default $trending = []}
+
+{block head}
+<link rel="preload" as="image" href="/static/images/logo.png" fetchpriority="high">
+{/block}
+
+{block content}
+<div class="home-search-page">
+    <header class="home-search-topbar-wrap">
+        <div class="home-search-topbar">
+            <nav class="home-search-nav" aria-label="{=t('home', 'common')}">
+                <a class="home-search-home" href="/home/">
+                    <i class="bi bi-house-fill" aria-hidden="true"></i>
+                    <span>{=t('home', 'common')}</span>
+                </a>
+                <a n:if="$site_config['community_enabled'] ?? true" class="home-nav-link" href="/community/">
+                    <i class="bi bi-people-fill" aria-hidden="true"></i>
+                    <span>{=t('community', 'common')}</span>
+                </a>
+                <a n:if="$site_config['blog_enabled'] ?? true" class="home-nav-link" href="/blog/">
+                    <i class="bi bi-book" aria-hidden="true"></i>
+                    <span>{=t('blog', 'common')}</span>
+                </a>
+                <a class="home-nav-link" href="/faq/">
+                    <i class="bi bi-question-circle" aria-hidden="true"></i>
+                    <span>{=t('faq', 'common')}</span>
+                </a>
+                <a n:if="($CURUSER['id'] ?? 0) > 0 && ($site_config['torrents_enabled'] ?? true) && permission('torrents.upload')" class="home-nav-link home-nav-upload" href="/torrent/add/">
+                    <i class="bi bi-cloud-arrow-up-fill" aria-hidden="true"></i>
+                    <span>{=t('upload', 'common')}</span>
+                </a>
+            </nav>
+
+            <div class="home-search-account">
+                {include '../main/_theme_toggle.latte', class: 'home-icon-btn'}
+
+                {if ($CURUSER['id'] ?? 0) > 0}
+                    <div class="d-none md:d-block">
+                        {include '../main/_account_dropdown.latte', triggerId: 'homeAccountTrigger', menuId: 'homeAccountMenu', triggerClass: 'home-account-trigger', nameClass: 'home-account-name', avatarSize: 32, unreadCount: $unread}
+                    </div>
+                {else}
+                    <a class="home-login-link" href="/login/">{=t('login', 'common')}</a>
+                    <a n:if="$site_config['registration_enabled'] ?? true" class="btn-solid theme-primary btn-sm rounded-pill px-3" href="/register/">{=t('register', 'common')}</a>
+                {/if}
+            </div>
+        </div>
+    </header>
+
+    <div class="home-search-main">
+        <section class="home-hero" aria-label="{$site_config['SITENAME']}">
+            <div class="home-search-brand">
+                <span class="home-brand-mark">
+                    <img src="/static/images/logo.png" alt="" width="76" height="76" fetchpriority="high" decoding="async">
+                </span>
+                <div class="home-brand-copy">
+                    <h1>{$site_config['SITENAME']}</h1>
+                    <p n:if="!empty($site_config['description'])" class="home-search-tagline">{$site_config['description']}</p>
+                </div>
+            </div>
+
+            <div n:if="$site_config['search_enabled'] ?? true" class="search-wrapper home-search-wrapper">
+                <form action="/search/" id="search_form" method="get" role="search">
+                    <label class="visually-hidden" for="searchbar">{=t('search', 'common')}</label>
+                    <div class="search-box home-search-box">
+                        <i class="bi bi-search search-icon" aria-hidden="true"></i>
+                        <input type="search" class="search-input format-control home-search-input" id="searchbar" name="query"
+                               placeholder="{=t('search', 'common')}" spellcheck="false" autocorrect="off" autocomplete="off" autocapitalize="off" tabindex="1">
+                        <button type="button" class="home-search-clear search-clear-btn" aria-label="{=t('clear', 'common')}" title="{=t('clear', 'common')}">
+                            <i class="bi bi-x-lg" aria-hidden="true"></i>
+                        </button>
+                        <kbd class="home-search-kbd" aria-hidden="true">/</kbd>
+                        <button type="submit" class="btn-solid theme-primary home-search-submit" aria-label="{=t('search', 'common')}" title="{=t('search', 'common')}">
+                            <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                        </button>
+                        <div n:if="!empty($tags) || !empty($trending)" id="search-suggestions" class="suggestions home-search-suggestions">
+                            {if !empty($tags)}
+                                <div class="recent-searches">{=t('recent.search', 'common')}</div>
+                                {foreach $tags as $tag}
+                                    <a class="suggestion-item" href="/search/{$tag|escapeUrl}/">
+                                        <i class="bi bi-clock-history" aria-hidden="true"></i><span>{$tag}</span>
+                                    </a>
+                                {/foreach}
+                            {/if}
+                            {if !empty($trending)}
+                                <div class="recent-searches">{=t('trending', 'common')}</div>
+                                {foreach array_slice($trending, 0, 5) as $item}
+                                    <a class="suggestion-item" href="/search/{$item['query']|escapeUrl}/">
+                                        <i class="bi bi-graph-up-arrow" aria-hidden="true"></i><span>{$item['query']}</span>
+                                    </a>
+                                {/foreach}
+                            {/if}
+                        </div>
+                    </div>
+                </form>
+
+                <div n:if="!empty($trending)" class="home-trending-strip" aria-label="{=t('trending', 'common')}">
+                    <span class="home-trending-heading">
+                        <i class="bi bi-graph-up-arrow" aria-hidden="true"></i>
+                        <span>{=t('trending', 'common')}</span>
+                    </span>
+                    <div class="home-trending-list">
+                        <a n:foreach="$trending as $item"
+                           n:class="'home-trending-chip', $item['style'] !== 'auto' ? 'is-' . $item['style']"
+                           href="/search/{$item['query']|escapeUrl}/">
+                            <i class="bi {$item['icon']}" aria-hidden="true"></i>
+                            <span>{$item['query']}</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div n:if="!($site_config['search_enabled'] ?? true)" class="alert theme-warning w-100 mt-3 mb-0 mx-auto" style="max-width: 44rem;" role="status">
+                <i class="bi bi-search me-1" aria-hidden="true"></i>{=t('feature.search.disabled', 'common')}
+            </div>
+
+            <div n:if="$latestNews" id="homeNewsAlert" class="home-news-banner" role="status">
+                <div class="home-news-content">
+                    <span class="home-news-badge">
+                        <i class="bi bi-megaphone-fill" aria-hidden="true"></i>
+                        <span>{=t('latestnews', 'blocks')}</span>
+                    </span>
+                    <a class="home-news-title" href="{$latestNews['url']}">{$latestNews['title']}</a>
+                    <span class="home-news-time">&middot; {$latestNews['time']|noescape}</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="home-categories" aria-labelledby="homeCategoriesTitle">
+            <div class="home-section-heading">
+                <h2 id="homeCategoriesTitle">{=t('browse', 'common')}</h2>
+                <span class="home-categories-meta">{=count($list)}</span>
+            </div>
+            <div class="home-category-grid">
+                <a n:foreach="$list as $cat" class="home-category-card" href="/category/{$cat['slug']|escapeUrl}/">
+                    <div class="home-category-top">
+                        <span class="home-category-icon"><i class="bi bi-{$cat['icon']}" aria-hidden="true"></i></span>
+                        <span n:if="$cat['count'] > 0" class="home-category-badge">{=number_format($cat['count'])}</span>
+                    </div>
+                    <div class="home-category-body">
+                        <span class="home-category-name">{$cat['name']}</span>
+                        <span n:if="!empty($cat['subs'])" class="home-category-subs">{=implode(' · ', $cat['subs'])}</span>
+                    </div>
+                    <span class="home-category-foot" aria-hidden="true">
+                        <i class="bi bi-arrow-right home-category-arrow"></i>
+                    </span>
+                </a>
+            </div>
+        </section>
+    </div>
+</div>
+{/block}
+{block js}
+(function () {
+    var searchInput = document.getElementById('searchbar');
+    if (searchInput) {
+        document.addEventListener('keydown', function (e) {
+            if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                var active = document.activeElement;
+                var tag = active ? active.tagName : '';
+                if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (active && active.isContentEditable)) {
+                    return;
+                }
+                e.preventDefault();
+                searchInput.focus();
+                searchInput.select();
+            } else if (e.key === 'Escape' && document.activeElement === searchInput) {
+                searchInput.blur();
+            }
+        });
+    }
+})();
+{/block}

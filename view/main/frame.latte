@@ -1,0 +1,11 @@
+{* Extra frame inside a page (Template::beginFrame/endFrame):
+   {embed 'partials/frame.latte', caption: 'Latest', border: true}{block body}...{/block}{/embed} *}
+{default $caption = ''}
+{default $icon = ''}
+{default $border = true}
+<div class="content-frame mb-1">
+    <h4 n:if="$caption !== ''" n:class="'fs-lg fw-semibold', $border ? 'border-bottom pb-2 mb-3'">{if $icon !== ''}<i class="bi bi-{$icon}"></i>&nbsp;{/if}{$caption}</h4>
+    <div class="frame-body">
+        {block body}{/block}
+    </div>
+</div>

@@ -1,0 +1,13 @@
+{var $sriApp = sri('/static/js/app.min.js')}
+{var $sriHtmx = sri('/static/js/htmx.min.js')}
+<script type="module" nonce="{$csp_nonce ?? null}">
+	import * as bootstrap from {=json_encode(asset('/static/js/bootstrap.bundle.min.js'))|noescape};
+	window.bootstrap = bootstrap;
+</script>
+<script src="{=i18n_js($locale ?? 'en')}" defer nonce="{$csp_nonce ?? null}"></script>
+<script src="{=asset('/static/js/htmx.min.js')}" defer nonce="{$csp_nonce ?? null}" n:attr="integrity: $sriHtmx ?: null, crossorigin: $sriHtmx ? 'anonymous' : null"></script>
+<script src="{=asset('/static/js/app.min.js')}" defer nonce="{$csp_nonce ?? null}" n:attr="integrity: $sriApp ?: null, crossorigin: $sriApp ? 'anonymous' : null"></script>
+{if ($site_config['site_effect'] ?? 'none') !== 'none'}
+{var $sriEffects = sri('/static/js/effects.min.js')}
+<script src="{=asset('/static/js/effects.min.js')}" defer nonce="{$csp_nonce ?? null}" n:attr="integrity: $sriEffects ?: null, crossorigin: $sriEffects ? 'anonymous' : null"></script>
+{/if}

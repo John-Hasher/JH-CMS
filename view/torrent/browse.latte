@@ -1,0 +1,10 @@
+{block head}
+<link n:if="$rssEnabled ?? false" rel="alternate" type="application/rss+xml" title="{$catname} - RSS" href="{$rssUrl ?? '/rss/latest/'}">
+<link n:if="$rssEnabled ?? false" rel="alternate" type="application/atom+xml" title="{$catname} - Atom" href="{$atomUrl ?? '/atom/latest/'}">
+{/block}
+
+{block content}
+<section class="catalog-page" data-partial-root="catalog">
+    {include '_browse_content.latte'}
+</section>
+{/block}

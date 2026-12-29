@@ -1,0 +1,20 @@
+# Nginx security rules for JH
+# Include these inside your `server { ... }` block (before the PHP fastcgi location).
+
+# 1. Block public access to legacy, debug, and backup artifacts
+location ~* ^/(?:info\.php|test\.php|jh_v2351\.zip|shoutbox\.php)$ {
+    deny all;
+    return 403;
+}
+
+# 2. Block internal application, migration, cache, config, and import directories
+location ~* ^/(?:backend|database|cache|docs|exports|imports)/ {
+    deny all;
+    return 403;
+}
+
+# 3. Block hidden files and dotfiles (.env, .htaccess, .git, etc.)
+location ~ /\. {
+    deny all;
+    return 403;
+}

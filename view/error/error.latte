@@ -1,0 +1,11 @@
+{var $title = $title}
+{var $robots = 'NOINDEX, NOFOLLOW'}
+{var $show_blocks = false}
+
+{block content}
+    <div class="text-center py-5">
+        <h1 class="display-1">{$title ?? t('error', 'error')}</h1>
+        <p class="lead">{$message}</p>
+        <a href="/home/" class="btn-solid theme-primary">{=t('home', 'common')}</a>
+    </div>
+{/block}

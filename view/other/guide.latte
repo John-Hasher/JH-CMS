@@ -1,0 +1,23 @@
+{block content}
+{embed '../main/frame.latte', caption: $blocktitle, icon: $icon}
+    {block body}
+        {var $multiple = count($categories) > 1}
+        <nav n:if="$multiple" class="mb-4" aria-label="{=t($guide, 'common')}">
+            <div n:foreach="$categories as $category" class="mb-2">
+                <strong>{$category['title']}</strong>
+                <ul class="list-unstyled ms-3 mb-0">
+                    <li n:foreach="$category['pages'] as $page"><a href="/{$guide}/#{$guide}-{$page['id']}">{$page['title']}</a></li>
+                </ul>
+            </div>
+        </nav>
+        <section n:foreach="$categories as $category" class="mb-4">
+            <h5 n:if="$category['title'] !== ''" class="fw-semibold border-bottom pb-2 mb-3">{$category['title']}</h5>
+            <article n:foreach="$category['pages'] as $page" id="{$guide}-{$page['id']}" class="mb-3">
+                <h6 n:if="$page['title'] !== ''" class="fw-semibold">{$page['title']}</h6>
+                <div>{$page['html']|noescape}</div>
+            </article>
+        </section>
+        <p n:if="!$categories" class="fg-2 mb-0">{=t('guide.empty', 'common')}</p>
+    {/block}
+{/embed}
+{/block}

@@ -1,0 +1,90 @@
+{* Shared pagination bar. Supports 'simple' (prev/next & cursor), 'window' (numbered window), and 'numbers' (<ul class="pagination">). *}
+{* Avoids calling t() directly so bare-Latte unit tests can render templates that include this partial. *}
+{default $pages = null}
+{default $total = null}
+{default $hasNext = null}
+{default $prevUrl = null}
+{default $nextUrl = null}
+{default $pageUrl = null}
+{default $mode = 'simple'}
+{default $window = 2}
+{default $ellipsis = false}
+{default $alwaysShow = false}
+{default $arrows = false}
+{default $pill = false}
+{default $unit = 'items'}
+{default $ariaLabel = 'Pagination'}
+{default $mt = 'mt-3'}
+{default $prevLabel = 'Previous'}
+{default $nextLabel = 'Next'}
+{default $summary = null}
+{default $ulClass = 'pagination pagination-sm justify-content-center mb-0'}
+{var $resolvedHasNext = $hasNext !== null ? (bool) $hasNext : ($pages !== null ? $page < $pages : false)}
+{var $show = $alwaysShow || ($pages !== null ? $pages > 1 : ($page > 1 || $resolvedHasNext))}
+{var $resolvedPrev = $prevUrl ?? ($pageUrl !== null && $page > 1 ? $pageUrl($page - 1) : null)}
+{var $resolvedNext = $nextUrl ?? ($pageUrl !== null && $resolvedHasNext ? $pageUrl($page + 1) : null)}
+{var $btnShape = $pill ? ' rounded-pill' : ''}
+{var $resolvedSummary = $summary ?? ($pages !== null ? ('Page ' . $page . ' of ' . $pages . ($total !== null ? ' (' . $total . ' ' . $unit . ')' : '')) : ('Page ' . $page))}
+
+{if $show}
+    {if $mode === 'numbers' && $pages !== null}
+        <nav class="{$mt}" aria-label="{$ariaLabel}">
+            <ul class="{$ulClass}">
+                {for $p = 1; $p <= $pages; $p++}
+                    <li n:class="'page-item', $p === $page ? 'active'">
+                        <a class="page-link" href="{$pageUrl !== null ? $pageUrl($p) : '#'}" n:attr="aria-current: $p === $page ? 'page' : null">{$p}</a>
+                    </li>
+                {/for}
+            </ul>
+        </nav>
+    {elseif $mode === 'window' && $pages !== null}
+        {var $start = max(1, $page - $window)}
+        {var $end = min($pages, $page + $window)}
+        {if $ellipsis}
+            <nav class="d-flex flex-wrap gap-2 align-items-center {$mt}" aria-label="{$ariaLabel}">
+                <a n:if="$page > 1 && $resolvedPrev !== null" class="btn-outline theme-secondary btn-sm{$btnShape}" href="{$resolvedPrev}">{$prevLabel}</a>
+                {if $start > 1}
+                    <a class="btn-outline theme-secondary btn-sm{$btnShape}" href="{$pageUrl($start > 1 ? 1 : $start)}" aria-label="Page 1">1</a>
+                    <span n:if="$start > 2" class="fg-2 px-1" aria-hidden="true">&hellip;</span>
+                {/if}
+                {for $p = $start; $p <= $end; $p++}
+                    <a n:class="$p === $page ? ('btn-solid theme-primary btn-sm' . $btnShape) : ('btn-outline theme-secondary btn-sm' . $btnShape)" href="{$pageUrl($p)}" n:attr="aria-current: $p === $page ? 'page' : null" aria-label="Page {$p}">{$p}</a>
+                {/for}
+                {if $end < $pages}
+                    <span n:if="$end < $pages - 1" class="fg-2 px-1" aria-hidden="true">&hellip;</span>
+                    <a class="btn-outline theme-secondary btn-sm{$btnShape}" href="{$pageUrl($pages)}" aria-label="Page {$pages}">{$pages}</a>
+                {/if}
+                <a n:if="$page < $pages && $resolvedNext !== null" class="btn-outline theme-secondary btn-sm{$btnShape}" href="{$resolvedNext}">{$nextLabel}</a>
+            </nav>
+        {else}
+            <nav class="d-flex flex-wrap justify-content-between align-items-center gap-2 {$mt}" aria-label="{$ariaLabel}">
+                <span class="small fg-2">{$resolvedSummary}</span>
+                <div class="d-flex flex-wrap align-items-center gap-1">
+                    <a n:if="$page > 1 && $resolvedPrev !== null" class="btn-outline theme-secondary btn-sm{$btnShape}" href="{$resolvedPrev}">
+                        <i n:if="$arrows" class="bi bi-arrow-left me-1" aria-hidden="true"></i>{$prevLabel}
+                    </a>
+                    {for $p = $start; $p <= $end; $p++}
+                        <a n:class="$p === $page ? ('btn-solid theme-primary btn-sm' . $btnShape) : ('btn-outline theme-secondary btn-sm' . $btnShape)" href="{$pageUrl($p)}" n:attr="aria-current: $p === $page ? 'page' : null">{$p}</a>
+                    {/for}
+                    <a n:if="$page < $pages && $resolvedNext !== null" class="btn-outline theme-secondary btn-sm{$btnShape}" href="{$resolvedNext}">
+                        {$nextLabel}<i n:if="$arrows" class="bi bi-arrow-right ms-1" aria-hidden="true"></i>
+                    </a>
+                </div>
+            </nav>
+        {/if}
+    {else}
+        <nav n:class="'d-flex justify-content-between align-items-center', $mt" aria-label="{$ariaLabel}">
+            {if $page > 1 && $resolvedPrev !== null}
+                <a href="{$resolvedPrev}" class="btn-outline theme-secondary btn-sm{$btnShape}"><i n:if="$arrows" class="bi bi-arrow-left me-1" aria-hidden="true"></i>{$prevLabel}</a>
+            {else}
+                <span></span>
+            {/if}
+            <span class="small fg-2">{$resolvedSummary}</span>
+            {if $resolvedHasNext && $resolvedNext !== null}
+                <a href="{$resolvedNext}" class="btn-outline theme-secondary btn-sm{$btnShape}">{$nextLabel}<i n:if="$arrows" class="bi bi-arrow-right ms-1" aria-hidden="true"></i></a>
+            {else}
+                <span></span>
+            {/if}
+        </nav>
+    {/if}
+{/if}

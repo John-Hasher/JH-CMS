@@ -1,0 +1,55 @@
+{* Moderation report table fragment. Param: $data (array{heading, itemHeader, emptyText, rows}) *}
+<div class="container m-2">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+        <h5 class="mb-0">{$data['heading']}</h5>
+        <button type="button" id="btnBulkCloseReports" class="btn-outline theme-danger btn-sm" disabled>
+            <i class="bi bi-check2-all me-1" aria-hidden="true"></i>Close Selected
+        </button>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle">
+            <thead>
+                <tr>
+                    <th style="width:2rem;"><input type="checkbox" id="modReportsSelectAll" class="form-check-input" aria-label="Select all reports"></th>
+                    <th>{$data['itemHeader']}</th>
+                    <th>Last Reported On</th>
+                    <th class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr n:foreach="$data['rows'] as $row">
+                    <td>
+                        <input type="checkbox" class="form-check-input mod-report-cb"
+                               data-item-id="{$row['id']}" data-item-type="{$row['type']}"
+                               aria-label="Select report">
+                    </td>
+                    <td class="text-break">
+                        {if !empty($row['url'])}
+                            <a href="{$row['url']}" target="_blank" rel="noopener" class="d-inline-flex align-items-center">
+                                <img n:if="!empty($row['thumb'])" src="{$row['thumb']}" alt="" class="rounded me-2" style="width:40px;height:40px;object-fit:cover;">
+                                <span id="rfn_{$row['id']}">{$row['name']}</span>
+                            </a>
+                        {else}
+                            <span class="d-inline-flex align-items-center">
+                                <img n:if="!empty($row['thumb'])" src="{$row['thumb']}" alt="" class="rounded me-2" style="width:40px;height:40px;object-fit:cover;">
+                                <span id="rfn_{$row['id']}">{$row['name']}</span>
+                                <span n:if="!empty($row['deleted'])" class="badge badge-subtle theme-warning ms-1">Deleted</span>
+                            </span>
+                        {/if}
+                    </td>
+                    <td>{$row['timeHtml']|noescape}</td>
+                    <td class="text-end">
+                        <button type="button" id="cnrl_{$row['id']}" class="btn-outline theme-secondary btn-sm"
+                                aria-label="Manage report"
+                                data-report-manage-id="{$row['id']}" data-report-manage-type="{$row['type']}">
+                            <i class="bi bi-sliders me-1" aria-hidden="true"></i>Manage
+                        </button>
+                    </td>
+                </tr>
+                <tr n:if="$data['rows'] === []">
+                    <td colspan="4" class="text-center fg-2">{$data['emptyText']}</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>

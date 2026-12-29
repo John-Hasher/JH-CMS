@@ -1,0 +1,71 @@
+{* Shared comment/wall form, list container, and load-more controls. *}
+{* Preserves the exact DOM IDs/attributes required by app.js (ckcmt, pcmt, morecmt, allcmt). *}
+{default $formType = null}
+{default $canPost = true}
+{default $disabledMessage = null}
+{default $disabledClass = 'alert theme-secondary mb-4'}
+{default $postLabel = null}
+{default $moreLabel = null}
+{default $allLabel = null}
+{default $loadingLabel = null}
+{default $csrfKey = null}
+{default $csrfToken = null}
+{default $formWrapClass = 'mb-4'}
+{default $fieldColClass = ''}
+{default $submitWrapClass = 'mt-3 text-end'}
+{default $submitBtnClass = 'btn-solid theme-primary btn-sm rounded-pill px-4'}
+{default $dividerClass = null}
+{var $resolvedFormType = $formType ?? $pgt}
+{var $resolvedPostLabel = $postLabel ?? t('post', 'comment')}
+{var $resolvedMoreLabel = $moreLabel ?? t('more.btn', 'comment')}
+{var $resolvedAllLabel = $allLabel ?? t('all.btn', 'comment')}
+{var $resolvedLoadingLabel = $loadingLabel ?? t('loading', 'common')}
+
+{if $canPost}
+    <div id="ncmt" class="{$formWrapClass}">
+        <div id="cmtbox">
+            <form id="pncmt" name="comment" method="post">
+                <input n:if="$csrfKey !== null && $csrfToken !== null" type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                <input type="hidden" name="pid" value="{$pid}">
+                <input type="hidden" name="type" value="{$resolvedFormType}">
+                <input type="hidden" name="pci" value="0">
+
+                <div n:class="$fieldColClass !== '' ? $fieldColClass">
+                    {$textbox|noescape}
+                    <div class="{$submitWrapClass}">
+                        <button type="button" data-action="pcmt" data-form-id="pncmt" class="{$submitBtnClass}">
+                            <i class="bi bi-chat-fill me-1" aria-hidden="true"></i> {$resolvedPostLabel}
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+    <hr n:if="$dividerClass !== null" class="{$dividerClass}">
+{elseif $disabledMessage !== null}
+    <div class="{$disabledClass}">
+        <i class="bi bi-info-circle me-2" aria-hidden="true"></i>{$disabledMessage}
+    </div>
+{/if}
+
+<div id="cmtdata"></div>
+
+<div id="ncdata" class="position-relative text-center mt-4">
+    <div class="position-absolute top-50 start-50 translate-middle" id="onloadcmt" style="display:none;">
+        <div class="spinner-border fg-primary" role="status">
+            <span class="visually-hidden">{$resolvedLoadingLabel}</span>
+        </div>
+        <div class="small fg-secondary mt-2">{$resolvedLoadingLabel}</div>
+    </div>
+
+    <div id="ldmbtn">
+        <div class="d-flex flex-wrap justify-content-center gap-2" role="group" aria-label="{$resolvedMoreLabel}">
+            <button id="mcbt" type="button" data-action="morecmt" data-pid="{$pid}" data-tpg="{$pages}" data-page="2" data-pgt="{$pgt}" class="btn-outline theme-primary btn-sm rounded-pill px-3">
+                <i class="bi bi-plus-square me-1" aria-hidden="true"></i> {$resolvedMoreLabel}
+            </button>
+            <button id="lacbt" type="button" data-action="allcmt" data-pid="{$pid}" data-pgt="{$pgt}" class="btn-outline theme-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-chat-fill me-1" aria-hidden="true"></i> {$resolvedAllLabel}
+            </button>
+        </div>
+    </div>
+</div>

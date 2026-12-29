@@ -1,0 +1,24 @@
+<div n:if="!empty($attachments)" class="jh-attachments mt-3 pt-3 border-top">
+    <div class="small fw-semibold fg-2 mb-2">
+        <i class="bi bi-paperclip me-1" aria-hidden="true"></i>Attachments ({=count($attachments)})
+    </div>
+    <div class="d-flex flex-column gap-2">
+        <div n:foreach="$attachments as $att" class="d-flex flex-wrap align-items-center justify-content-between gap-2 p-2 rounded-3 bg-1 border">
+            <div class="d-flex align-items-center gap-2 text-break" style="min-width: 0;">
+                <i class="bi bi-file-earmark-zip-fill fs-5 fg-primary flex-shrink-0" aria-hidden="true"></i>
+                <div style="min-width: 0;">
+                    <div class="small fw-semibold text-break">{$att['original_name']}</div>
+                    <div class="small fg-2">
+                        {$att['size_formatted']}
+                        &middot; {$att['file_count']} {if $att['file_count'] === 1}file{else}files{/if}
+                        &middot; {$att['downloads']} {if $att['downloads'] === 1}download{else}downloads{/if}
+                        <span n:if="$att['sha256_short'] !== ''" class="font-monospace ms-1" title="SHA-256: {$att['sha256']}">SHA-256: {$att['sha256_short']}</span>
+                    </div>
+                </div>
+            </div>
+            <a href="{$att['download_url']}" class="btn-outline theme-primary btn-sm rounded-pill px-3 flex-shrink-0" rel="nofollow">
+                <i class="bi bi-download me-1" aria-hidden="true"></i>Download
+            </a>
+        </div>
+    </div>
+</div>

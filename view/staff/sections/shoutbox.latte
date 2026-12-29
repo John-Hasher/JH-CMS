@@ -1,0 +1,235 @@
+{* 1. Status & Block Registration Banner *}
+<div class="card border rounded-3 mb-3">
+    <div class="card-body py-3 d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <span class="fw-semibold">Shoutbox Status</span>
+                <span n:class="'badge badge-subtle', $settings['enabled'] ? 'theme-success' : 'theme-secondary'">
+                    {$settings['enabled'] ? 'Enabled' : 'Disabled'}
+                </span>
+                {if $blockRow}
+                    <span n:class="'badge badge-subtle', !empty($blockRow['enabled']) ? 'theme-primary' : 'theme-warning'">
+                        Block: {!empty($blockRow['enabled']) ? ('Active (' . $blockRow['position'] . ')') : 'Registered (Disabled)'}
+                    </span>
+                {else}
+                    <span class="badge badge-subtle theme-warning">Block not registered</span>
+                {/if}
+            </div>
+            <div class="small fg-2 mt-1">
+                Configure shoutbox behavior, enable the <code>shoutbox</code> block, and moderate messages or muted users.
+            </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <form n:if="!$blockRow || empty($blockRow['enabled'])" method="post" action="{$base}enable-block/" class="m-0">
+                <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                <button type="submit" class="btn-solid theme-primary btn-sm">
+                    <i class="bi bi-layout-sidebar-inset me-1" aria-hidden="true"></i>Enable Shoutbox Block
+                </button>
+            </form>
+            <a href="/staffpanel/blocks/" class="btn-outline theme-secondary btn-sm">
+                <i class="bi bi-grid me-1" aria-hidden="true"></i>Manage Blocks
+            </a>
+        </div>
+    </div>
+</div>
+
+{* 2. Settings Form *}
+<div class="card border rounded-3 mb-3">
+    <div class="card-header bg-transparent fw-semibold">
+        <i class="bi bi-sliders me-2 fg-primary" aria-hidden="true"></i>Shoutbox Settings
+    </div>
+    <div class="card-body">
+        <form method="post" action="{$base}settings/" class="row g-3">
+            <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+            <div class="col-12 md:col-4">
+                <label class="d-inline-flex align-items-center gap-2 mb-0" for="sb-enabled">
+                    <span class="switch">
+                        <input type="checkbox" role="switch" switch id="sb-enabled" name="shoutbox_enabled" value="1" {if $settings['enabled']}checked{/if}>
+                    </span>
+                    <span class="small fw-semibold">Enable Shoutbox</span>
+                </label>
+            </div>
+            <div class="col-12 md:col-4">
+                <label class="d-inline-flex align-items-center gap-2 mb-0" for="sb-guest-read">
+                    <span class="switch">
+                        <input type="checkbox" role="switch" switch id="sb-guest-read" name="shoutbox_guest_read" value="1" {if $settings['guest_read']}checked{/if}>
+                    </span>
+                    <span class="small fw-semibold">Allow Guests to View</span>
+                </label>
+            </div>
+            <div class="col-12 md:col-4">
+                <label class="d-inline-flex align-items-center gap-2 mb-0" for="sb-bbcode">
+                    <span class="switch">
+                        <input type="checkbox" role="switch" switch id="sb-bbcode" name="shoutbox_allow_bbcode" value="1" {if $settings['allow_bbcode']}checked{/if}>
+                    </span>
+                    <span class="small fw-semibold">Allow BBCode &amp; Smilies</span>
+                </label>
+            </div>
+            <div class="col-6 md:col-3">
+                <label for="sb-limit" class="form-label small fw-semibold">Messages Shown</label>
+                <input id="sb-limit" type="number" name="shoutbox_limit" class="form-control form-control-sm" min="5" max="100" value="{$settings['limit']}">
+            </div>
+            <div class="col-6 md:col-3">
+                <label for="sb-maxlen" class="form-label small fw-semibold">Max Characters</label>
+                <input id="sb-maxlen" type="number" name="shoutbox_max_length" class="form-control form-control-sm" min="50" max="1000" value="{$settings['max_length']}">
+            </div>
+            <div class="col-6 md:col-3">
+                <label for="sb-cooldown" class="form-label small fw-semibold">Cooldown (seconds)</label>
+                <input id="sb-cooldown" type="number" name="shoutbox_cooldown" class="form-control form-control-sm" min="0" max="120" value="{$settings['cooldown']}">
+            </div>
+            <div class="col-6 md:col-3">
+                <label for="sb-refresh" class="form-label small fw-semibold">Auto-Refresh (sec, 0=off)</label>
+                <input id="sb-refresh" type="number" name="shoutbox_refresh" class="form-control form-control-sm" min="0" max="120" value="{$settings['refresh']}">
+            </div>
+            <div class="col-12">
+                <label for="sb-announcement" class="form-label small fw-semibold">Pinned Announcement (optional)</label>
+                <input id="sb-announcement" type="text" name="shoutbox_announcement" class="form-control form-control-sm" maxlength="500" value="{$settings['announcement']}" placeholder="Shown above the shoutbox messages">
+            </div>
+            <div class="col-12 d-flex justify-content-end">
+                <button type="submit" class="btn-solid theme-primary btn-sm">
+                    <i class="bi bi-check-lg me-1" aria-hidden="true"></i>Save Settings
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{* 3. Moderation Tools: Mute User & Prune/Purge *}
+<div class="row g-3 mb-3">
+    <div class="col-12 lg:col-7">
+        <div class="card border rounded-3 h-100">
+            <div class="card-header bg-transparent fw-semibold">
+                <i class="bi bi-volume-mute-fill me-2 fg-warning" aria-hidden="true"></i>Mute User
+            </div>
+            <div class="card-body">
+                <form method="post" action="{$base}mute/" class="row g-2 align-items-end">
+                    <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                    <div class="col-12 md:col-4">
+                        <label for="sb-mute-username" class="form-label small fw-semibold">Username</label>
+                        <input id="sb-mute-username" type="text" name="username" class="form-control form-control-sm" required placeholder="Exact username">
+                    </div>
+                    <div class="col-6 md:col-3">
+                        <label for="sb-mute-duration" class="form-label small fw-semibold">Duration</label>
+                        <select id="sb-mute-duration" name="minutes" class="form-control form-control-sm">
+                            <option value="15">15 minutes</option>
+                            <option value="60" selected>1 hour</option>
+                            <option value="1440">24 hours</option>
+                            <option value="10080">7 days</option>
+                            <option value="0">Permanent</option>
+                        </select>
+                    </div>
+                    <div class="col-6 md:col-3">
+                        <label for="sb-mute-reason" class="form-label small fw-semibold">Reason</label>
+                        <input id="sb-mute-reason" type="text" name="reason" class="form-control form-control-sm" maxlength="255" placeholder="Optional">
+                    </div>
+                    <div class="col-12 md:col-2">
+                        <button type="submit" class="btn-solid theme-warning btn-sm w-100">Mute</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 lg:col-5">
+        <div class="card border rounded-3 h-100">
+            <div class="card-header bg-transparent fw-semibold">
+                <i class="bi bi-trash3 me-2 fg-danger" aria-hidden="true"></i>Cleanup &amp; Purge
+            </div>
+            <div class="card-body d-flex flex-column gap-2">
+                <form method="post" action="{$base}prune/" class="d-flex align-items-center gap-2">
+                    <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                    <span class="small">Delete older than</span>
+                    <input type="number" name="days" value="30" min="1" max="365" class="form-control form-control-sm" style="width:80px;">
+                    <span class="small">days</span>
+                    <button type="submit" class="btn-outline theme-warning btn-sm ms-auto">Prune</button>
+                </form>
+                <form method="post" action="{$base}purge/" data-confirm="Delete ALL messages from the shoutbox? This cannot be undone." class="d-flex justify-content-end">
+                    <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                    <button type="submit" class="btn-outline theme-danger btn-sm">
+                        <i class="bi bi-trash3 me-1" aria-hidden="true"></i>Purge All Shouts
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+{* 4. Active Muted Users *}
+<div n:if="!empty($mutes)" class="card border rounded-3 mb-3">
+    <div class="card-header bg-transparent fw-semibold">
+        <i class="bi bi-person-slash me-2 fg-warning" aria-hidden="true"></i>Muted Users ({count($mutes)})
+    </div>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead>
+                <tr class="small fg-2">
+                    <th class="ps-3">User</th>
+                    <th>Muted By</th>
+                    <th>Reason</th>
+                    <th>Expires</th>
+                    <th class="pe-3 text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr n:foreach="$mutes as $m">
+                    <td class="ps-3 fw-semibold">{$m['target_username'] ?? ('#' . $m['user_id'])}</td>
+                    <td class="small fg-2">{$m['moderator_username'] ?? ('#' . $m['muted_by'])}</td>
+                    <td class="small">{$m['reason'] !== '' ? $m['reason'] : '—'}</td>
+                    <td class="small fg-2">{$m['expires_at'] ?: 'Permanent'}</td>
+                    <td class="pe-3 text-end">
+                        <form method="post" action="{$base}unmute/{$m['user_id']}/" class="m-0">
+                            <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                            <button type="submit" class="btn-outline theme-success btn-sm">Unmute</button>
+                        </form>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{* 5. Recent Shouts Moderation Table *}
+<form method="get" action="{$base}" class="d-flex flex-wrap gap-2 mb-3">
+    <input type="search" name="q" value="{$q}" class="form-control" style="max-width: 320px;" placeholder="Search username or message...">
+    <button type="submit" class="btn-outline theme-primary">Search</button>
+    <a n:if="$q !== ''" href="{$base}" class="btn-outline theme-secondary">Reset</a>
+</form>
+
+<div class="table-responsive border rounded-3">
+    <table class="table table-hover align-middle mb-0">
+        <thead>
+            <tr class="small fg-2">
+                <th class="ps-3">User</th>
+                <th>Message</th>
+                <th>Date</th>
+                <th class="pe-3 text-end">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr n:foreach="$shouts as $s">
+                <td class="ps-3 small text-nowrap">{$s['user_html']|noescape}</td>
+                <td class="small text-break">{$s['message_html']|noescape}</td>
+                <td class="small fg-2 text-nowrap">{$s['date']}</td>
+                <td class="pe-3 text-end text-nowrap">
+                    <div class="d-inline-flex gap-2 align-items-center">
+                        <form n:if="$s['can_mute']" method="post" action="{$base}mute/" class="m-0">
+                            <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                            <input type="hidden" name="user_id" value="{$s['user_id']}">
+                            <input type="hidden" name="minutes" value="60">
+                            <input type="hidden" name="reason" value="Shoutbox moderation">
+                            <button type="submit" class="btn-outline theme-warning btn-sm" title="Mute 1 hour">Mute 1h</button>
+                        </form>
+                        <form method="post" action="{$base}delete/{$s['id']}/" class="m-0">
+                            <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                            <button type="submit" class="btn-outline theme-danger btn-sm">Delete</button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+            <tr n:if="!$shouts">
+                <td colspan="4" class="text-center py-4 fg-2">No shoutbox messages found.</td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+{include '../../main/_pager.latte', page: $page, pages: $pages, total: $total, prevUrl: $base . '?q=' . rawurlencode($q) . '&page=' . ($page - 1), nextUrl: $base . '?q=' . rawurlencode($q) . '&page=' . ($page + 1), unit: 'shouts', ariaLabel: 'Shoutbox pages'}

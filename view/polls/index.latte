@@ -1,0 +1,24 @@
+{var $frame_caption = $title}
+
+{block content}
+<div class="container pb-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <h1 class="h4 fw-bold m-0"><i class="bi bi-bar-chart-fill fg-primary me-2" aria-hidden="true"></i>{t('title', 'polls')}</h1>
+    </div>
+
+    <div n:if="!$polls" class="alert theme-secondary" role="status">{t('none', 'polls')}</div>
+
+    <div class="list-group">
+        <a n:foreach="$polls as $poll" href="/polls/{$poll['id']}/" class="list-group-item list-group-item-action">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                <span class="fw-semibold text-break">{$poll['question']}</span>
+                <span n:class="'badge badge-subtle', $poll['closed'] ? 'theme-secondary' : 'theme-success'">{$poll['closed'] ? t('widget.closed', 'polls') : t('widget.open', 'polls')}</span>
+            </div>
+            <div class="small fg-secondary mt-1">
+                {if $poll['username'] !== ''}{$poll['username']} &middot; {/if}{$poll['created_tag']|noescape} &middot; {t('widget.voters', 'polls', ['%count%' => $poll['voters']])}
+                &middot; {t('attached.to', 'polls')} {$poll['topic_subject']}
+            </div>
+        </a>
+    </div>
+</div>
+{/block}

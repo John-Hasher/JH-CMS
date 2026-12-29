@@ -1,0 +1,190 @@
+<?php
+declare(strict_types=1);
+namespace JH\Torrent;
+
+/**
+ * Class Bencode
+ *
+ * Convert Map:
+ *  - Dictionary (starts with d, ends with e, with key sort)
+ *  - List (starts with l, ends with e)
+ *  - Integer (starts with i, ends with e)
+ *  - String (starts with number denoting number of characters followed by : and then the string)
+ *
+ * @package Rhilip\Bencode
+ * @author Rhilip
+ * @license MIT
+ *
+ * @see https://en.wikipedia.org/wiki/Bencode
+ * @see https://wiki.theory.org/index.php/BitTorrentSpecification
+ */
+class Bencode
+{
+    private const int MAX_DECODE_DEPTH = 64;
+
+    /**
+     * Decode bencoded data from string
+     *
+     * @param string $data
+     * @param int $pos
+     * @param int $depth
+     * @return mixed
+     * @throws ParseException
+     */
+    public static function decode($data, &$pos = 0, int $depth = 0)
+    {
+        if ($depth > self::MAX_DECODE_DEPTH) {
+            throw new ParseException('Maximum bencode nesting depth exceeded');
+        }
+        $start_decode = ($pos === 0);   // If it is the root call ?
+        if ($start_decode && (!is_string($data) || strlen($data) == 0)) {
+            throw new ParseException('Decode Input is not valid String');
+        }
+
+        $totalLen = strlen($data);
+        if ($pos >= $totalLen) {
+            throw new ParseException('Unterminated bencode string literal');
+        }
+
+        if ($data[$pos] === 'd') {
+            $pos++;
+            $return = [];
+            while ($pos < $totalLen && $data[$pos] !== 'e') {
+                $key = self::decode($data, $pos, $depth + 1);
+                $value = self::decode($data, $pos, $depth + 1);
+                if ($key === null || $value === null) {
+                    break;
+                }
+                if (!is_string($key)) {
+                    throw new ParseException('Non string key found in the dictionary');
+                } elseif (array_key_exists($key, $return)) {
+                    throw new ParseException('Duplicate Dictionary key exist before: ' . $key);
+                }
+                $return[$key] = $value;
+            }
+            if ($pos >= $totalLen || $data[$pos] !== 'e') {
+                throw new ParseException('Unterminated bencode dictionary');
+            }
+            ksort($return, SORT_STRING);
+            $pos++;
+        } elseif ($data[$pos] === 'l') {
+            $pos++;
+            $return = [];
+            while ($pos < $totalLen && $data[$pos] !== 'e') {
+                $value = self::decode($data, $pos, $depth + 1);
+                $return[] = $value;
+            }
+            if ($pos >= $totalLen || $data[$pos] !== 'e') {
+                throw new ParseException('Unterminated bencode list');
+            }
+            $pos++;
+        } elseif ($data[$pos] === 'i') {
+            $pos++;
+            $endPos = strpos($data, 'e', $pos);
+            if ($endPos === false) {
+                throw new ParseException('Unterminated bencode integer');
+            }
+            $digits = $endPos - $pos;
+            $value = substr($data, $pos, $digits);
+            $return = self::checkInteger($value);
+            $pos += $digits + 1;
+        } else {
+            $colonPos = strpos($data, ':', $pos);
+            if ($colonPos === false) {
+                throw new ParseException('Invalid bencode string length delimiter');
+            }
+            $digits = $colonPos - $pos;
+            $len = self::checkInteger(substr($data, $pos, $digits));
+            if ($len < 0) {
+                throw new ParseException('Cannot have non-digit values for String length');
+            }
+
+            $pos += ($digits + 1);
+            $return = substr($data, $pos, $len);
+
+            if (strlen($return) != $len) {  // Check for String length is match or not
+                throw new ParseException('String length is not match for: ' . $return . ', want ' . $len);
+            }
+
+            $pos += $len;
+        }
+
+        if ($start_decode && $pos !== $totalLen) {
+            throw new ParseException('Could not fully decode bencode string');
+        }
+        return $return;
+    }
+
+    /**
+     * This private function help us filter value like `-13` `13` will pass the filter and return it's int value
+     * Other value like ``,`-0`, `013`, `-013`, `2.127`, `six` will throw A ParseException
+     *
+     * @param string $value
+     * @return int
+     * @throws ParseException
+     */
+    private static function checkInteger($value)
+    {
+        $int = @intval($value); // silence the notice when number is overflow in PHP > 8.5
+        if ((string)$int !== $value) {
+            throw new ParseException('Invalid integer format or integer overflow: ' . $value);
+        }
+        return $int;
+    }
+
+    /**
+     * Encode arbitrary data to bencode string
+     *
+     * @param mixed $data
+     * @return string
+     */
+    public static function encode($data)
+    {
+        if (is_array($data)) {
+            $return = '';
+            if (array_is_list($data)) {
+                $return .= 'l';
+                foreach ($data as $value) {
+                    $return .= self::encode($value);
+                }
+            } else {
+                $return .= 'd';
+                ksort($data, SORT_STRING);
+                foreach ($data as $key => $value) {
+                    $return .= self::encode((string)$key);
+                    $return .= self::encode($value);
+                }
+            }
+            $return .= 'e';
+        } elseif (\is_int($data)) {
+            $return = 'i' . $data . 'e';
+        } else {
+            $return = strlen($data) . ':' . $data;
+        }
+        return $return;
+    }
+
+    /**
+     * Load data from bencoded file
+     *
+     * @param string $path
+     * @return mixed
+     * @throws ParseException
+     */
+    public static function load($path)
+    {
+        return self::decode(file_get_contents($path));
+    }
+
+    /**
+     * Dump data to bencoded file
+     *
+     * @param string $path
+     * @param $data
+     * @return mixed
+     */
+    public static function dump($path, $data)
+    {
+        return file_put_contents($path, self::encode($data));
+    }
+}

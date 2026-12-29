@@ -1,0 +1,90 @@
+{var $frame_caption = $title}
+
+{block content}
+<div class="container pb-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h1 class="h3 fw-bold mb-1"><i class="bi bi-collection-play-fill fg-primary me-2" aria-hidden="true"></i>Curated Collections</h1>
+            <p class="fg-2 mb-0">Community-curated torrent playlists, franchises, and release packs.</p>
+        </div>
+        {if $loggedIn}
+        <button type="button" class="btn-solid theme-primary" data-bs-toggle="dialog" data-bs-target="#newCollectionModal">
+            <i class="bi bi-plus-circle me-1" aria-hidden="true"></i>New Collection
+        </button>
+        {/if}
+    </div>
+
+    <div n:if="$alert" class="alert theme-danger mb-3" role="alert">{$alert}</div>
+
+    <div n:if="$myCollections !== []" class="mb-4">
+        <h2 class="h6 text-uppercase fg-2 fw-semibold mb-2">Your Collections</h2>
+        <div class="d-flex flex-wrap gap-2">
+            <a n:foreach="$myCollections as $mc" href="/collections/{$mc['slug']|escapeUrl}/" class="btn-outline theme-secondary btn-sm">
+                {$mc['title']} <span class="badge badge-subtle theme-primary ms-1">{$mc['items_count']}</span>
+            </a>
+        </div>
+    </div>
+
+    <form method="get" action="/collections/" class="card border-0 shadow-sm rounded-4 p-3 mb-4">
+        <div class="input-group">
+            <input type="search" name="q" value="{$q}" class="form-control" placeholder="Search collections...">
+            <button type="submit" class="btn-outline theme-primary">Search</button>
+        </div>
+    </form>
+
+    <div class="row g-3">
+        <div n:foreach="$rows as $col" class="col-12 md:col-6 lg:col-4">
+            <article class="card h-100 border-0 shadow-sm rounded-4">
+                <div class="card-body p-4 d-flex flex-column">
+                    <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                        <h2 class="h5 fw-bold mb-0">
+                            <a href="/collections/{$col['slug']|escapeUrl}/" class="text-decoration-none">{$col['title']}</a>
+                        </h2>
+                        <span class="badge badge-subtle theme-primary rounded-pill">{$col['items_count']}</span>
+                    </div>
+                    <p n:if="!empty($col['description'])" class="small fg-2 mb-3">{$col['description']}</p>
+                    <div class="small fg-2 mt-auto">
+                        By <strong>{$col['username'] ?: ('User #' . $col['user_id'])}</strong> &middot; Updated {$col['updated_at']}
+                    </div>
+                </div>
+            </article>
+        </div>
+        <div n:if="!$rows" class="col-12">
+            <div class="card border-0 shadow-sm rounded-4 p-5 text-center fg-2">No public collections yet.</div>
+        </div>
+    </div>
+
+    {include '../main/_pager.latte', page: $page, pages: $pages, total: $total, prevUrl: '/collections/?q=' . rawurlencode($q) . '&page=' . ($page - 1), nextUrl: '/collections/?q=' . rawurlencode($q) . '&page=' . ($page + 1), unit: 'total', ariaLabel: 'Collection pages', mt: 'mt-4'}
+</div>
+
+<dialog n:if="$loggedIn" class="dialog" id="newCollectionModal" aria-labelledby="newCollectionTitle">
+    <form method="post" action="/collections/" class="d-flex flex-column">
+        <div class="dialog-header">
+            <h2 class="dialog-title h5" id="newCollectionTitle">Create Collection</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="dialog" aria-label="Close"></button>
+        </div>
+        <div class="dialog-body vstack gap-3">
+            <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+            <div>
+                <label for="new-col-title" class="form-label">Title</label>
+                <input id="new-col-title" name="title" type="text" class="form-control" required minlength="3" maxlength="160">
+            </div>
+            <div>
+                <label for="new-col-vis" class="form-label">Visibility</label>
+                <select id="new-col-vis" name="visibility" class="form-control">
+                    <option value="public">Public (listed)</option>
+                    <option value="unlisted">Unlisted (shareable link only)</option>
+                </select>
+            </div>
+            <div>
+                <label for="new-col-desc" class="form-label">Description (optional)</label>
+                <textarea id="new-col-desc" name="description" class="form-control" rows="3"></textarea>
+            </div>
+        </div>
+        <div class="dialog-footer">
+            <button type="button" class="btn-outline theme-secondary" data-bs-dismiss="dialog">Cancel</button>
+            <button type="submit" class="btn-solid theme-primary">Create</button>
+        </div>
+    </form>
+</dialog>
+{/block}

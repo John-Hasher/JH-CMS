@@ -1,0 +1,247 @@
+{var $hasAnyRssModule = ($site_config['torrents_enabled'] ?? true) || ($site_config['blog_enabled'] ?? true) || (($site_config['community_enabled'] ?? true) && ($site_config['FORUMS'] ?? false))}
+<footer class="footer mt-5 border-top pt-4 mb-3 fg-2 text-center">
+    <ul class="list-unstyled d-flex flex-wrap justify-content-center gap-3 mb-2">
+        <li><a href="/about/" class="text-decoration-none fg-2">{=t('about', 'common')}</a></li>
+        <li><a href="/rules/" class="text-decoration-none fg-2">{=t('rules', 'common')}</a></li>
+        <li><a href="/achievements/" class="text-decoration-none fg-2">{=t('achievements', 'common')}</a></li>
+        <li><a href="/privacy/" class="text-decoration-none fg-2">{=t('privacy', 'common')}</a></li>
+        <li><a href="/staff/" class="text-decoration-none fg-2">{=t('staff', 'common')}</a></li>
+        <li n:if="($site_config['rss_enabled'] ?? true) && $hasAnyRssModule">
+            <a href="/rss/" class="text-decoration-none fg-2">
+                <span class="fg-warning"><i class="bi bi-rss-fill"></i></span> {=t('rss', 'common')}
+            </a>
+        </li>
+        <li n:if="$site_config['api_enabled'] ?? true">
+            <a href="/api/" class="text-decoration-none fg-2">
+                <span class="fg-primary"><i class="bi bi-braces-asterisk" aria-hidden="true"></i></span> {=t('api', 'common')}
+            </a>
+        </li>
+        <li><a href="/tos/" class="text-decoration-none fg-2">{=t('tos', 'common')}</a></li>
+        <li><a href="/contact/" class="text-decoration-none fg-2">{=t('contact', 'common')}</a></li>
+    </ul>
+    <ul class="list-unstyled d-flex flex-wrap justify-content-center align-items-center gap-3 mb-3">
+        <li n:if="!empty($available_languages)">
+            <button type="button" class="fg-2 p-0 border-0 bg-transparent text-decoration-none d-inline-flex align-items-center gap-1"
+                    data-bs-toggle="dialog" data-bs-target="#languageModal">
+                <i class="bi bi-translate" aria-hidden="true"></i>
+                <span>{=t('language.change', 'common')}</span>
+            </button>
+        </li>
+        <li>
+            {include '_theme_toggle.latte',
+                id: 'themeToggleBtn',
+                class: 'fg-2 p-0 border-0 bg-transparent text-decoration-none d-inline-flex align-items-center gap-1',
+                showLabel: true,
+                showTitle: false
+            }
+        </li>
+        <li>
+            <button type="button"
+                    class="fg-2 p-0 border-0 bg-transparent text-decoration-none d-inline-flex align-items-center gap-1"
+                    data-bs-toggle="dialog" data-bs-target="#shortcutsModal">
+                <i class="bi bi-keyboard" aria-hidden="true"></i>
+                <span>Shortcuts</span>
+            </button>
+        </li>
+        <li n:if="($site_config['site_effect'] ?? 'none') !== 'none'">
+            <button type="button" id="siteEffectToggleBtn"
+                    class="fg-2 p-0 border-0 bg-transparent text-decoration-none d-inline-flex align-items-center gap-1"
+                    aria-pressed="true">
+                <i class="bi bi-stars" aria-hidden="true"></i>
+                <span data-effect-label>Effects: On</span>
+            </button>
+        </li>
+    </ul>
+    <p class="mb-1 small">{$site_config['SITENAME']} &copy; {=date('Y')}</p>
+    <p class="mb-1 small">Powered by <strong>JH CMS V1</strong></p>
+    <p class="mb-1 small">{=t('page.generated', 'common', ['%time%' => page_time()])}</p>
+</footer>
+<dialog n:if="!empty($available_languages)" class="dialog" id="languageModal" aria-labelledby="languageModalTitle">
+    <form method="post" action="/language/">
+        <input type="hidden" name="lang_token" value="{$lang_csrf_token ?? ''}">
+        <input type="hidden" name="redirect" value="{$request_uri ?? '/home/'}">
+        <div class="dialog-header">
+            <h2 class="dialog-title fs-5" id="languageModalTitle">
+                <i class="bi bi-translate me-2 fg-primary" aria-hidden="true"></i>{=t('language.change', 'common')}
+            </h2>
+            <button type="button" class="btn-close" data-bs-dismiss="dialog" aria-label="{=t('close', 'common')}"></button>
+        </div>
+        <div class="dialog-body">
+            <p class="small fg-2 mb-3">{=t('language.select', 'common')}</p>
+            <div class="d-flex flex-column gap-2">
+                <label n:foreach="$available_languages as $langOpt"
+                       class="d-flex align-items-center justify-content-between gap-3 px-3 py-2 border rounded-3"
+                       style="cursor: pointer;">
+                    <span class="d-inline-flex align-items-center gap-2">
+                        <input class="radio" type="radio" name="language_id" value="{$langOpt['id']}"
+                               n:attr="checked: (int) $langOpt['id'] === (int) ($current_language_id ?? 1)">
+                        <span class="fw-medium">{$langOpt['name']}</span>
+                    </span>
+                    <span class="badge badge-subtle theme-secondary text-uppercase">{$langOpt['locale']}</span>
+                </label>
+            </div>
+        </div>
+        <div class="dialog-footer">
+            <button type="button" class="btn-outline theme-secondary" data-bs-dismiss="dialog">{=t('cancel', 'common')}</button>
+            <button type="submit" class="btn-solid theme-primary">{=t('language.save', 'common')}</button>
+        </div>
+    </form>
+</dialog>
+
+{* Global Command Palette (Ctrl+K) *}
+{var $palUid = $current_user['id'] ?? 0}
+<dialog class="dialog" id="commandPaletteModal" aria-labelledby="commandPaletteTitle">
+    <div class="dialog-header">
+        <h2 class="dialog-title fs-6 fw-semibold mb-0" id="commandPaletteTitle">
+            <i class="bi bi-command me-2 fg-primary" aria-hidden="true"></i>Quick Jump
+            <span class="badge badge-subtle theme-secondary ms-2 small">Ctrl+K</span>
+        </h2>
+        <button type="button" class="btn-close" data-bs-dismiss="dialog" aria-label="{=t('close', 'common')}"></button>
+    </div>
+    <div class="dialog-body p-3">
+        <input id="cmdPaletteInput" type="search" class="form-control mb-3" placeholder="Type a page or category..." autocomplete="off">
+        <div id="cmdPaletteList" class="list-group list-group-flush" style="max-height: 320px; overflow-y: auto;">
+            <a class="list-group-item list-group-item-action d-flex align-items-center gap-2" href="/home/">
+                <i class="bi bi-house-door fg-primary" aria-hidden="true"></i><span>Home</span>
+            </a>
+            <a n:if="$site_config['search_enabled'] ?? true" class="list-group-item list-group-item-action d-flex align-items-center gap-2" href="/search/">
+                <i class="bi bi-search fg-primary" aria-hidden="true"></i><span>{=t('search', 'common')}</span>
+            </a>
+            <a n:if="$site_config['torrents_enabled'] ?? true" class="list-group-item list-group-item-action d-flex align-items-center gap-2" href="/requests/">
+                <i class="bi bi-megaphone fg-primary" aria-hidden="true"></i><span>Torrent Requests</span>
+            </a>
+            <a n:if="$site_config['torrents_enabled'] ?? true" class="list-group-item list-group-item-action d-flex align-items-center gap-2" href="/collections/">
+                <i class="bi bi-collection-play fg-primary" aria-hidden="true"></i><span>Curated Collections</span>
+            </a>
+            <a n:if="$site_config['community_enabled'] ?? true" class="list-group-item list-group-item-action d-flex align-items-center gap-2" href="/community/">
+                <i class="bi bi-people fg-primary" aria-hidden="true"></i><span>{=t('community', 'common')}</span>
+            </a>
+            <a n:if="$site_config['blog_enabled'] ?? true" class="list-group-item list-group-item-action d-flex align-items-center gap-2" href="/blog/">
+                <i class="bi bi-journal-text fg-primary" aria-hidden="true"></i><span>{=t('blog', 'common')}</span>
+            </a>
+            <a n:if="$palUid > 0 && ($site_config['torrents_enabled'] ?? true)" class="list-group-item list-group-item-action d-flex align-items-center gap-2" href="/bookmarks/">
+                <i class="bi bi-bookmark-star fg-primary" aria-hidden="true"></i><span>My Bookmarks</span>
+            </a>
+            <a n:if="$palUid > 0 && ($site_config['torrents_enabled'] ?? true) && permission('torrents.upload')" class="list-group-item list-group-item-action d-flex align-items-center gap-2" href="/torrent/add/">
+                <i class="bi bi-cloud-arrow-up fg-primary" aria-hidden="true"></i><span>Upload Torrent</span>
+            </a>
+            <a n:if="$palUid > 0" class="list-group-item list-group-item-action d-flex align-items-center gap-2" href="/messages/">
+                <i class="bi bi-envelope fg-primary" aria-hidden="true"></i><span>Messages</span>
+            </a>
+            <a n:if="$palUid > 0" class="list-group-item list-group-item-action d-flex align-items-center gap-2" href="/accountsettings/">
+                <i class="bi bi-gear fg-primary" aria-hidden="true"></i><span>Account Settings</span>
+            </a>
+            <a n:if="($site_config['rss_enabled'] ?? true) && $hasAnyRssModule" class="list-group-item list-group-item-action d-flex align-items-center gap-2" href="/rss/">
+                <i class="bi bi-rss fg-warning" aria-hidden="true"></i><span>RSS &amp; Atom Feeds</span>
+            </a>
+            {if $site_config['torrents_enabled'] ?? true}
+                {foreach nav_categories() as $palCol}
+                    {foreach $palCol as $palCat}
+                    <a class="list-group-item list-group-item-action d-flex align-items-center gap-2" href="/category/{$palCat['name']|lower|replace:' ', ''|escapeUrl}/">
+                        <i class="bi bi-{$palCat['icon']} fg-2" aria-hidden="true"></i><span>Category: {$palCat['name']}</span>
+                    </a>
+                    {/foreach}
+                {/foreach}
+            {/if}
+        </div>
+    </div>
+</dialog>
+
+{* Mobile Fixed Bottom Navigation Bar (< 768px) *}
+{var $mobReqUri = $request_uri ?? '/'}
+{var $mobIsHome = $mobReqUri === '/' || str_starts_with($mobReqUri, '/home')}
+{var $mobIsCommunity = str_starts_with($mobReqUri, '/community')}
+<nav class="jh-mobile-nav md:d-none" aria-label="Mobile navigation">
+    <a href="/home/" n:class="'jh-mobile-nav-item', $mobIsHome ? 'is-active'" n:attr="aria-current: $mobIsHome ? 'page'">
+        <i class="bi bi-house-door" aria-hidden="true"></i>
+        <span>Home</span>
+    </a>
+    <a n:if="$site_config['community_enabled'] ?? true" href="/community/" n:class="'jh-mobile-nav-item', $mobIsCommunity ? 'is-active'" n:attr="aria-current: $mobIsCommunity ? 'page'">
+        <i class="bi bi-people-fill" aria-hidden="true"></i>
+        <span>{=t('community', 'common')}</span>
+    </a>
+    <button type="button" class="jh-mobile-nav-item border-0 bg-transparent" data-bs-toggle="dialog" data-bs-target="#commandPaletteModal">
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <span>Jump</span>
+    </button>
+    <button n:if="$site_config['torrents_enabled'] ?? true" type="button" class="jh-mobile-nav-item border-0 bg-transparent" data-bs-toggle="dialog" data-bs-target="#mobileBrowseModal" aria-label="{=t('browse.cat', 'common')}">
+        <i class="bi bi-collection-fill" aria-hidden="true"></i>
+        <span>{=t('browse', 'common')}</span>
+    </button>
+    {if $palUid > 0}
+        {var $mobUnread = unread_messages((int) $palUid)}
+        <button type="button" class="jh-mobile-nav-item border-0 bg-transparent position-relative" data-bs-toggle="dialog" data-bs-target="#mobileAccountModal" aria-label="{$current_user['username'] ?? t('account', 'common')}">
+            <img src="{$current_user['avatar'] ?: $site_config['de_avatar']}" alt="" width="22" height="22" class="rounded-circle jh-mobile-nav-avatar" loading="lazy" decoding="async">
+            <span class="jh-mobile-nav-username">{=userObj()->name(true)|noescape}</span>
+            <span n:if="$mobUnread > 0" class="badge theme-danger rounded-pill position-absolute top-0 end-0 translate-middle-y px-1" style="font-size:.625rem;">{$mobUnread}</span>
+        </button>
+    {else}
+        <a href="/login/" class="jh-mobile-nav-item">
+            <i class="bi bi-box-arrow-in-right" aria-hidden="true"></i>
+            <span>Login</span>
+        </a>
+    {/if}
+</nav>
+
+{if $palUid > 0}
+<dialog class="dialog" id="mobileAccountModal" aria-labelledby="mobileAccountModalLabel">
+    <div class="dialog-content">
+        <div class="dialog-header">
+            <h5 class="dialog-title d-flex align-items-center gap-2" id="mobileAccountModalLabel">
+                <i class="bi bi-person-circle" aria-hidden="true"></i>
+                <span>{=userObj()->name(true)|noescape}</span>
+            </h5>
+            <button type="button" class="btn-close" data-bs-dismiss="dialog" aria-label="Close"></button>
+        </div>
+        <div class="dialog-body p-2">
+            {include '_account_links.latte', variant: 'list', unreadCount: $mobUnread}
+        </div>
+    </div>
+</dialog>
+{/if}
+
+<dialog n:if="$site_config['torrents_enabled'] ?? true" class="dialog dialog-scrollable" id="mobileBrowseModal" aria-labelledby="mobileBrowseModalLabel">
+    <div class="dialog-content">
+        <div class="dialog-header">
+            <h5 class="dialog-title d-flex align-items-center gap-2" id="mobileBrowseModalLabel">
+                <i class="bi bi-collection-fill fg-primary" aria-hidden="true"></i>
+                <span>{=t('browse.cat', 'common')}</span>
+            </h5>
+            <button type="button" class="btn-close" data-bs-dismiss="dialog" aria-label="{=t('close', 'common')}"></button>
+        </div>
+        <div class="dialog-body p-3">
+            {include '_browse_links.latte', columns: nav_categories(), showHeader: false}
+        </div>
+    </div>
+</dialog>
+
+{* Keyboard Shortcuts Dialog (?) *}
+<dialog class="dialog" id="shortcutsModal" aria-labelledby="shortcutsModalTitle">
+    <div class="dialog-header">
+        <h2 class="dialog-title fs-6 fw-semibold mb-0" id="shortcutsModalTitle">
+            <i class="bi bi-keyboard me-2 fg-primary" aria-hidden="true"></i>Keyboard Shortcuts
+        </h2>
+        <button type="button" class="btn-close" data-bs-dismiss="dialog" aria-label="{=t('close', 'common')}"></button>
+    </div>
+    <div class="dialog-body">
+        <div class="table-responsive">
+            <table class="table table-sm mb-0 align-middle">
+                <tbody>
+                    <tr><td><kbd>Ctrl</kbd> + <kbd>K</kbd> / <kbd>Cmd</kbd> + <kbd>K</kbd></td><td class="fg-2">Open Quick Jump palette</td></tr>
+                    <tr><td><kbd>/</kbd></td><td class="fg-2">Focus search bar</td></tr>
+                    <tr><td><kbd>?</kbd></td><td class="fg-2">Toggle this shortcuts help</td></tr>
+                    <tr><td><kbd>Esc</kbd></td><td class="fg-2">Close active dialog</td></tr>
+                    <tr><td><kbd>Enter</kbd> (in <code>[list]</code>)</td><td class="fg-2">Insert next BBCode list item</td></tr>
+                    <tr><td><kbd>Enter</kbd> / <kbd>Shift</kbd> + <kbd>Enter</kbd></td><td class="fg-2">Send message / new line in Direct Messages</td></tr>
+                    <tr><td><kbd>&uarr;</kbd> <kbd>&darr;</kbd> <kbd>Tab</kbd></td><td class="fg-2">Navigate <code>@mention</code> autocomplete</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="dialog-footer">
+        <button type="button" class="btn-outline theme-secondary" data-bs-dismiss="dialog">{=t('close', 'common')}</button>
+    </div>
+</dialog>
+
+{* Global Toast Container *}
+<div id="jhToastContainer" class="jh-toast-container" aria-live="polite" aria-atomic="true"></div>

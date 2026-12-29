@@ -1,0 +1,206 @@
+{var $title = t('account.register','auth')}
+{var $show_blocks = true}
+
+{block content}
+
+{embed '../main/frame.latte', caption: $title, icon: 'person-plus-fill'}
+{block body}
+
+<div class="register-page mx-auto">
+
+	{if !($registrationEnabled ?? true)}
+		<div class="alert theme-warning border-0 rounded-3 d-flex align-items-center gap-2" role="alert">
+			<i class="bi bi-exclamation-triangle-fill"></i>
+			<div>{=t('feature.registration.disabled', 'common')}</div>
+		</div>
+	{else}
+	{if $success}
+		<div class="alert theme-success border-0 rounded-3 d-flex align-items-start gap-2" role="alert">
+			<i class="bi bi-check-circle-fill mt-1"></i>
+			<div>{$success}</div>
+		</div>
+	{elseif $error}
+		<div class="alert theme-danger border-0 rounded-3" role="alert">
+			<ul class="mb-0 ps-3">
+				<li n:foreach="$error as $e">{$e}</li>
+			</ul>
+		</div>
+	{/if}
+
+	<div class="card register-panel">
+		<div class="card-body p-4 p-md-5">
+
+			<form name="registration" id="registration" class="needs-validation" method="post">
+				<input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+
+				{* Username *}
+				<div class="mb-3 register-username-field">
+					<label for="username" class="form-label fw-semibold">{=t('username','auth')}</label>
+					<div class="input-group">
+						<span class="input-group-text"><i class="bi bi-person-fill"></i></span>
+						<input type="text" class="form-control" id="username" minlength="3" maxlength="20" name="username"
+							data-action="check-username" autocomplete="username" required>
+					</div>
+					<span id="name_check" class="register-username-status" aria-live="polite"></span>
+				</div>
+
+				{* Email *}
+				<div class="mb-3">
+					<label for="email" class="form-label fw-semibold">{=t('email','auth')}</label>
+					<div class="input-group">
+						<span class="input-group-text"><i class="bi bi-envelope-fill"></i></span>
+						<input type="email" class="form-control" id="email" name="email" autocomplete="email" required>
+					</div>
+				</div>
+
+				{* Password *}
+				<div class="mb-3">
+					<label for="password" class="form-label fw-semibold">{=t('password','auth')}</label>
+					<div class="input-group">
+						<span class="input-group-text"><i class="bi bi-key-fill"></i></span>
+						<input type="password" id="password" name="password" class="form-control" autocomplete="new-password" required>
+						<button class="btn-outline theme-secondary" type="button" data-action="toggle-pass" data-target="password">{=t('show.btn','auth')}</button>
+					</div>
+					<div class="mt-2">
+						<div class="progress" style="height: 6px;">
+							<div id="strengthBar" class="progress-bar" role="progressbar"></div>
+						</div>
+						<small id="strengthText" class="fg-2"></small>
+					</div>
+				</div>
+
+				{* Confirm password *}
+				<div class="mb-4">
+					<label for="confirm_password" class="form-label fw-semibold">{=t('confirm.password','auth')}</label>
+					<div class="input-group">
+						<span class="input-group-text"><i class="bi bi-shield-lock-fill"></i></span>
+						<input type="password" id="confirm_password" name="confirm_password" class="form-control" autocomplete="new-password" required>
+						<button class="btn-outline theme-secondary" type="button" data-action="toggle-pass" data-target="confirm_password">{=t('show.btn','auth')}</button>
+					</div>
+				</div>
+
+				{* Human verification *}
+				<div class="mb-4">
+					<label class="form-label fw-semibold">{=t('human.verify','auth')}</label>
+					<div class="overflow-x-auto">
+						{$captcha->viewChallenge()|noescape}
+					</div>
+				</div>
+
+				{* Notices *}
+				<div class="register-notice border rounded-3 p-3 small fg-2 mb-4">
+					<ul class="mb-0 ps-3">
+						<li>{=t('cookie.info','auth')}</li>
+						<li>{=t('tos.info','auth')}</li>
+					</ul>
+				</div>
+
+				<div class="d-grid">
+					<button id="register" type="submit" class="btn-solid theme-primary btn-lg rounded-pill">
+						<i class="bi bi-person-plus-fill me-1"></i> {=t('register.btn','auth')}
+					</button>
+				</div>
+			</form>
+
+			<div class="text-center mt-3">
+				<a href="/login/" class="text-decoration-none small">{=t('login','common')}</a>
+			</div>
+		</div>
+	</div>
+	{/if}
+</div>
+<div id="popover-username" style="display: none">
+	<ul class="list-unstyled small mb-0">
+		<li class="mb-1">{=t('name.info1','auth')} <span class="badge badge-subtle theme-info">. _ -</span></li>
+		<li class="mb-1">{=t('name.info2','auth')}</li>
+		<li class="mb-1">{=t('name.info3','auth')}</li>
+		<li>{=t('name.info4','auth')}</li>
+	</ul>
+</div>
+
+{/block}
+{/embed}
+
+{/block}
+
+{block js}
+{if ($registrationEnabled ?? true)}
+{$captcha->verificationScript()|noescape}
+const password = document.getElementById('password');
+const strengthBar = document.getElementById('strengthBar');
+const strengthText = document.getElementById('strengthText');
+password.addEventListener('input', function(){
+    passStrength(password,strengthBar,strengthText);
+});
+const setupUsernamePopover = () => {
+	const usernameHelp = document.getElementById('popover-username');
+	const usernameInput = document.getElementById('username');
+	if (!usernameHelp || !usernameInput || !window.bootstrap?.Popover) return;
+
+	bootstrap.Popover.getOrCreateInstance(usernameInput, {
+		html: true,
+		content: () => usernameHelp.innerHTML,
+		placement: 'bottom',
+		customClass: 'username-help-popover',
+		trigger: 'hover focus'
+	});
+};
+if (document.readyState === 'loading') {
+	document.addEventListener('DOMContentLoaded', setupUsernamePopover, { once: true });
+} else {
+	setupUsernamePopover();
+}
+	function onTurnstileSuccess(token) {
+		document.getElementById("register").disabled = false;
+	}
+	function onTurnstileError(errorCode) {
+		document.getElementById("register").disabled = true;
+	}
+	function onTurnstileExpired() {
+		document.getElementById("register").disabled = true;
+	}
+	function onSuccess(token) {
+		onTurnstileSuccess(token);
+	}
+	function onError(errorCode) {
+		onTurnstileError(errorCode);
+	}
+	function onExpired() {
+		onTurnstileExpired();
+	}
+(function () {
+    'use strict';
+
+    const form = document.getElementById('registration');
+
+    form.addEventListener('submit', function (event) {
+
+        // Password match check
+        const pass  = form.querySelector('input[name="password"]');
+        const cpass = form.querySelector('input[name="confirm_password"]');
+
+        if (pass.value !== cpass.value) {
+            cpass.setCustomValidity({=t('pass.match', 'auth')|escapeJs|noescape});
+        } else {
+            cpass.setCustomValidity("");
+        }
+
+        // hCaptcha (only checked when this form actually has one)
+        const hc = form.querySelector('[name="h-captcha-response"]');
+        if (hc && hc.value === "") {
+            event.preventDefault();
+            if (typeof pinfo === 'function') pinfo(1, 'Verification Required', 'Please complete the hCaptcha.', 1);
+            else alert("Please complete the hCaptcha");
+        }
+
+        // Bootstrap validation
+        if (!form.checkValidity()) {
+            event.preventDefault();
+            event.stopPropagation();
+        }
+
+        form.classList.add('was-validated');
+    }, false);
+})();
+{/if}
+{/block}

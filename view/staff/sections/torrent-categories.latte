@@ -1,0 +1,153 @@
+{if $mode === 'list'}
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+        <div>
+            <h4 class="fw-bold mb-1"><i class="bi bi-collection-fill fg-primary me-2"></i>{=t('torrent.categories.title', 'staff')}</h4>
+            <p class="fg-2 mb-0">{=t('torrent.categories.description', 'staff')}</p>
+        </div>
+        <a href="{$base}new/" class="btn-solid theme-primary"><i class="bi bi-plus-lg me-1"></i>{=t('torrent.category.add', 'staff')}</a>
+    </div>
+
+    <form method="post" action="{$base}reorder/">
+        <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+        <div id="catReorderBar" class="d-none alert theme-info d-flex align-items-center justify-content-between mb-3">
+            <span>{=t('reorder.save', 'staff')}</span>
+            <button type="submit" class="btn-solid theme-primary btn-sm"><i class="bi bi-check-lg me-1"></i>{=t('reorder.save', 'staff')}</button>
+        </div>
+        <div class="table-responsive border rounded-3">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr class="small fg-2">
+                        <th class="ps-3">{=t('torrent.category.name', 'staff')}</th>
+                        <th>{=t('torrent.category.parent', 'staff')}</th>
+                        <th>{=t('torrent.category.icon', 'staff')}</th>
+                        <th>{=t('torrent.category.subcategory', 'staff')}</th>
+                        <th>{=t('torrent.category.imdb', 'staff')}</th>
+                        <th>{=t('torrent.category.sort', 'staff')}</th>
+                        <th>{=t('torrent.category.torrents', 'staff')}</th>
+                        <th>Search tags</th>
+                        <th class="text-end pe-3">{=t('forum.actions', 'staff')}</th>
+                    </tr>
+                </thead>
+                <tbody data-sortable data-reorder-bar="#catReorderBar">
+                    <tr n:foreach="$categories as $category">
+                        <td class="ps-3 fw-semibold">
+                            <i class="bi bi-grip-vertical fg-2 me-1 sortable-handle" style="cursor: grab;" aria-hidden="true"></i>
+                            <input type="hidden" name="order[{$category['id']}]" value="{$category['sort_index']}" data-sort-input>
+                            {$category['name']}
+                        </td>
+                    <td>
+                        {if (int) $category['parent_id'] === 0}
+                            <span class="fg-2">{=t('torrent.category.root', 'staff')}</span>
+                        {else}
+                            {$category['parent_name']}
+                        {/if}
+                    </td>
+                    <td class="text-nowrap"><i class="bi bi-{$category['icon'] ?: 'folder-fill'} me-1"></i><code>{$category['icon']}</code></td>
+                    <td><span n:class="'badge badge-subtle rounded-pill', $category['subcat'] === 'yes' ? 'theme-primary' : 'theme-secondary'">{$category['subcat']}</span></td>
+                    <td><span n:class="'badge badge-subtle rounded-pill', $category['imdb'] === 'yes' ? 'theme-success' : 'theme-secondary'">{$category['imdb']}</span></td>
+                    <td>{$category['sort_index']}</td>
+                    <td>{$category['torrent_count']}</td>
+                    <td style="max-width: 220px;">
+                        {if !empty($category['search_tag_list'])}
+                            <div class="d-flex flex-wrap gap-1">
+                                <span n:foreach="array_slice($category['search_tag_list'], 0, 4) as $stag" class="badge badge-subtle theme-secondary rounded-pill">{$stag['label']}</span>
+                                <span n:if="count($category['search_tag_list']) > 4" class="badge badge-subtle theme-info rounded-pill">+{count($category['search_tag_list']) - 4}</span>
+                            </div>
+                        {else}
+                            <span class="fg-2">—</span>
+                        {/if}
+                    </td>
+                    <td class="text-end text-nowrap pe-3">
+                        <a class="btn-outline theme-secondary btn-sm" href="{$base}edit/{$category['id']}/" aria-label="{=t('torrent.category.edit', 'staff', ['%name%' => $category['name']])}"><i class="bi bi-pencil"></i></a>
+                        <a n:if="(int) $category['child_count'] === 0" class="btn-outline theme-danger btn-sm" href="{$base}delete/{$category['id']}/" aria-label="{=t('torrent.category.remove', 'staff', ['%name%' => $category['name']])}"><i class="bi bi-trash"></i></a>
+                        <button n:if="(int) $category['child_count'] > 0" class="btn-outline theme-secondary btn-sm" type="button" disabled title="{=t('torrent.category.error.children', 'staff')}" aria-label="{=t('torrent.category.remove', 'staff', ['%name%' => $category['name']])}"><i class="bi bi-trash"></i></button>
+                    </td>
+                </tr>
+                <tr n:if="!$categories"><td colspan="9" class="text-center fg-2 py-4">{=t('torrent.categories.empty', 'staff')}</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </form>
+{elseif $mode === 'form'}
+    <div class="mb-4">
+        <a href="{$base}" class="btn-outline theme-secondary btn-sm mb-3"><i class="bi bi-arrow-left me-1"></i>{=t('torrent.categories.title', 'staff')}</a>
+        <h4 class="fw-bold">{=t($category['id'] ? 'torrent.category.edit.title' : 'torrent.category.new.title', 'staff')}</h4>
+    </div>
+    <div n:if="$errors" class="alert theme-danger" role="alert"><ul class="mb-0"><li n:foreach="$errors as $error">{$error}</li></ul></div>
+    <form method="post" action="{$formAction}" class="vstack gap-3">
+        <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+        <div>
+            <label for="torrent-category-name" class="form-label">{=t('torrent.category.name', 'staff')}</label>
+            <input id="torrent-category-name" name="name" class="form-control" maxlength="80" required value="{$category['name']}">
+        </div>
+        <div class="row g-3">
+            <div class="col-12 lg:col-6">
+                <label for="torrent-category-parent" class="form-label">{=t('torrent.category.parent', 'staff')}</label>
+                <select id="torrent-category-parent" name="parent_id" class="form-control">
+                    <option value="0" n:attr="selected: (int) $category['parent_id'] === 0">{=t('torrent.category.root', 'staff')}</option>
+                    <option n:foreach="$parents as $parent" n:if="(int) $parent['id'] !== (int) $category['id']" value="{$parent['id']}" n:attr="selected: (int) $category['parent_id'] === (int) $parent['id']">{$parent['name']}</option>
+                </select>
+            </div>
+            <div class="col-12 lg:col-6">
+                <label for="torrent-category-icon" class="form-label">{=t('torrent.category.icon', 'staff')}</label>
+                <input id="torrent-category-icon" name="icon" class="form-control" maxlength="48" pattern="[a-z0-9]+(-[a-z0-9]+)*" required value="{$category['icon']}" placeholder="folder-fill">
+                <div class="form-text"><i class="bi bi-{$category['icon'] ?: 'folder-fill'} me-1"></i>{=t('torrent.category.icon.help', 'staff')}</div>
+            </div>
+        </div>
+        <div class="row g-3">
+            <div class="col-12 md:col-4">
+                <label for="torrent-category-sort" class="form-label">{=t('torrent.category.sort', 'staff')}</label>
+                <input id="torrent-category-sort" name="sort_index" type="number" min="0" max="65535" class="form-control" required value="{$category['sort_index']}">
+            </div>
+            <div class="col-12 md:col-4">
+                <label for="torrent-category-subcat" class="form-label">{=t('torrent.category.subcategory', 'staff')}</label>
+                <select id="torrent-category-subcat" name="subcat" class="form-control">
+                    <option value="no" n:attr="selected: $category['subcat'] === 'no'">{=t('no', 'staff')}</option>
+                    <option value="yes" n:attr="selected: $category['subcat'] === 'yes'">{=t('yes', 'staff')}</option>
+                </select>
+            </div>
+            <div class="col-12 md:col-4">
+                <label for="torrent-category-imdb" class="form-label">{=t('torrent.category.imdb', 'staff')}</label>
+                <select id="torrent-category-imdb" name="imdb" class="form-control">
+                    <option value="no" n:attr="selected: $category['imdb'] === 'no'">{=t('no', 'staff')}</option>
+                    <option value="yes" n:attr="selected: $category['imdb'] === 'yes'">{=t('yes', 'staff')}</option>
+                </select>
+            </div>
+        </div>
+        <div>
+            <label for="torrent-category-search-tags" class="form-label">Common search tags</label>
+            <textarea id="torrent-category-search-tags" name="search_tags" class="form-control" rows="2" maxlength="1000" placeholder="4K / 2160p:2160p, 1080p, HDR, HEVC:x265, BluRay, WEB-DL">{$category['search_tags'] ?? ''}</textarea>
+            <div class="form-text">Comma-separated quick search tags shown on this category's browse and search pages. Use <code>Label:token</code> when the display label differs from the search term. Subcategories inherit their parent's tags if left blank.</div>
+        </div>
+        <div class="d-flex flex-wrap gap-2 pt-2">
+            <button type="submit" class="btn-solid theme-primary"><i class="bi bi-check2 me-1"></i>{=t('save.changes', 'staff')}</button>
+            <a href="{$base}" class="btn-outline theme-secondary">{=t('close', 'staff')}</a>
+        </div>
+    </form>
+{else}
+    <div class="mb-4">
+        <a href="{$base}" class="btn-outline theme-secondary btn-sm mb-3"><i class="bi bi-arrow-left me-1"></i>{=t('torrent.categories.title', 'staff')}</a>
+        <h4 class="fw-bold">{=t('torrent.category.delete.title', 'staff')}</h4>
+    </div>
+    <div n:if="$errors" class="alert theme-danger" role="alert"><ul class="mb-0"><li n:foreach="$errors as $error">{$error}</li></ul></div>
+    <div class="mb-3">
+        <p>{=t('torrent.category.delete.confirm', 'staff', ['%name%' => $category['name']])}</p>
+        <p n:if="$childCount > 0" class="fg-2">{=t('torrent.category.error.children', 'staff')}</p>
+        <p n:if="$torrentCount > 0" class="fg-2">{=t('torrent.category.delete.moves', 'staff', ['%count%' => $torrentCount])}</p>
+    </div>
+    <form n:if="$childCount === 0" method="post" action="{$formAction}" class="vstack gap-3">
+        <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+        <div n:if="$torrentCount > 0">
+            <label for="torrent-category-target" class="form-label">{=t('torrent.category.delete.target', 'staff')}</label>
+            <select id="torrent-category-target" name="target_id" class="form-control" required>
+                <option value="">{=t('torrent.category.delete.target.choose', 'staff')}</option>
+                <option n:foreach="$targets as $target" value="{$target['id']}" n:attr="selected: $selectedTarget !== null && (int) $selectedTarget === (int) $target['id']">{$target['parent_name']} / {$target['name']}</option>
+            </select>
+            <div class="form-text" n:if="!$targets">{=t('torrent.category.error.target.none', 'staff')}</div>
+        </div>
+        <div class="d-flex flex-wrap gap-2 pt-2">
+            <button type="submit" class="btn-solid theme-danger" n:attr="disabled: $torrentCount > 0 && !$targets"><i class="bi bi-trash me-1"></i>{=t('torrent.category.remove', 'staff', ['%name%' => $category['name']])}</button>
+            <a href="{$base}" class="btn-outline theme-secondary">{=t('close', 'staff')}</a>
+        </div>
+    </form>
+{/if}

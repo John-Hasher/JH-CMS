@@ -1,0 +1,255 @@
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <h4 class="fw-bold m-0"><i class="bi {$sectionIcon} fg-primary me-2"></i>{$sectionTitle}</h4>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <span n:if="($modifiedCount ?? 0) > 0" class="badge badge-subtle theme-warning rounded-pill">
+            {=t('config.modified.count', 'staff', ['%count%' => $modifiedCount])}
+        </span>
+        <span class="small fg-2" data-staff-config-count data-template="{=t('config.filter.count', 'staff')}">{=t('config.filter.count', 'staff', ['%visible%' => $valueCount, '%total%' => $valueCount])}</span>
+    </div>
+</div>
+
+<div n:if="$errors" class="alert theme-danger" role="alert">
+    <div class="fw-semibold mb-1">{=t('config.validation.heading', 'staff')}</div>
+    <ul class="mb-0">
+        <li n:foreach="$errors as $error">{$error}</li>
+    </ul>
+</div>
+
+{* Reusable section Quick Controls card *}
+<div n:if="!empty($quickControls)" class="card border-0 shadow-sm rounded-4 mb-3">
+    <div class="card-header bg-transparent fw-semibold d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <span><i class="bi {$quickControls['icon'] ?? 'bi-lightning-charge-fill'} fg-primary me-2"></i>{$quickControls['heading']}</span>
+        <div n:if="!empty($quickControls['badges'])" class="d-flex flex-wrap gap-2">
+            <span n:foreach="$quickControls['badges'] as $badge" n:class="'badge', $badge['theme'] ?? 'theme-secondary'">
+                {$badge['text']}
+            </span>
+        </div>
+    </div>
+    <div class="card-body">
+        <p n:if="!empty($quickControls['help'])" class="small fg-2 mb-3">{$quickControls['help']}</p>
+        <div class="d-flex flex-wrap gap-2">
+            <form n:foreach="$quickControls['actions'] as $act" method="post" action="{$base}{$act['action']}/" class="d-inline"
+                  n:attr="data-confirm: !empty($act['confirm']) ? $act['confirm'] : null">
+                <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                <button type="submit" n:class="'btn-sm', $act['style'] ?? 'btn-outline theme-primary'">
+                    <i n:if="!empty($act['icon'])" class="bi {$act['icon']} me-1"></i>{$act['label']}
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div n:if="$cacheDiagnostics !== null" class="card border-0 shadow-sm rounded-4 mb-3">
+    <div class="card-header bg-transparent fw-semibold">
+        <i class="bi bi-activity fg-primary me-2"></i>{=t('cache.status.heading', 'staff')}
+    </div>
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-12 md:col-6 xl:col-3">
+                <div class="small fg-2">{=t('cache.configured.driver', 'staff')}</div>
+                <div class="fw-semibold">{$cacheDiagnostics['configuredDriver']}</div>
+            </div>
+            <div class="col-12 md:col-6 xl:col-3">
+                <div class="small fg-2">{=t('cache.active.driver', 'staff')}</div>
+                <div class="fw-semibold">{$cacheDiagnostics['activeDriver']}</div>
+            </div>
+            <div class="col-12 md:col-6 xl:col-3">
+                <div class="small fg-2">{=t('cache.backend.status', 'staff')}</div>
+                <span n:if="$cacheDiagnostics['fallback']" class="badge theme-warning">{=t('cache.fallback', 'staff')}</span>
+                <span n:if="!$cacheDiagnostics['fallback']" class="badge theme-success">{$cacheDiagnostics['status']}</span>
+            </div>
+            <div n:if="$cacheDiagnostics['directory'] !== null" class="col-12 md:col-6 xl:col-3">
+                <div class="small fg-2">{=t('cache.disk.writable', 'staff')}</div>
+                <div class="fw-semibold">{=t($cacheDiagnostics['writable'] ? 'forum.yes' : 'forum.no', 'staff')}</div>
+                <div class="small fg-2 text-break">{$cacheDiagnostics['directory']}</div>
+            </div>
+            <div n:if="$cacheDiagnostics['serverInfo']" class="col-12">
+                <div class="small fg-2 mb-1">{=t('cache.server.info', 'staff')}</div>
+                <div class="d-flex flex-wrap gap-3">
+                    <div n:foreach="$cacheDiagnostics['serverInfo'] as $metric => $value" class="small">
+                        <span class="fg-2">{$metric}:</span>
+                        <span class="fw-semibold">{$value}</span>
+                    </div>
+                </div>
+            </div>
+            <div n:if="$cacheDiagnostics['error']" class="col-12">
+                <div class="alert theme-warning mb-0" role="status">{$cacheDiagnostics['error']}</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div n:if="$cacheControls" class="card border-0 shadow-sm rounded-4 mb-3">
+    <div class="card-header bg-transparent fw-semibold">
+        <i class="bi bi-broom fg-primary me-2"></i>{=t('cache.actions.heading', 'staff')}
+    </div>
+    <div class="card-body">
+        <p class="small fg-2 mb-3">{=t('cache.actions.help', 'staff')}</p>
+        <div class="d-flex flex-wrap gap-2">
+            {foreach ['app' => 'bi-hdd-network', 'latte' => 'bi-filetype-html', 'router' => 'bi-signpost-split', 'i18n' => 'bi-translate', 'config' => 'bi-sliders'] as $target => $icon}
+                <form method="post" action="{$base}clear/" class="d-inline">
+                    <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                    <input type="hidden" name="target" value="{$target}">
+                    <button type="submit" class="btn-outline theme-primary btn-sm">
+                        <i class="bi {$icon} me-1"></i>{=t('cache.clear.' . $target, 'staff')}
+                    </button>
+                </form>
+            {/foreach}
+            <form method="post" action="{$base}clear/" class="d-inline">
+                <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                <input type="hidden" name="target" value="all">
+                <button type="submit" class="btn-solid theme-danger btn-sm">
+                    <i class="bi bi-trash3 me-1"></i>{=t('cache.clear.all', 'staff')}
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div n:if="$pushControls !== null" class="card border-0 shadow-sm rounded-4 mb-3">
+    <div class="card-header bg-transparent fw-semibold d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <span><i class="bi bi-bell-fill fg-primary me-2"></i>{=t('features.push.heading', 'staff')}</span>
+        <div class="d-flex flex-wrap gap-2">
+            <span n:if="$pushControls['enabled']" class="badge theme-success">{=t('features.push.enabled', 'staff')}</span>
+            <span n:if="!$pushControls['enabled']" class="badge theme-warning">{=t('features.push.disabled', 'staff')}</span>
+            <span n:if="$pushControls['vapidConfigured']" class="badge theme-success">{=t('features.push.vapid.ok', 'staff')}</span>
+            <span n:if="!$pushControls['vapidConfigured']" class="badge theme-danger">{=t('features.push.vapid.missing', 'staff')}</span>
+        </div>
+    </div>
+    <div class="card-body">
+        <p class="small fg-2 mb-2">{=t('features.push.help', 'staff')}</p>
+        <div class="small mb-3">{=t('features.push.subscribers', 'staff', ['%total%' => $pushControls['subscribers'], '%yours%' => $pushControls['userSubscriptions']])}</div>
+        <div class="d-flex flex-wrap gap-2">
+            <form method="post" action="{$base}vapid-generate/" class="d-inline" data-confirm="{$pushControls['vapidConfigured'] ? t('features.push.generate.confirm', 'staff') : ''}">
+                <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                <button type="submit" class="btn-outline theme-primary btn-sm">
+                    <i class="bi bi-key-fill me-1"></i>{=t('features.push.generate', 'staff')}
+                </button>
+            </form>
+            <form method="post" action="{$base}push-test/" class="d-inline">
+                <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                <button type="submit" class="btn-solid theme-primary btn-sm" n:attr="disabled: !$pushControls['enabled']">
+                    <i class="bi bi-send-check me-1"></i>{=t('features.push.test', 'staff')}
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div n:if="$emailTestControls !== null" class="card border-0 shadow-sm rounded-4 mb-3">
+    <div class="card-header bg-transparent fw-semibold">
+        <i class="bi bi-envelope-check fg-primary me-2"></i>{=t('email.test.heading', 'staff')}
+    </div>
+    <form method="post" action="{$base}test-email/">
+        <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+        <div class="card-body">
+            <p class="small fg-2 mb-3">{=t('email.test.help', 'staff', ['%driver%' => strtoupper($emailTestControls['driver'])])}</p>
+            <div class="row g-2 align-items-end">
+                <div class="col-12 md:col-8 xl:col-6">
+                    <label for="email-test-recipient" class="form-label small fw-semibold fg-2">{=t('email.test.recipient', 'staff')}</label>
+                    <input type="email" id="email-test-recipient" name="recipient" value="{$emailTestControls['defaultRecipient']}" class="form-control form-control-sm" required>
+                </div>
+                <div class="col-12 md:col-4 xl:col-6">
+                    <button type="submit" class="btn-solid theme-primary btn-sm">
+                        <i class="bi bi-send me-1"></i>{=t('email.test.send', 'staff')}
+                    </button>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+<div n:if="$valueCount > 3 || ($modifiedCount ?? 0) > 0" class="d-flex flex-wrap align-items-center gap-3 mb-3">
+    <div class="input-group input-group-sm flex-grow-1">
+        <span class="input-group-text"><i class="bi bi-search"></i></span>
+        <input type="search" class="form-control" data-staff-config-filter placeholder="{=t('config.filter.placeholder', 'staff')}" aria-label="{=t('config.filter.placeholder', 'staff')}">
+    </div>
+    <label n:if="($modifiedCount ?? 0) > 0" class="small d-inline-flex align-items-center gap-2 text-nowrap mb-0" style="cursor: pointer;">
+        <input type="checkbox" class="check" data-staff-config-modified-only>
+        <span>{=t('config.modified.only', 'staff')}</span>
+    </label>
+</div>
+
+{var $groupsToRender = $settingGroups ?? [['key' => 'all', 'title' => $sectionTitle, 'icon' => $sectionIcon, 'items' => $settings]]}
+
+<form id="staff-config-save-form" method="post" action="{$base}save/" autocomplete="off">
+    <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+
+    <div n:foreach="$groupsToRender as $grp" class="card border-0 shadow-sm rounded-4 mb-3" data-config-subgroup>
+        <div class="card-header bg-transparent fw-semibold d-flex align-items-center justify-content-between gap-2">
+            <span><i class="bi {$grp['icon']} fg-primary me-2"></i>{$grp['title']}</span>
+            <span class="badge badge-subtle theme-secondary rounded-pill" data-subgroup-count>{count($grp['items'])}</span>
+        </div>
+        <div class="card-body">
+            <div class="row g-3" data-staff-config-grid>
+                <div n:foreach="$grp['items'] as $setting"
+                     data-config-item
+                     data-config-modified="{!empty($setting['modified']) ? '1' : '0'}"
+                     data-config-search="{strtolower($setting['label'] . ' ' . $setting['key'] . ' ' . ($setting['help'] ?? '') . ' ' . $grp['title'])}"
+                     n:class="col-12, $setting['type'] === 'json' || $setting['type'] === 'textarea' ? col-12 : 'xl:col-6'">
+                    <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-1">
+                        <label for="setting-{$setting['key']}" class="form-label small fw-semibold mb-0">
+                            {$setting['label']}
+                            <span n:if="!empty($setting['modified'])" class="badge badge-subtle theme-warning ms-1">{=t('config.modified', 'staff')}</span>
+                        </label>
+                        <code class="small fg-2">{$setting['key']}</code>
+                    </div>
+
+                    <div n:if="$setting['type'] === 'boolean'" class="d-flex align-items-center gap-2">
+                        <input type="hidden" name="settings[{$setting['key']}]" value="0">
+                        <div class="switch"><input type="checkbox" role="switch" switch id="setting-{$setting['key']}" name="settings[{$setting['key']}]" value="1" n:attr="checked: $setting['checked']"></div>
+                        <label for="setting-{$setting['key']}">{=t('enabled', 'staff')}</label>
+                    </div>
+
+                    <select n:if="$setting['type'] === 'select'" id="setting-{$setting['key']}" name="settings[{$setting['key']}]" class="form-control form-control-sm">
+                        {foreach $setting['choices'] as $choice}
+                            {if is_array($choice)}
+                                <option value="{$choice['value']}" n:attr="selected: $setting['value'] === (string) $choice['value']">{$choice['label']}</option>
+                            {else}
+                                <option value="{$choice}" n:attr="selected: $setting['value'] === $choice">{$choice === '' ? '(none)' : $choice}</option>
+                            {/if}
+                        {/foreach}
+                    </select>
+
+                    <textarea n:if="$setting['type'] === 'json' || $setting['type'] === 'textarea'" id="setting-{$setting['key']}" name="settings[{$setting['key']}]" class="form-control form-control-sm font-monospace" rows="{$setting['type'] === 'json' ? 7 : 4}">{$setting['value']}</textarea>
+
+                    <input n:if="$setting['type'] === 'password'" type="password" id="setting-{$setting['key']}" name="settings[{$setting['key']}]" value="" class="form-control form-control-sm" autocomplete="new-password" placeholder="{=t('keep.secret.placeholder', 'staff')}">
+
+                    <input n:if="$setting['type'] === 'number'" type="number" step="{$setting['key'] === 'omdb_cache_ttl' ? '1' : 'any'}" n:attr="min: $setting['key'] === 'omdb_cache_ttl' ? 0 : null, max: $setting['key'] === 'omdb_cache_ttl' ? 2592000 : null" id="setting-{$setting['key']}" name="settings[{$setting['key']}]" value="{$setting['value']}" class="form-control form-control-sm">
+
+                    <input n:if="$setting['type'] === 'nullable'" type="number" min="0" step="1" id="setting-{$setting['key']}" name="settings[{$setting['key']}]" value="{$setting['value']}" class="form-control form-control-sm" placeholder="{=t('no.limit.placeholder', 'staff')}">
+
+                    <input n:if="$setting['type'] === 'text'" type="text" id="setting-{$setting['key']}" name="settings[{$setting['key']}]" value="{$setting['value']}" class="form-control form-control-sm">
+
+                    <div n:if="$setting['help']" class="form-text">{$setting['help']}</div>
+                    <div n:if="$setting['type'] === 'json'" class="form-text">{=t('json.help', 'staff')}</div>
+                    <div n:if="$setting['type'] === 'password'" class="d-flex flex-wrap align-items-center gap-3 mt-2">
+                        <span class="form-text m-0">{=t($setting['configured'] ? 'secret.stored' : 'secret.empty', 'staff')}</span>
+                        <label class="small d-inline-flex align-items-center gap-1">
+                            <input type="checkbox" name="clear_secret[{$setting['key']}]" value="1" class="check">
+                            {=t('secret.clear', 'staff')}
+                        </label>
+                    </div>
+                    <div n:if="$setting['error']" class="invalid-feedback d-block">{$setting['error']}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-4 mb-3 d-none" data-staff-config-empty>
+        <div class="card-body text-center py-4 small fg-2">{=t('config.filter.empty', 'staff')}</div>
+    </div>
+</form>
+
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-3">
+    <form n:if="($modifiedCount ?? 0) > 0" method="post" action="{$base}reset-defaults/" class="d-inline" data-confirm="{=t('config.reset.confirm', 'staff')}">
+        <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+        <button type="submit" class="btn-outline theme-danger">
+            <i class="bi bi-arrow-counterclockwise me-1"></i>{=t('config.reset.defaults', 'staff')}
+        </button>
+    </form>
+    <div n:if="($modifiedCount ?? 0) === 0"></div>
+    <button type="submit" form="staff-config-save-form" class="btn-solid theme-primary">
+        <i class="bi bi-check2-circle me-1"></i>{=t('config.save', 'staff')}
+    </button>
+</div>

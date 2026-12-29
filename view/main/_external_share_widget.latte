@@ -1,0 +1,32 @@
+{default $idPrefix = 'item'}
+{default $altText = 'Share'}
+{var $htmlEmbed = '<a href="' . $pageUrl . '"><img src="' . $widgetUrl . '" alt="' . $altText . '"></a>'}
+{var $mdEmbed = '[![' . $altText . '](' . $widgetUrl . ')](' . $pageUrl . ')'}
+
+<div class="row align-items-start g-3 mt-2 pt-3 border-top">
+    <div class="col-12 md:col-6">
+        <label class="form-label small fg-2 mb-1" for="{$idPrefix}ShareHtml">HTML (External)</label>
+        <div class="input-group input-group-sm mb-2">
+            <input type="text" class="form-control user-select-all font-monospace" id="{$idPrefix}ShareHtml" value="{$htmlEmbed}" readonly>
+            <button class="btn-outline theme-primary" type="button" data-copy-target="#{$idPrefix}ShareHtml">
+                <i class="bi bi-clipboard me-1" aria-hidden="true"></i>{=t('copy', 'common')}
+            </button>
+        </div>
+
+        <label class="form-label small fg-2 mb-1" for="{$idPrefix}ShareMd">Markdown</label>
+        <div class="input-group input-group-sm">
+            <input type="text" class="form-control user-select-all font-monospace" id="{$idPrefix}ShareMd" value="{$mdEmbed}" readonly>
+            <button class="btn-outline theme-primary" type="button" data-copy-target="#{$idPrefix}ShareMd">
+                <i class="bi bi-clipboard me-1" aria-hidden="true"></i>{=t('copy', 'common')}
+            </button>
+        </div>
+    </div>
+    <div class="col-12 md:col-6">
+        <div class="small fg-2 mb-1">Preview</div>
+        <div class="bg-body border rounded-3 px-3 py-2 overflow-x-auto">
+            <a href="{$pageUrl}" class="d-inline-block mw-100">
+                <img src="{$widgetUrl}" class="img-fluid d-block" style="max-height: 36px; width: auto; max-width: 100%;" loading="lazy" alt="{$altText}">
+            </a>
+        </div>
+    </div>
+</div>

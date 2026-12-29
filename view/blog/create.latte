@@ -1,0 +1,47 @@
+{var $title = t('blog','blog')}
+{default $comments = true}
+{block content}
+
+{embed '../main/frame.latte', caption: t('create.post','blog') }
+{block body}
+<div class="container">
+        {if $error} <div class="text-center alert theme-warning" role="alert">{$error}</div> {/if}
+    <form name="blog" enctype="multipart/form-data" action="/blog/create/" method="post">
+        <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+        <div class="col-12 md:col-8 mb-3">
+            <label for="name" class="form-label">{=t('title','blog')}</label><input class="form-control" id="name" name="name" size="60" type="text" value="{$blogtitle}">
+        </div>
+        <div class="col-12 md:col-8 mb-3">
+            <div class="d-flex align-items-center gap-2">
+                <div class="switch">
+                    <input type="checkbox" name="cmt" value="yes" id="cmt" role="switch" switch aria-label="{=t('enable.cmt','blog')}" n:attr="checked: $comments">
+                </div>
+                <label for="cmt"><i class="bi bi-chat-dots-fill"></i>&nbsp;{=t('enable.cmt','blog')}</label>
+            </div>
+        </div>
+        {if $canPublishNews}
+        <div class="col-12 md:col-8 mb-3">
+            <div class="d-flex align-items-center gap-2">
+                <div class="switch">
+                    <input type="checkbox" name="news" value="yes" id="news" role="switch" switch n:attr="checked: $newsEnabled">
+                </div>
+                <label for="news"><i class="bi bi-newspaper"></i>&nbsp;{=t('publish.news','blog')}</label>
+            </div>
+        </div>
+        {/if}
+        <div class="mb-3">
+            {$textbox|noescape}
+        </div>
+        {include '../main/_attachment_input.latte',
+            attachmentsEnabled: $attachmentsEnabled ?? false,
+            attachmentMaxMb: $attachmentMaxMb ?? 15,
+            attachmentMaxCount: $attachmentMaxCount ?? 3,
+            attachmentInputId: 'blog-attachments'
+        }
+        <button type="submit" name="submit" class="btn-solid theme-secondary btn-sm">{=t('publish.post','blog')}</button>
+    </form>
+</div>
+{/block}
+{/embed}
+
+{/block}

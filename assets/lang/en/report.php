@@ -1,0 +1,25 @@
+<?php
+return [
+    'own.post' => 'You cannot report your own post',
+    'report.excist' => 'You have already reported this post',
+    'submitted' => 'Report Submitted',
+    'reason.ack' => 'Reason must be between 4 and 150 characters',
+    'unauthorized' => 'Unauthorized.',
+    'invalid.parameters' => 'Invalid parameters.',
+    'invalid.action' => 'Invalid action type.',
+    'item.type.invalid' => 'Invalid item type.',
+    'item.not.found' => 'Item not found.',
+    'forum.unavailable' => 'Forum reporting is not available for the current community forum.',
+    'last.closed.by' => 'Last reports reviewed and closed by %user% on %date%',
+    'none.review.comments' => 'No report found; review moderator comments.',
+    'open.first.reported' => 'Open and first reported %date%',
+    'open' => 'Open',
+    'reviewed.by' => '<p class="pt-1">Reports reviewed by %user% on %date%%closed%</p>',
+    'review.closed' => '<br/>Last reports closed on %date%',
+    'review.unassigned' => '<p class="pt-1">Post is yet to be reviewed by a staff.</p>',
+    'moderator.assigned' => 'Moderator assigned',
+    'report.updated' => 'Report updated',
+    'moderator.changed' => 'Moderator changed',
+    'moderator.comment.too.long' => 'Staff remarks cannot exceed 1000 characters.',
+
+];

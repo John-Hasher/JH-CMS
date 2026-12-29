@@ -1,0 +1,52 @@
+{block content}
+{embed '../main/frame.latte', caption: 'Notifications', icon: 'bi bi-bell-fill'}
+    {block body}
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+            <ul class="nav nav-pills nav-sm">
+                <li class="nav-item">
+                    <a n:class="'nav-link', $filter === 'all' ? 'active'" href="/notifications/">All</a>
+                </li>
+                <li class="nav-item">
+                    <a n:class="'nav-link', $filter === 'unread' ? 'active'" href="/notifications/?filter=unread">
+                        Unread <span n:if="$unreadCount > 0" class="badge theme-primary ms-1">{$unreadCount}</span>
+                    </a>
+                </li>
+            </ul>
+            <form n:if="$unreadCount > 0" method="post" action="/notifications/read-all/" class="d-inline">
+                <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                <button type="submit" class="btn-outline theme-primary btn-sm">
+                    <i class="bi bi-check2-all me-1" aria-hidden="true"></i>Mark all read
+                </button>
+            </form>
+        </div>
+
+        <div n:if="!empty($items)" class="list-group list-group-flush border rounded-3">
+            <div n:foreach="$items as $n" n:class="'list-group-item d-flex flex-wrap align-items-start justify-content-between gap-3 py-3', empty($n['is_read']) ? 'bg-subtle-primary' : ''">
+                <div class="min-w-0 flex-grow-1">
+                    <div class="d-flex align-items-center gap-2">
+                        <span n:if="empty($n['is_read'])" class="badge theme-primary rounded-pill">New</span>
+                        <a href="{$n['url']}" class="fw-semibold text-decoration-none text-break">{$n['title']}</a>
+                    </div>
+                    <p n:if="!empty($n['body'])" class="small fg-2 mb-1 mt-1 text-break">{$n['body']}</p>
+                    <div class="small fg-2">{$n['created_at']}</div>
+                </div>
+                <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                    <a href="{$n['url']}" class="btn-outline theme-secondary btn-sm">Open</a>
+                    <form n:if="empty($n['is_read'])" method="post" action="/notifications/read/" class="d-inline">
+                        <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                        <input type="hidden" name="id" value="{$n['id']}">
+                        <button type="submit" class="btn-outline theme-primary btn-sm" title="Mark read">
+                            <i class="bi bi-check2" aria-hidden="true"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div n:if="empty($items)" class="text-center py-5 fg-2">
+            <i class="bi bi-bell-slash fs-1 d-block mb-2" aria-hidden="true"></i>
+            <p class="mb-0">{if $filter === 'unread'}You have no unread notifications.{else}No notifications yet.{/if}</p>
+        </div>
+    {/block}
+{/embed}
+{/block}

@@ -1,0 +1,71 @@
+name: Bug Report
+description: Report a bug or unexpected behavior in JH CMS
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug! For **security vulnerabilities**, please follow [SECURITY.md](../../SECURITY.md) instead of opening a public issue.
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: A clear and concise description of the bug.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      description: Steps to reproduce the behavior.
+      placeholder: |
+        1. Go to '...'
+        2. Click on '...'
+        3. See error
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs Actual Behavior
+      description: What did you expect to happen, and what happened instead?
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: PHP version, database (MySQL/MariaDB version), web server, Manticore & Redis versions.
+      placeholder: "PHP 8.5.x, MariaDB 11.x, Nginx 1.26, Manticore 6.x"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: module
+    attributes:
+      label: Affected Area
+      options:
+        - Core / Routing / Auth
+        - Torrents / Catalog / Browse
+        - Search (Manticore)
+        - Community / Forums
+        - Blogs / News / FAQ
+        - Direct Messages / Notifications / Push
+        - Gallery / Attachments
+        - Staff Panel / Mod Panel
+        - API / RSS / Atom
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant Logs / Error Output
+      description: Paste any relevant log entries (remove secrets, tokens, and personal IPs).
+      render: text

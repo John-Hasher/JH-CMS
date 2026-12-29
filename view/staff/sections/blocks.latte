@@ -1,0 +1,84 @@
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <div>
+        <h4 class="fw-bold m-0"><i class="bi bi-layout-sidebar-inset fg-primary me-2"></i>{=t('blocks.title', 'staff')}</h4>
+        <p class="fg-2 mb-0">{=t('blocks.description', 'staff')}</p>
+    </div>
+</div>
+
+<form method="post" action="{$base}save/" class="mb-4">
+    <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+    <div class="table-responsive border rounded-3">
+        <table class="table table-hover align-middle mb-0">
+            <thead><tr class="small fg-2">
+                <th class="ps-3">{=t('blocks.name', 'staff')}</th>
+                <th>{=t('blocks.position', 'staff')}</th>
+                <th style="width: 7rem">{=t('blocks.sort', 'staff')}</th>
+                <th>{=t('blocks.roles', 'staff')}</th>
+                <th class="text-center">{=t('blocks.home_only', 'staff')}</th>
+                <th class="text-center">{=t('blocks.collapsible', 'staff')}</th>
+                <th class="text-center">{=t('blocks.visible', 'staff')}</th>
+                <th class="text-end pe-3">{=t('blocks.actions', 'staff')}</th>
+            </tr></thead>
+            <tbody data-sortable>
+                <tr n:foreach="$blocks as $b">
+                    <td class="ps-3">
+                        <i class="bi bi-grip-vertical fg-2 me-1 sortable-handle" style="cursor: grab;" aria-hidden="true"></i>
+                        <code>{$b['name']}</code>
+                        <span n:if="$b['missing']" class="badge theme-danger ms-1">{=t('blocks.file.missing', 'staff')}</span>
+                    </td>
+                    <td>
+                        <select name="blocks[{$b['id']}][position]" class="form-control form-control-sm">
+                            <option n:foreach="$positions as $p" value="{$p}" n:attr="selected: $b['position'] === $p">{=t('blocks.pos.' . $p, 'staff')}</option>
+                        </select>
+                    </td>
+                    <td><input type="number" min="0" max="10000" name="blocks[{$b['id']}][sort]" value="{$b['sort']}" data-sort-input class="form-control form-control-sm"></td>
+                    <td>
+                        <details>
+                            <summary class="small">{if $b['roles']}{count($b['roles'])} / {count($roleOptions)}{else}{=t('blocks.roles.all', 'staff')}{/if}</summary>
+                            <label n:foreach="$roleOptions as $rid => $rname" class="d-flex align-items-center gap-2 small">
+                                <input type="checkbox" class="check" name="blocks[{$b['id']}][roles][]" value="{$rid}" n:attr="checked: in_array($rid, $b['roles'], true)"> {$rname}
+                            </label>
+                        </details>
+                    </td>
+                    <td class="text-center">
+                        <input type="hidden" name="blocks[{$b['id']}][home_only]" value="0">
+                        <input type="checkbox" class="check" name="blocks[{$b['id']}][home_only]" value="1" n:attr="checked: $b['homeOnly']" aria-label="{=t('blocks.home_only', 'staff')}">
+                    </td>
+                    <td class="text-center">
+                        <input type="hidden" name="blocks[{$b['id']}][collapsible]" value="0">
+                        <input type="checkbox" class="check" name="blocks[{$b['id']}][collapsible]" value="1" n:attr="checked: $b['collapsible']" aria-label="{=t('blocks.collapsible', 'staff')}">
+                    </td>
+                    <td class="text-center">
+                        <input type="hidden" name="blocks[{$b['id']}][enabled]" value="0">
+                        <input type="checkbox" class="check" name="blocks[{$b['id']}][enabled]" value="1" n:attr="checked: $b['enabled']" aria-label="{=t('blocks.visible', 'staff')}">
+                    </td>
+                    <td class="text-end pe-3">
+                        <button type="submit" formmethod="post" formaction="{$base}delete/{$b['id']}/" class="btn-outline theme-danger btn-sm" formnovalidate data-confirm="{=t('blocks.delete.confirm', 'staff')}" aria-label="{=t('blocks.delete', 'staff')}"><i class="bi bi-trash"></i></button>
+                    </td>
+                </tr>
+                <tr n:if="!$blocks"><td colspan="8" class="text-center fg-2 py-4">{=t('blocks.empty', 'staff')}</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="mt-3"><button type="submit" class="btn-solid theme-primary"><i class="bi bi-check-lg me-1"></i>{=t('blocks.save', 'staff')}</button></div>
+</form>
+
+<section>
+    <h5 class="fw-semibold">{=t('blocks.new.title', 'staff')}</h5>
+    <p class="small fg-2">{=t('blocks.new.help', 'staff')}</p>
+    <p n:if="!$unregistered" class="fg-2">{=t('blocks.new.none', 'staff')}</p>
+    <form n:if="$unregistered" method="post" action="{$base}add/" class="border rounded-3 p-3">
+        <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+        <div class="d-flex flex-wrap gap-3 mb-3">
+            <label n:foreach="$unregistered as $name" class="d-flex align-items-center gap-2">
+                <input type="checkbox" class="check" name="names[]" value="{$name}"> <code>{$name}</code>
+            </label>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <select name="position" class="form-control form-control-sm w-auto">
+                <option n:foreach="$positions as $p" value="{$p}" n:attr="selected: $p === 'right'">{=t('blocks.pos.' . $p, 'staff')}</option>
+            </select>
+            <button type="submit" class="btn-solid theme-info"><i class="bi bi-plus-lg me-1"></i>{=t('blocks.add', 'staff')}</button>
+        </div>
+    </form>
+</section>

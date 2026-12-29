@@ -1,0 +1,182 @@
+{* staff/panel.latte: shell for every staff panel section. Section templates are plain fragments in staff/sections/. *}
+{var $show_blocks = false}
+
+{block content}
+<div class="container-fluid">
+    <div class="row g-3">
+
+        {* ---- Sidebar: one entry per section the user may open (icon only below md) ---- *}
+        <aside class="col-12 lg:col-3 xl:col-2">
+            <div class="card border-0 shadow-sm rounded-4">
+                <div class="card-body p-2">
+                    <div class="d-none lg:d-block px-2 pt-2 pb-1 small text-uppercase fw-semibold fg-2">
+                        <i class="bi bi-shield-check me-1"></i> {=t('panel', 'staff')}
+                    </div>
+                    <div class="d-none lg:d-block px-2 py-2">
+                        <input type="search" class="form-control form-control-sm" data-staff-nav-filter
+                               placeholder="{=t('nav.filter.placeholder', 'staff')}" aria-label="{=t('nav.filter.placeholder', 'staff')}">
+                    </div>
+                    <nav class="nav nav-pills staff-panel-nav flex-row flex-nowrap overflow-x-auto gap-1 p-1" aria-label="{=t('sections.aria', 'staff')}">
+                        <a href="{$homeUrl}" title="{=t('home', 'staff')}" aria-label="{=t('home', 'staff')}"
+                           aria-current="{$isHome ? 'page' : null}"
+                           n:class="'nav-link d-flex align-items-center gap-2 rounded-3 flex-shrink-0', $isHome ? active">
+                            <i class="bi bi-house-door-fill"></i>
+                            <span class="d-none md:d-inline">{=t('home', 'staff')}</span>
+                        </a>
+
+                        {foreach $navGroups as $navGroup => $items}
+                            <div class="d-none lg:d-block px-2 pt-3 pb-1 small text-uppercase fw-semibold fg-2" data-nav-group-heading="{$iterator->counter}">{$navGroup}</div>
+                            <a n:foreach="$items as $n" href="{$n['url']}" title="{$n['title']}" aria-label="{$n['title']}"
+                               data-nav-item
+                               data-nav-group="{$iterator->parent->counter}"
+                               data-nav-search="{strtolower($n['title'] . ' ' . $n['key'] . ' ' . $navGroup)}"
+                               aria-current="{$n['active'] ? 'page' : null}"
+                               n:class="'nav-link d-flex align-items-center gap-2 rounded-3 flex-shrink-0', $n['active'] ? active">
+                                <i class="bi {$n['icon']}"></i>
+                                <span class="d-none md:d-inline">{$n['title']}</span>
+                            </a>
+                        {/foreach}
+                    </nav>
+                </div>
+            </div>
+        </aside>
+
+        {* ---- Content ---- *}
+        <div class="col-12 lg:col-9 xl:col-10">
+
+            <div n:foreach="$flash as $f" class="alert theme-{$f['type']} d-flex align-items-start justify-content-between gap-3" role="alert">
+                <span>{$f['text']}</span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="{=t('close', 'staff')}"></button>
+            </div>
+
+            {include $sectionTemplate}
+        </div>
+    </div>
+</div>
+{/block}
+
+{block page_scripts}
+<script src="{=asset('/static/js/Sortable.min.js')}" nonce="{$csp_nonce ?? null}"></script>
+{/block}
+
+{block js}
+// Initialize SortableJS drag-and-drop ordering on marked tables
+if (typeof Sortable === 'function') {
+    document.querySelectorAll('[data-sortable]').forEach(function (list) {
+        Sortable.create(list, {
+            handle: '.sortable-handle',
+            animation: 150,
+            onEnd: function () {
+                var sortVal = 10;
+                list.querySelectorAll('tr').forEach(function (row) {
+                    var input = row.querySelector('[data-sort-input]');
+                    if (input) {
+                        input.value = String(sortVal);
+                        sortVal += 10;
+                    }
+                });
+                var barSelector = list.getAttribute('data-reorder-bar');
+                if (barSelector) {
+                    var bar = document.querySelector(barSelector);
+                    if (bar) bar.classList.remove('d-none');
+                }
+            }
+        });
+    });
+}
+
+// "Select all / none" buttons inside a .perm-group card
+document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-check-all]');
+    if (!b) return;
+    var on = b.dataset.checkAll === '1';
+    b.closest('.perm-group').querySelectorAll('input[type=checkbox]:not(:disabled)').forEach(function (c) { c.checked = on; });
+});
+
+// Instant sidebar filter in panel.latte
+document.addEventListener('input', function (e) {
+    var input = e.target.closest('[data-staff-nav-filter]');
+    if (!input) return;
+    var q = input.value.trim().toLowerCase();
+    var groupVisible = {};
+    document.querySelectorAll('[data-nav-item]').forEach(function (el) {
+        var hay = el.dataset.navSearch || '';
+        var match = q === '' || hay.indexOf(q) !== -1;
+        el.classList.toggle('d-none', !match);
+        var gid = el.dataset.navGroup || '';
+        if (match && gid !== '') groupVisible[gid] = true;
+    });
+    document.querySelectorAll('[data-nav-group-heading]').forEach(function (h) {
+        var gid = h.getAttribute('data-nav-group-heading') || '';
+        h.classList.toggle('d-none', !groupVisible[gid]);
+    });
+});
+
+// Instant section card filter in staff/home.latte
+document.addEventListener('input', function (e) {
+    var input = e.target.closest('[data-staff-home-filter]');
+    if (!input) return;
+    var q = input.value.trim().toLowerCase();
+    var totalVisible = 0;
+    document.querySelectorAll('[data-home-group]').forEach(function (sec) {
+        var visibleInGroup = 0;
+        sec.querySelectorAll('[data-home-card]').forEach(function (card) {
+            var hay = card.dataset.homeSearch || '';
+            var match = q === '' || hay.indexOf(q) !== -1;
+            card.classList.toggle('d-none', !match);
+            if (match) {
+                visibleInGroup++;
+                totalVisible++;
+            }
+        });
+        sec.classList.toggle('d-none', visibleInGroup === 0);
+    });
+    var empty = document.querySelector('[data-staff-home-empty]');
+    if (empty) empty.classList.toggle('d-none', totalVisible > 0);
+});
+
+// Instant filter bar + Modified-only toggle inside config.latte
+function applyStaffConfigFilter() {
+    var input = document.querySelector('[data-staff-config-filter]');
+    var modToggle = document.querySelector('[data-staff-config-modified-only]');
+    var q = input ? input.value.trim().toLowerCase() : '';
+    var modOnly = !!(modToggle && modToggle.checked);
+    var items = document.querySelectorAll('[data-config-item]');
+    var visible = 0;
+
+    items.forEach(function (el) {
+        var hay = el.dataset.configSearch || '';
+        var isMod = el.dataset.configModified === '1';
+        var match = (q === '' || hay.indexOf(q) !== -1) && (!modOnly || isMod);
+        el.classList.toggle('d-none', !match);
+        if (match) visible++;
+    });
+
+    document.querySelectorAll('[data-config-subgroup]').forEach(function (card) {
+        var subItems = card.querySelectorAll('[data-config-item]');
+        var subVisible = 0;
+        subItems.forEach(function (el) {
+            if (!el.classList.contains('d-none')) subVisible++;
+        });
+        card.classList.toggle('d-none', subVisible === 0);
+        var badge = card.querySelector('[data-subgroup-count]');
+        if (badge) badge.textContent = String(subVisible);
+    });
+
+    var empty = document.querySelector('[data-staff-config-empty]');
+    if (empty) empty.classList.toggle('d-none', visible > 0);
+    var counter = document.querySelector('[data-staff-config-count]');
+    if (counter && counter.dataset.template) {
+        counter.textContent = counter.dataset.template
+            .replace('%visible%', String(visible))
+            .replace('%total%', String(items.length));
+    }
+}
+
+document.addEventListener('input', function (e) {
+    if (e.target.closest('[data-staff-config-filter]')) applyStaffConfigFilter();
+});
+document.addEventListener('change', function (e) {
+    if (e.target.closest('[data-staff-config-modified-only]')) applyStaffConfigFilter();
+});
+{/block}

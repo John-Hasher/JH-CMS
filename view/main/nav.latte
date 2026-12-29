@@ -1,0 +1,286 @@
+{default $sidebar = false}
+{default $theme_mode = 'light'}
+{var $uid       = $current_user['id'] ?? 0}
+{var $logged_in = $uid > 0}
+{var $can_mod_panel = $logged_in && permission('mod.panel')}
+{var $can_upload_control = $logged_in && (permission('uploads.control') || permission('admin.full'))}
+{var $can_staff_panel = $logged_in && (permission('staff.panel') || permission('admin.full'))}
+{var $cats      = nav_categories()}
+{var $unread    = $logged_in ? unread_messages($uid) : 0}
+{var $no_return = ['/index.php', '/login/', '/register/', '/account/recovery/', '/logout/']}
+{var $rto       = in_array($request_uri, $no_return, true) ? '' : '?r=' . rawurlencode($request_uri)}
+
+{*
+  Always-expanded navbar (no hamburger): items adapt cleanly between light/dark themes.
+  Search is inline from md up; below md the search icon toggles an attached translucent bar.
+*}
+<nav class="navbar navbar-expand fixed-top site-navbar">
+  <div class="container-fluid site-navbar-inner">
+    <a class="navbar-brand site-brand" href="/home/" aria-label="{$site_config['SITENAME']}">
+      <span class="site-brand-mark">
+        <img src="/static/images/logo.png" fetchpriority="high" decoding="async" alt="" width="30" height="30">
+      </span>
+      <span class="site-brand-name d-none xl:d-inline">{$site_config['SITENAME']}</span>
+    </a>
+
+    {* Search: inline from md up; below md a toggled panel attached under the navbar *}
+    <div n:if="$site_config['search_enabled'] ?? true" class="collapse md:d-block md:me-2" id="searchCollapse">
+      <form action="/search/" id="search_form" method="get" role="search" class="nav-search">
+        <button class="nav-search-btn" type="submit" id="searchbtn" aria-label="{=t('search', 'common')}">
+          <i class="bi bi-search" aria-hidden="true"></i>
+        </button>
+        <input class="nav-search-input" id="searchbar" name="query" type="search"
+               spellcheck="false" autocorrect="off" autocomplete="off" autocapitalize="off"
+               maxlength="200" value="{$search_query ?? ''}" placeholder="{=t('search', 'common')}"
+               aria-label="{=t('search', 'common')}" data-bs-toggle="tooltip" data-bs-placement="bottom"
+               data-bs-title="{=t('query.info', 'common')}" data-bs-trigger="focus">
+        <button class="nav-search-btn search-clear-btn" type="button" aria-label="{=t('clear', 'common')}">
+          <i class="bi bi-x-lg" aria-hidden="true"></i>
+        </button>
+        <button class="nav-search-btn" type="button" data-bs-toggle="dialog" data-bs-target="#advancedsearch"
+                title="{=t('ad.search', 'common')}" aria-label="{=t('ad.search', 'common')}">
+          <i class="bi bi-sliders" aria-hidden="true"></i>
+        </button>
+      </form>
+    </div>
+
+    <ul class="navbar-nav me-auto align-items-center site-nav-list">
+      <li n:if="$site_config['search_enabled'] ?? true" class="nav-item md:d-none search-toggle">
+        <button class="site-icon-btn" type="button" data-bs-toggle="collapse" data-bs-target="#searchCollapse"
+                aria-controls="searchCollapse" aria-expanded="false"
+                aria-label="{=t('search', 'common')}" title="{=t('search', 'common')}">
+          <i class="bi bi-search" aria-hidden="true"></i>
+        </button>
+      </li>
+
+      <li n:if="$site_config['torrents_enabled'] ?? true" class="nav-item d-none md:d-block">
+        <button class="nav-link site-nav-link" type="button" id="torbrowse" data-bs-toggle="menu"
+                aria-controls="browseMenu" aria-expanded="false" title="{=t('browse.cat', 'common')}">
+          <i class="bi bi-collection-fill" aria-hidden="true"></i>
+          <span class="d-none xl:d-inline">{=t('browse.cat', 'common')}</span>
+          <i class="bi bi-chevron-down small" aria-hidden="true"></i>
+        </button>
+        <div class="menu p-3 shadow" id="browseMenu" aria-labelledby="torbrowse" style="--bs-menu-min-width: min(400px, 92vw); max-width: 92vw;">
+          {include '_browse_links.latte', columns: $cats, showHeader: true}
+        </div>
+      </li>
+
+      <li n:if="$site_config['community_enabled'] ?? true" class="nav-item d-none md:d-block">
+        <a class="nav-link site-nav-link" href="/community/" title="{=t('community', 'common')}">
+          <i class="bi bi-people-fill" aria-hidden="true"></i>
+          <span class="d-none xl:d-inline">{=t('community', 'common')}</span>
+        </a>
+      </li>
+      <li n:if="$site_config['blog_enabled'] ?? true" class="nav-item">
+        <a class="nav-link site-nav-link" href="/blog/" title="{=t('blog', 'common')}">
+          <i class="bi bi-journal-text" aria-hidden="true"></i>
+          <span class="d-none xl:d-inline">{=t('blog', 'common')}</span>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link site-nav-link" href="/faq/" title="{=t('faq', 'common')}">
+          <i class="bi bi-question-circle" aria-hidden="true"></i>
+          <span class="d-none xl:d-inline">{=t('faq', 'common')}</span>
+        </a>
+      </li>
+
+      {if $logged_in && ($site_config['torrents_enabled'] ?? true)}
+      <li class="nav-item">
+        <button class="nav-link site-nav-link" type="button" id="tormenu" data-bs-toggle="menu"
+                aria-controls="torrentMenu" aria-expanded="false" title="{=t('torrent', 'common')}">
+          <i class="icon-torrent" aria-hidden="true"></i>
+          <span class="d-none xl:d-inline">{=t('torrent', 'common')}</span>
+          <i class="bi bi-chevron-down small" aria-hidden="true"></i>
+        </button>
+        <div class="menu shadow" id="torrentMenu" aria-labelledby="tormenu">
+          <h6 class="menu-header">{=t('upload', 'common')}</h6>
+          {if permission('torrents.upload')}
+            <a class="menu-item" href="/torrent/add/"><i class="bi bi-cloud-arrow-up-fill" aria-hidden="true"></i>&nbsp;{=t('upload.torrent', 'common')}</a>
+          {else}
+            <a class="menu-item" href="/request/uploaderstatus/"><i class="bi bi-pencil-square" aria-hidden="true"></i>&nbsp;{=t('upload.req', 'common')}</a>
+          {/if}
+        </div>
+      </li>
+      {/if}
+
+      {if $can_mod_panel || $can_upload_control || $can_staff_panel}
+      <li class="nav-item">
+        <button class="nav-link site-nav-link" type="button" id="staffmenu" data-bs-toggle="menu"
+                aria-controls="staffMenu" aria-expanded="false" title="{=t('staff', 'common')}"
+                aria-labelledby="{$can_mod_panel ? 'staff-menu-label staff-menu-report-badge' : 'staff-menu-label'}">
+          <span id="staff-menu-label" class="visually-hidden">{=t('staff', 'common')}</span>
+          <span class="position-relative">
+            <i class="bi bi-shield-lock-fill" aria-hidden="true"></i>
+            <span n:if="$can_mod_panel" id="staff-menu-report-badge" class="badge theme-danger rounded-pill position-absolute top-0 start-100 translate-middle d-none" data-moderation-badge aria-live="polite" hidden></span>
+          </span>
+          <span class="d-none xl:d-inline">{=t('staff', 'common')}</span>
+          <i class="bi bi-chevron-down small" aria-hidden="true"></i>
+        </button>
+        <div class="menu shadow" id="staffMenu" aria-labelledby="staffmenu"
+             data-moderation-count-url="{$can_mod_panel ? '/report/pending-count/' : ''}"
+             data-moderation-count-label="{=t('mod.pending.reports', 'common')}"
+             data-moderation-error-label="{=t('mod.pending.unavailable', 'common')}">
+          {if $can_upload_control && ($site_config['torrents_enabled'] ?? true)}<a class="menu-item" href="/uploadercontrol/"><i class="bi bi-nut-fill" aria-hidden="true"></i>&nbsp;{=t('upload.control', 'common')}</a>{/if}
+          <a n:if="$can_mod_panel" class="menu-item d-flex align-items-center justify-content-between" href="/modpanel/">
+            <span><i class="bi bi-wrench-adjustable-circle-fill" aria-hidden="true"></i>&nbsp;{=t('mod.panel', 'common')}</span>
+            <span class="badge theme-danger rounded-pill d-none ms-2" data-moderation-badge aria-live="polite" hidden></span>
+          </a>
+          {if $can_staff_panel}<a class="menu-item" href="/staffpanel/"><i class="bi bi-building-fill-gear" aria-hidden="true"></i>&nbsp;{=t('staffcp', 'common')}</a>{/if}
+        </div>
+      </li>
+      {/if}
+    </ul>
+
+    <ul class="navbar-nav align-items-center site-nav-actions">
+      <li class="nav-item">
+        {include '_theme_toggle.latte', class: 'site-icon-btn'}
+      </li>
+
+      {if !$logged_in}
+        <li id="navdd" class="nav-item d-flex align-items-center gap-2">
+          <a class="site-nav-link site-login-link d-none md:d-inline-flex" href="/login/{$rto}" title="{=t('login', 'common')}">
+            <i class="bi bi-box-arrow-in-right" aria-hidden="true"></i>
+            <span class="d-none sm:d-inline">{=t('login', 'common')}</span>
+          </a>
+          <a n:if="$site_config['registration_enabled'] ?? true"
+             class="btn-solid theme-primary btn-sm rounded-pill px-3 site-register-btn"
+             href="/register/">
+            {=t('register', 'common')}
+          </a>
+        </li>
+      {else}
+        <li id="navdd" class="nav-item d-none md:d-block">
+          {include '_account_dropdown.latte', unreadCount: $unread}
+        </li>
+      {/if}
+
+      <li n:if="$sidebar" class="nav-item d-flex align-items-center">
+        <button class="site-icon-btn" type="button"
+                data-bs-toggle="collapse" data-bs-target="#rightSidebar"
+                aria-expanded="{($right_sidebar_state ?? 'expanded') === 'collapsed' ? 'false' : 'true'}"
+                aria-controls="rightSidebar" title="{=t('sidebar.toggle', 'common')}"
+                aria-label="{=t('sidebar.toggle', 'common')}">
+          <i class="bi bi-layout-sidebar-inset-reverse" aria-hidden="true"></i>
+        </button>
+      </li>
+    </ul>
+  </div>
+</nav>
+
+<!-- Advanced Search Dialog -->
+{var $advTorrentsOn = (bool) ($site_config['torrents_enabled'] ?? true)}
+{var $advCommunityOn = (bool) ($site_config['community_enabled'] ?? true) && (bool) ($site_config['FORUMS'] ?? false)}
+{var $advBlogOn = (bool) ($site_config['blog_enabled'] ?? true)}
+<dialog n:if="$site_config['search_enabled'] ?? true" class="dialog dialog-scrollable" id="advancedsearch" aria-labelledby="advancedsearchtab">
+  <form action="/search/" method="get" id="advancedSearchForm" role="search">
+    <div class="dialog-header">
+      <h1 class="dialog-title fs-5" id="advancedsearchtab">
+        <i class="bi bi-sliders fg-primary me-2" aria-hidden="true"></i>{=t('ad.search', 'common')}
+      </h1>
+      <button type="button" class="btn-close" data-bs-dismiss="dialog" aria-label="{=t('close', 'common')}"></button>
+    </div>
+    <div class="dialog-body adv-search-body">
+      <div class="row g-3">
+        <div class="col-12">
+          <label for="advQuery" class="form-label small fw-semibold">{=t('search', 'common')}</label>
+          <input id="advQuery" type="search" name="query" class="form-control" maxlength="200"
+                 value="{$search_query ?? ''}" placeholder="{=t('query.info', 'common')}">
+        </div>
+        <div class="col-12 md:col-6">
+          <label for="advType" class="form-label small fw-semibold">Type</label>
+          <select id="advType" name="type" class="form-control">
+            <option value="all" n:attr="selected: !$advTorrentsOn">{=t('all.short', 'common')}</option>
+            <option n:if="$advTorrentsOn" value="torrents" selected>{=t('torrents', 'common')}</option>
+            <option n:if="$advCommunityOn" value="topic">Topics</option>
+            <option n:if="$advBlogOn" value="blog">Blogs</option>
+            <option value="faq">FAQ</option>
+          </select>
+        </div>
+        <div class="col-12 md:col-6">
+          <label for="advDate" class="form-label small fw-semibold">{=t('adv.date.range', 'common')}</label>
+          <select id="advDate" name="date" class="form-control">
+            <option value="">{=t('adv.date.any', 'common')}</option>
+            <option value="1d">{=t('adv.date.1d', 'common')}</option>
+            <option value="7d">{=t('adv.date.7d', 'common')}</option>
+            <option value="30d">{=t('adv.date.30d', 'common')}</option>
+            <option value="365d">{=t('adv.date.365d', 'common')}</option>
+          </select>
+        </div>
+        <div n:if="$advTorrentsOn" class="col-12" data-adv-torrent-only>
+          <div class="row g-3">
+            <div class="col-12 md:col-6">
+              <label for="advCategory" class="form-label small fw-semibold">{=t('category', 'torrent')}</label>
+              <select id="advCategory" name="category" class="form-control">
+                <option value="">{=t('all.results', 'common')}</option>
+                {foreach all_categories() as $catGroup}
+                  <optgroup label="{$catGroup['name']}">
+                    <option value="{$catGroup['slug']}">{$catGroup['name']} ({=t('all.short', 'common')})</option>
+                    <option n:foreach="$catGroup['subs'] as $subCat" value="{$subCat['slug']}">{$subCat['name']}</option>
+                  </optgroup>
+                {/foreach}
+              </select>
+            </div>
+            <div class="col-12 md:col-6">
+              <label for="advTag" class="form-label small fw-semibold">{=t('tags', 'torrent')}</label>
+              <input id="advTag" type="text" name="tag" maxlength="64" class="form-control" placeholder="1080p, x265">
+            </div>
+            <div class="col-12 md:col-6">
+              <label for="advMinSize" class="form-label small fw-semibold">{=t('adv.size.min', 'common')}</label>
+              <div class="input-group">
+                <input id="advMinSize" type="number" name="min_size" min="0" step="1" class="form-control" placeholder="0">
+                <select name="min_unit" class="form-control" style="max-width: 5.5rem;" aria-label="{=t('adv.size.min', 'common')}">
+                  <option value="MB">MB</option>
+                  <option value="GB" selected>GB</option>
+                </select>
+              </div>
+            </div>
+            <div class="col-12 md:col-6">
+              <label for="advMaxSize" class="form-label small fw-semibold">{=t('adv.size.max', 'common')}</label>
+              <div class="input-group">
+                <input id="advMaxSize" type="number" name="max_size" min="0" step="1" class="form-control" placeholder="100">
+                <select name="max_unit" class="form-control" style="max-width: 5.5rem;" aria-label="{=t('adv.size.max', 'common')}">
+                  <option value="MB">MB</option>
+                  <option value="GB" selected>GB</option>
+                </select>
+              </div>
+            </div>
+            <div class="col-12 md:col-6">
+              <label for="advMinSeeders" class="form-label small fw-semibold">{=t('adv.min.seeders', 'common')}</label>
+              <input id="advMinSeeders" type="number" name="min_seeders" min="0" step="1" class="form-control" placeholder="1">
+            </div>
+            <div class="col-12 md:col-6 d-flex align-items-end pb-1">
+              <div class="d-inline-flex align-items-center gap-2">
+                <div class="switch"><input type="checkbox" role="switch" switch id="advHideDead" name="hide_dead" value="1"></div>
+                <label for="advHideDead" class="small fw-medium mb-0">{=t('adv.hide.dead', 'common')}</label>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="col-12 md:col-8">
+          <label for="advSort" class="form-label small fw-semibold">{=t('adv.sort.by', 'common')}</label>
+          <select id="advSort" name="sort" class="form-control">
+            <option value="">{=t('adv.sort.relevance', 'common')}</option>
+            <option value="added" data-adv-sort-added>{=t('added', 'torrent')}</option>
+            <option n:if="$advTorrentsOn" value="seeders" data-adv-torrent-sort>{=t('seed', 'torrent')}</option>
+            <option n:if="$advTorrentsOn" value="leechers" data-adv-torrent-sort>{=t('leech', 'torrent')}</option>
+            <option n:if="$advTorrentsOn" value="size" data-adv-torrent-sort>{=t('size', 'torrent')}</option>
+          </select>
+        </div>
+        <div class="col-12 md:col-4">
+          <label for="advOrder" class="form-label small fw-semibold">{=t('adv.sort.order', 'common')}</label>
+          <select id="advOrder" name="order" class="form-control">
+            <option value="desc">{=t('desc', 'torrent')}</option>
+            <option value="asc">{=t('asc', 'torrent')}</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button type="reset" class="btn-outline theme-secondary me-auto">{=t('clear', 'common')}</button>
+      <button type="button" class="btn-outline theme-secondary" data-bs-dismiss="dialog">{=t('close', 'common')}</button>
+      <button type="submit" class="btn-solid theme-primary">
+        <i class="bi bi-search me-1" aria-hidden="true"></i>{=t('search', 'common')}
+      </button>
+    </div>
+  </form>
+</dialog>

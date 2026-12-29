@@ -1,0 +1,98 @@
+{default $items = []}
+{default $total = 0}
+{default $page = 1}
+{default $totalPages = 0}
+{default $paginationHtml = ''}
+
+{block content}
+<section class="catalog-page">
+    <header class="catalog-hero">
+        <div class="catalog-hero-row">
+            <div class="catalog-hero-title">
+                <span class="catalog-hero-icon" aria-hidden="true">
+                    <i class="bi bi-bookmark-fill"></i>
+                </span>
+                <div class="catalog-hero-copy">
+                    <h1>{=t('bookmarks', 'common')}</h1>
+                    <p class="catalog-hero-sub">{=t('bookmarks.help', 'torrent')}</p>
+                </div>
+            </div>
+            <div class="catalog-meta-pills">
+                <span class="catalog-meta-pill">
+                    <i class="bi bi-collection-fill" aria-hidden="true"></i>
+                    <span>{=number_format($total)}</span>
+                </span>
+                <span n:if="$totalPages > 1" class="catalog-meta-pill">
+                    <i class="bi bi-file-earmark-text" aria-hidden="true"></i>
+                    <span>{=t('page.number', 'common', ['%page%' => $page])} / {$totalPages}</span>
+                </span>
+            </div>
+        </div>
+    </header>
+
+    {if empty($items)}
+        <div class="catalog-empty">
+            <span class="catalog-empty-icon" aria-hidden="true"><i class="bi bi-bookmark"></i></span>
+            <h2 class="h5 m-0 fw-bold">{=t('bookmarks.empty', 'torrent')}</h2>
+            <p class="small fg-2 m-0">{=t('bookmarks.help', 'torrent')}</p>
+            <div class="catalog-empty-actions">
+                <a class="btn-solid theme-primary btn-sm rounded-pill px-3" href="/home/">
+                    <i class="bi bi-search me-1" aria-hidden="true"></i>{=t('browse', 'common')}
+                </a>
+            </div>
+        </div>
+    {else}
+        <div class="torrent-table-card">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 torrent-table">
+                    <thead class="torrent-table-head">
+                        <tr>
+                            <th class="torrent-th-icon text-center" scope="col"><i class="bi bi-grid-3x3-gap" aria-hidden="true"></i></th>
+                            <th class="torrent-th-name" scope="col">{=t('name', 'torrent')}</th>
+                            <th class="torrent-col-size" scope="col">{=t('size', 'torrent')}</th>
+                            <th class="text-center torrent-col-peers" scope="col">{=t('seed', 'torrent')}</th>
+                            <th class="text-center torrent-col-peers" scope="col">{=t('leech', 'torrent')}</th>
+                            <th class="text-end" scope="col">{=t('actions', 'common')}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr n:foreach="$items as $item" data-bookmark-row="{$item['id']}">
+                            <td class="torrent-td-icon">
+                                <span class="torrent-row-icon">{$item['icon']|noescape}</span>
+                            </td>
+                            <td class="torrent-td-main">
+                                <div class="torrent-row-title">
+                                    <a href="{$item['url']}">{$item['name']}</a>
+                                </div>
+                                <div class="torrent-row-meta">
+                                    {$item['uploader']|noescape} &middot; {$item['category']|noescape} &middot; {$item['added']|noescape}
+                                </div>
+                            </td>
+                            <td class="torrent-col-size text-nowrap">{$item['size']}</td>
+                            <td class="torrent-col-peers text-center">
+                                <span class="torrent-peer-pill torrent-peer-pill--seed">{=number_format($item['seeders'])}</span>
+                            </td>
+                            <td class="torrent-col-peers text-center">
+                                <span class="torrent-peer-pill torrent-peer-pill--leech">{=number_format($item['leechers'])}</span>
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <a n:if="$site_config['torrent_downloads_enabled'] ?? true" class="btn-outline theme-primary btn-sm rounded-pill px-2 me-1" href="{$item['downloadUrl']}" title="{=t('download', 'torrent')}">
+                                    <i class="bi bi-download" aria-hidden="true"></i>
+                                </a>
+                                <button type="button" class="btn-outline theme-danger btn-sm rounded-pill px-2"
+                                        data-bookmark-toggle="{$item['id']}" data-bookmark-remove-row="1"
+                                        title="{=t('bookmark.remove', 'torrent')}">
+                                    <i class="bi bi-bookmark-x-fill" aria-hidden="true"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div n:if="$paginationHtml !== ''" class="catalog-pagination">
+            {$paginationHtml|noescape}
+        </div>
+    {/if}
+</section>
+{/block}

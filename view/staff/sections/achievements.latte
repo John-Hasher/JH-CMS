@@ -1,0 +1,289 @@
+{if $mode === 'list'}
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+        <div>
+            <h4 class="fw-bold mb-1"><i class="bi bi-award-fill fg-primary me-2"></i>{=t('achievement.manage.title', 'staff')}</h4>
+            <p class="fg-2 mb-0">{=t('achievement.manage.description', 'staff')}</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{$base}new-achievement/" class="btn-solid theme-primary"><i class="bi bi-plus-lg me-1"></i>{=t('achievement.new', 'staff')}</a>
+            <a href="{$base}new-task/" class="btn-outline theme-primary"><i class="bi bi-list-task me-1"></i>{=t('achievement.task.new', 'staff')}</a>
+            <a href="{$base}new-task-type/" class="btn-outline theme-info"><i class="bi bi-gear-wide-connected me-1"></i>{=t('achievement.task_type.new', 'staff')}</a>
+            <a href="{$base}new-category/" class="btn-outline theme-secondary"><i class="bi bi-folder-plus me-1"></i>{=t('achievement.category.new', 'staff')}</a>
+        </div>
+    </div>
+
+    <div n:if="$message" class="alert theme-{$messageType}" role="status">{$message}</div>
+
+    {* Achievements Section *}
+    <section class="mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+            <h5 class="fw-semibold m-0">{=t('achievement.list.title', 'staff')}</h5>
+            <a href="{$base}new-achievement/" class="btn-outline theme-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>{=t('achievement.new', 'staff')}</a>
+        </div>
+        <div class="table-responsive border rounded-3">
+            <table class="table table-hover align-middle mb-0">
+                <thead><tr class="small fg-2"><th class="ps-3">{=t('achievement.name', 'staff')}</th><th>{=t('achievement.category', 'staff')}</th><th>{=t('achievement.task', 'staff')}</th><th>{=t('achievement.enabled', 'staff')}</th><th class="text-end pe-3">{=t('achievement.actions', 'staff')}</th></tr></thead>
+                <tbody>
+                    <tr n:foreach="$achievements as $achievement">
+                        <td class="ps-3"><strong>{$achievement['name']}</strong><div class="small fg-2">{$achievement['description']}</div></td>
+                        <td><span class="badge badge-outline theme-secondary">{$achievement['category_name']}</span></td>
+                        <td>
+                            <span class="fw-medium">{$achievement['task_name']}</span>
+                            <div class="small fg-2"><code>{$achievement['task_key']}</code> &middot; target: {$achievement['target_value']}</div>
+                        </td>
+                        <td><span n:class="'badge', $achievement['enabled'] ? 'theme-success' : 'theme-secondary'">{=t($achievement['enabled'] ? 'achievement.enabled.yes' : 'achievement.enabled.no', 'staff')}</span></td>
+                        <td class="text-end pe-3 text-nowrap">
+                            <a href="{$base}edit-achievement/{$achievement['id']}/" class="btn-outline theme-secondary btn-sm" aria-label="{=t('achievement.edit', 'staff')}"><i class="bi bi-pencil"></i></a>
+                            <form method="post" action="{$base}delete-achievement/{$achievement['id']}/" class="d-inline" data-confirm="{=t('achievement.delete.confirm', 'staff')}">
+                                <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                                <button type="submit" class="btn-outline theme-danger btn-sm" aria-label="{=t('achievement.delete', 'staff')}"><i class="bi bi-trash"></i></button>
+                            </form>
+                        </td>
+                    </tr>
+                    <tr n:if="!$achievements"><td colspan="5" class="text-center fg-2 py-4">{=t('achievement.empty', 'staff')}</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    {* Custom Tasks Section *}
+    <section class="border-top pt-4 mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+            <div>
+                <h5 class="fw-semibold m-0">{=t('achievement.tasks.title', 'staff')}</h5>
+                <div class="small fg-2">{=t('achievement.tasks.description', 'staff')}</div>
+            </div>
+            <a href="{$base}new-task/" class="btn-outline theme-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>{=t('achievement.task.new', 'staff')}</a>
+        </div>
+        <div class="table-responsive border rounded-3">
+            <table class="table table-hover align-middle mb-0">
+                <thead><tr class="small fg-2"><th class="ps-3">{=t('achievement.task.key', 'staff')}</th><th>{=t('achievement.task.name', 'staff')}</th><th>{=t('achievement.task.type', 'staff')}</th><th>{=t('achievement.task.target', 'staff')}</th><th>{=t('achievement.count', 'staff')}</th><th>{=t('achievement.enabled', 'staff')}</th><th class="text-end pe-3">{=t('achievement.actions', 'staff')}</th></tr></thead>
+                <tbody>
+                    <tr n:foreach="$tasks as $t">
+                        <td class="ps-3"><code>{$t['task_key']}</code></td>
+                        <td><strong>{$t['name']}</strong><div class="small fg-2">{$t['description']}</div></td>
+                        <td><span class="badge badge-subtle theme-secondary">{$taskTypes[$t['task_type']]['name'] ?? $t['task_type']}</span></td>
+                        <td><span class="fw-semibold">{$t['target_value']}</span> <small class="fg-2">{$taskTypes[$t['task_type']]['unit'] ?? ''}</small></td>
+                        <td>{$t['achievement_count']}</td>
+                        <td><span n:class="'badge', $t['enabled'] ? 'theme-success' : 'theme-secondary'">{=t($t['enabled'] ? 'achievement.enabled.yes' : 'achievement.enabled.no', 'staff')}</span></td>
+                        <td class="text-end pe-3 text-nowrap">
+                            <a href="{$base}edit-task/{$t['id']}/" class="btn-outline theme-secondary btn-sm" aria-label="{=t('achievement.task.edit', 'staff')}"><i class="bi bi-pencil"></i></a>
+                            <form n:if="$t['achievement_count'] == 0" method="post" action="{$base}delete-task/{$t['id']}/" class="d-inline" data-confirm="{=t('achievement.task.delete.confirm', 'staff')}">
+                                <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                                <button type="submit" class="btn-outline theme-danger btn-sm" aria-label="{=t('achievement.task.delete', 'staff')}"><i class="bi bi-trash"></i></button>
+                            </form>
+                        </td>
+                    </tr>
+                    <tr n:if="!$tasks"><td colspan="7" class="text-center fg-2 py-4">{=t('achievement.tasks.empty', 'staff')}</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    {* Categories Section *}
+    <section class="border-top pt-4 mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+            <h5 class="fw-semibold m-0">{=t('achievement.categories', 'staff')}</h5>
+            <a href="{$base}new-category/" class="btn-outline theme-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>{=t('achievement.category.new', 'staff')}</a>
+        </div>
+        <div class="table-responsive border rounded-3">
+            <table class="table table-hover align-middle mb-0">
+                <thead><tr class="small fg-2"><th class="ps-3">{=t('achievement.category.key', 'staff')}</th>                <th>{=t('achievement.category.name', 'staff')}</th><th>{=t('achievement.count', 'staff')}</th><th>{=t('achievement.category.reward', 'staff')}</th><th>{=t('achievement.enabled', 'staff')}</th><th class="text-end pe-3">{=t('achievement.actions', 'staff')}</th></tr></thead>
+                <tbody>
+                    <tr n:foreach="$categories as $category">
+                        <td class="ps-3"><code>{$category['category_key']}</code></td>
+                        <td>{$category['name']}</td>
+                        <td>{$category['achievement_count']}</td>
+                                        <td>+{$category['reputation_points'] ?? 0}</td>
+                        <td><span n:class="'badge', $category['enabled'] ? 'theme-success' : 'theme-secondary'">{=t($category['enabled'] ? 'achievement.enabled.yes' : 'achievement.enabled.no', 'staff')}</span></td>
+                        <td class="text-end pe-3 text-nowrap">
+                            <a href="{$base}edit-category/{$category['id']}/" class="btn-outline theme-secondary btn-sm" aria-label="{=t('achievement.category.edit', 'staff')}"><i class="bi bi-pencil"></i></a>
+                            <form n:if="$category['achievement_count'] == 0" method="post" action="{$base}delete-category/{$category['id']}/" class="d-inline" data-confirm="{=t('achievement.category.delete.confirm', 'staff')}">
+                                <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                                <button type="submit" class="btn-outline theme-danger btn-sm" aria-label="{=t('achievement.category.delete', 'staff')}"><i class="bi bi-trash"></i></button>
+                            </form>
+                        </td>
+                    </tr>
+                    <tr n:if="!$categories"><td colspan="5" class="text-center fg-2 py-4">{=t('achievement.categories.empty', 'staff')}</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    {* Task Types Section *}
+    <section class="border-top pt-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+            <div>
+                <h5 class="fw-semibold m-0">{=t('achievement.task_types.title', 'staff')}</h5>
+                <div class="small fg-2">{=t('achievement.task_types.description', 'staff')}</div>
+            </div>
+            <a href="{$base}new-task-type/" class="btn-outline theme-info btn-sm"><i class="bi bi-plus-lg me-1"></i>{=t('achievement.task_type.new', 'staff')}</a>
+        </div>
+        <div class="table-responsive border rounded-3">
+            <table class="table table-hover align-middle mb-0">
+                <thead><tr class="small fg-2"><th class="ps-3">{=t('achievement.task_type.key', 'staff')}</th><th>{=t('achievement.task_type.name', 'staff')}</th><th>{=t('achievement.task_type.mode', 'staff')}</th><th>{=t('achievement.task_type.unit', 'staff')}</th><th>{=t('achievement.count', 'staff')}</th><th>{=t('achievement.enabled', 'staff')}</th><th class="text-end pe-3">{=t('achievement.actions', 'staff')}</th></tr></thead>
+                <tbody>
+                    <tr n:foreach="$taskTypes as $tt">
+                        <td class="ps-3"><code>{$tt['type_key']}</code></td>
+                        <td><strong>{$tt['name']}</strong><div n:if="!empty($tt['description'])" class="small fg-2">{$tt['description']}</div></td>
+                        <td><span class="badge badge-subtle theme-info">{$tt['tracking_mode']}</span></td>
+                        <td>{$tt['unit'] ?: '—'}</td>
+                        <td>{$tt['task_count']}</td>
+                        <td><span n:class="'badge', $tt['enabled'] ? 'theme-success' : 'theme-secondary'">{=t($tt['enabled'] ? 'achievement.enabled.yes' : 'achievement.enabled.no', 'staff')}</span></td>
+                        <td class="text-end pe-3 text-nowrap">
+                            <a href="{$base}edit-task-type/{$tt['id']}/" class="btn-outline theme-secondary btn-sm" aria-label="{=t('achievement.task_type.edit', 'staff')}"><i class="bi bi-pencil"></i></a>
+                            <form n:if="$tt['task_count'] == 0" method="post" action="{$base}delete-task-type/{$tt['id']}/" class="d-inline" data-confirm="{=t('achievement.task_type.delete.confirm', 'staff')}">
+                                <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                                <button type="submit" class="btn-outline theme-danger btn-sm" aria-label="{=t('achievement.task_type.delete', 'staff')}"><i class="bi bi-trash"></i></button>
+                            </form>
+                        </td>
+                    </tr>
+                    <tr n:if="!$taskTypes"><td colspan="7" class="text-center fg-2 py-4">{=t('achievement.task_types.empty', 'staff')}</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+{else}
+    <div class="mb-4">
+        <a href="{$base}" class="btn-outline theme-secondary btn-sm mb-3"><i class="bi bi-arrow-left me-1"></i>{=t('achievement.back', 'staff')}</a>
+        <h4 class="fw-bold">
+            {if $mode === 'category-form'}
+                {=t('achievement.category.form.title', 'staff')}
+            {elseif $mode === 'task-form'}
+                {=t('achievement.task.form.title', 'staff')}
+            {elseif $mode === 'task-type-form'}
+                {=t('achievement.task_type.form.title', 'staff')}
+            {else}
+                {=t('achievement.form.title', 'staff')}
+            {/if}
+        </h4>
+    </div>
+    <div n:if="$errors" class="alert theme-danger" role="alert"><ul class="mb-0"><li n:foreach="$errors as $error">{$error}</li></ul></div>
+
+    {* Category Form *}
+    <form n:if="$mode === 'category-form'" method="post" action="{$formAction}" class="vstack gap-3">
+        <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+        <div><label for="achievement-category-key" class="form-label">{=t('achievement.category.key', 'staff')}</label><input id="achievement-category-key" name="category_key" class="form-control" maxlength="32" pattern="[a-z][a-z0-9_-]*" required value="{$category['category_key']}"></div>
+        <div><label for="achievement-category-name" class="form-label">{=t('achievement.category.name', 'staff')}</label><input id="achievement-category-name" name="name" class="form-control" maxlength="48" required value="{$category['name']}"></div>
+        <div class="row g-3">
+            <div class="sm:col-4"><label for="achievement-category-sort" class="form-label">{=t('achievement.sort', 'staff')}</label><input id="achievement-category-sort" name="sort_order" type="number" min="0" max="65535" class="form-control" value="{$category['sort_order']}"></div>
+            <div class="sm:col-4"><label for="achievement-category-reward" class="form-label">{=t('achievement.category.reward', 'staff')}</label><input id="achievement-category-reward" name="reputation_points" type="number" min="0" max="100000" class="form-control" value="{$category['reputation_points']}"><div class="form-text">{=t('achievement.category.reward.help', 'staff')}</div></div>
+            <div class="sm:col-4 d-flex align-items-end pb-2"><label class="d-inline-flex align-items-center gap-2"><input type="checkbox" name="enabled" value="1" class="check" n:attr="checked: (int) $category['enabled'] === 1"><span>{=t('achievement.enabled', 'staff')}</span></label></div>
+        </div>
+        <div><button type="submit" class="btn-solid theme-primary"><i class="bi bi-check2 me-1"></i>{=t('achievement.save', 'staff')}</button></div>
+    </form>
+
+    {* Task Form *}
+    <form n:if="$mode === 'task-form'" method="post" action="{$formAction}" class="vstack gap-3">
+        <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+        <div>
+            <label for="task-key" class="form-label">{=t('achievement.task.key', 'staff')}</label>
+            <input id="task-key" name="task_key" class="form-control" maxlength="48" pattern="[a-z][a-z0-9_-]*" required value="{$task['task_key']}">
+            <div class="form-text">{=t('achievement.task.key.help', 'staff')}</div>
+        </div>
+        <div>
+            <label for="task-name" class="form-label">{=t('achievement.task.name', 'staff')}</label>
+            <input id="task-name" name="name" class="form-control" maxlength="80" required value="{$task['name']}">
+        </div>
+        <div>
+            <label for="task-description" class="form-label">{=t('achievement.description', 'staff')}</label>
+            <textarea id="task-description" name="description" class="form-control" rows="2" maxlength="500">{$task['description']}</textarea>
+        </div>
+        <div class="row g-3">
+            <div class="col-12 md:col-6">
+                <label for="task-type" class="form-label">{=t('achievement.task.type', 'staff')}</label>
+                <select id="task-type" name="task_type" class="form-control" required>
+                    <option n:foreach="$taskTypes as $typeKey => $tMeta" value="{$typeKey}" n:attr="selected: $task['task_type'] === $typeKey">
+                        {$tMeta['name']}
+                    </option>
+                </select>
+            </div>
+            <div class="col-12 md:col-6">
+                <label for="task-target-value" class="form-label">{=t('achievement.task.target', 'staff')}</label>
+                <input id="task-target-value" name="target_value" class="form-control" maxlength="64" required value="{$task['target_value']}">
+                <div class="form-text">{=t('achievement.task.target.help', 'staff')}</div>
+            </div>
+        </div>
+        <div>
+            <label class="d-inline-flex align-items-center gap-2">
+                <input type="checkbox" name="enabled" value="1" class="check" n:attr="checked: (int) $task['enabled'] === 1">
+                <span>{=t('achievement.enabled', 'staff')}</span>
+            </label>
+        </div>
+        <div><button type="submit" class="btn-solid theme-primary"><i class="bi bi-check2 me-1"></i>{=t('achievement.save', 'staff')}</button></div>
+    </form>
+
+    {* Task Type Form *}
+    <form n:if="$mode === 'task-type-form'" method="post" action="{$formAction}" class="vstack gap-3">
+        <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+        <div>
+            <label for="type-key" class="form-label">{=t('achievement.task_type.key', 'staff')}</label>
+            <input id="type-key" name="type_key" class="form-control" maxlength="48" pattern="[a-z][a-z0-9_-]*" required value="{$taskType['type_key']}">
+            <div class="form-text">{=t('achievement.task_type.key.help', 'staff')}</div>
+        </div>
+        <div>
+            <label for="type-name" class="form-label">{=t('achievement.task_type.name', 'staff')}</label>
+            <input id="type-name" name="name" class="form-control" maxlength="80" required value="{$taskType['name']}">
+        </div>
+        <div>
+            <label for="type-description" class="form-label">{=t('achievement.description', 'staff')}</label>
+            <textarea id="type-description" name="description" class="form-control" rows="2" maxlength="500">{$taskType['description']}</textarea>
+        </div>
+        <div class="row g-3">
+            <div class="col-12 md:col-4">
+                <label for="type-mode" class="form-label">{=t('achievement.task_type.mode', 'staff')}</label>
+                <select id="type-mode" name="tracking_mode" class="form-control" required>
+                    <option n:foreach="$trackingModes as $mKey => $mLabel" value="{$mKey}" n:attr="selected: $taskType['tracking_mode'] === $mKey">
+                        {$mLabel}
+                    </option>
+                </select>
+                <div class="form-text">{=t('achievement.task_type.mode.help', 'staff')}</div>
+            </div>
+            <div class="col-12 md:col-4">
+                <label for="type-unit" class="form-label">{=t('achievement.task_type.unit', 'staff')}</label>
+                <input id="type-unit" name="unit" class="form-control" maxlength="32" value="{$taskType['unit']}">
+                <div class="form-text">{=t('achievement.task_type.unit.help', 'staff')}</div>
+            </div>
+            <div class="col-12 md:col-4">
+                <label for="type-placeholder" class="form-label">{=t('achievement.task_type.placeholder', 'staff')}</label>
+                <input id="type-placeholder" name="placeholder" class="form-control" maxlength="64" value="{$taskType['placeholder']}">
+            </div>
+        </div>
+        <div>
+            <label class="d-inline-flex align-items-center gap-2">
+                <input type="checkbox" name="enabled" value="1" class="check" n:attr="checked: (int) $taskType['enabled'] === 1">
+                <span>{=t('achievement.enabled', 'staff')}</span>
+            </label>
+        </div>
+        <div><button type="submit" class="btn-solid theme-primary"><i class="bi bi-check2 me-1"></i>{=t('achievement.save', 'staff')}</button></div>
+    </form>
+
+    {* Achievement Form *}
+    <form n:if="$mode === 'achievement-form'" method="post" action="{$formAction}" class="vstack gap-3">
+        <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+        <div><label for="achievement-name" class="form-label">{=t('achievement.name', 'staff')}</label><input id="achievement-name" name="name" class="form-control" maxlength="80" required value="{$achievement['name']}"></div>
+        <div><label for="achievement-description" class="form-label">{=t('achievement.description', 'staff')}</label><textarea id="achievement-description" name="description" class="form-control" rows="3" maxlength="500">{$achievement['description']}</textarea></div>
+        <div class="row g-3">
+            <div class="col-12 md:col-6">
+                <label for="achievement-category" class="form-label">{=t('achievement.category', 'staff')}</label>
+                <select id="achievement-category" name="category_id" class="form-control" required>
+                    <option value="">{=t('achievement.category.choose', 'staff')}</option>
+                    <option n:foreach="$categories as $category" value="{$category['id']}" n:attr="selected: (int) $achievement['category_id'] === (int) $category['id']">
+                        {$category['name']} ({$category['category_key']})
+                    </option>
+                </select>
+            </div>
+            <div class="col-12 md:col-6">
+                <label for="achievement-task" class="form-label">{=t('achievement.task', 'staff')}</label>
+                <select id="achievement-task" name="task_id" class="form-control" required>
+                    <option value="">{=t('achievement.task.choose', 'staff')}</option>
+                    <option n:foreach="$tasks as $taskItem" value="{$taskItem['id']}" n:attr="selected: (int) $achievement['task_id'] === (int) $taskItem['id']">
+                        {$taskItem['name']} (target: {$taskItem['target_value']})
+                    </option>
+                </select>
+            </div>
+        </div>
+        <label class="d-inline-flex align-items-center gap-2"><input type="checkbox" name="enabled" value="1" class="check" n:attr="checked: (int) $achievement['enabled'] === 1"><span>{=t('achievement.enabled', 'staff')}</span></label>
+        <div><button type="submit" class="btn-solid theme-primary"><i class="bi bi-check2 me-1"></i>{=t('achievement.save', 'staff')}</button></div>
+    </form>
+{/if}

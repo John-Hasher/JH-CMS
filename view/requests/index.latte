@@ -1,0 +1,130 @@
+{var $frame_caption = $title}
+
+{block content}
+<div class="container pb-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h1 class="h3 fw-bold mb-1"><i class="bi bi-megaphone-fill fg-primary me-2" aria-hidden="true"></i>Torrent Requests</h1>
+            <p class="fg-2 mb-0">Request missing releases, upvote community requests, and link uploads to fill them.</p>
+        </div>
+        {if $loggedIn}
+        <button type="button" class="btn-solid theme-primary" data-bs-toggle="dialog" data-bs-target="#newRequestModal">
+            <i class="bi bi-plus-circle me-1" aria-hidden="true"></i>New Request
+        </button>
+        {/if}
+    </div>
+
+    <div n:if="$alert" class="alert theme-danger mb-3" role="alert">{$alert}</div>
+
+    <form method="get" action="/requests/" class="card border-0 shadow-sm rounded-4 p-3 mb-4">
+        <div class="row g-2 align-items-end">
+            <div class="col-12 md:col-4">
+                <label for="req-q" class="form-label small mb-1">Search</label>
+                <input id="req-q" type="search" name="q" value="{$q}" class="form-control" placeholder="Search request title...">
+            </div>
+            <div class="col-6 md:col-3">
+                <label for="req-status" class="form-label small mb-1">Status</label>
+                <select id="req-status" name="status" class="form-control">
+                    <option value="open" n:attr="selected: $status === 'open'">Open</option>
+                    <option value="filled" n:attr="selected: $status === 'filled'">Filled</option>
+                    <option value="all" n:attr="selected: $status === 'all'">All</option>
+                </select>
+            </div>
+            <div class="col-6 md:col-3">
+                <label for="req-sort" class="form-label small mb-1">Sort</label>
+                <select id="req-sort" name="sort" class="form-control">
+                    <option value="votes" n:attr="selected: $sort === 'votes'">Most voted</option>
+                    <option value="newest" n:attr="selected: $sort === 'newest'">Newest</option>
+                </select>
+            </div>
+            <div class="col-12 md:col-2 d-grid">
+                <button type="submit" class="btn-outline theme-primary">Filter</button>
+            </div>
+        </div>
+    </form>
+
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr class="small fg-2">
+                        <th class="ps-3">Votes</th>
+                        <th>Request</th>
+                        <th>Category</th>
+                        <th>Requested by</th>
+                        <th>Status</th>
+                        <th class="pe-3 text-end">Created</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr n:foreach="$rows as $row">
+                        <td class="ps-3">
+                            <span class="badge badge-subtle theme-primary rounded-pill fs-6">{$row['votes_count']}</span>
+                        </td>
+                        <td>
+                            <a href="/requests/{$row['id']}/" class="fw-semibold text-decoration-none">{$row['title']}</a>
+                            <span n:if="!empty($row['imdb_id'])" class="badge badge-subtle theme-secondary ms-1">{$row['imdb_id']}</span>
+                        </td>
+                        <td>{$row['category_name'] ?: 'General'}</td>
+                        <td>{$row['username'] ?: ('User #' . $row['user_id'])}</td>
+                        <td>
+                            <span n:class="'badge badge-subtle', $row['status'] === 'filled' ? 'theme-success' : 'theme-warning'">{$row['status']|firstUpper}</span>
+                        </td>
+                        <td class="pe-3 text-end text-nowrap small fg-2">{$row['created_at']}</td>
+                    </tr>
+                    <tr n:if="!$rows">
+                        <td colspan="6" class="text-center py-4 fg-2">No torrent requests match your filter.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    {include '../main/_pager.latte',
+        page: $page,
+        pages: $pages,
+        total: $total,
+        unit: 'total',
+        ariaLabel: 'Request pages',
+        prevUrl: '/requests/?status=' . $status . '&sort=' . $sort . '&q=' . rawurlencode((string) $q) . '&page=' . ($page - 1),
+        nextUrl: '/requests/?status=' . $status . '&sort=' . $sort . '&q=' . rawurlencode((string) $q) . '&page=' . ($page + 1)
+    }
+</div>
+
+<dialog n:if="$loggedIn" class="dialog" id="newRequestModal" aria-labelledby="newRequestTitle">
+    <form method="post" action="/requests/" class="d-flex flex-column">
+        <div class="dialog-header">
+            <h2 class="dialog-title h5" id="newRequestTitle">Post Torrent Request</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="dialog" aria-label="Close"></button>
+        </div>
+        <div class="dialog-body vstack gap-3">
+            <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+            <div>
+                <label for="new-req-title" class="form-label">Title</label>
+                <input id="new-req-title" name="title" type="text" class="form-control" required minlength="3" maxlength="200" placeholder="e.g. Example Movie (2025) 1080p BluRay">
+            </div>
+            <div class="row g-2">
+                <div class="col-6">
+                    <label for="new-req-cat" class="form-label">Category</label>
+                    <select id="new-req-cat" name="category_id" class="form-control">
+                        <option value="0">Any category</option>
+                        <option n:foreach="$categories as $cat" value="{$cat['id']}">{$cat['name']}</option>
+                    </select>
+                </div>
+                <div class="col-6">
+                    <label for="new-req-imdb" class="form-label">IMDb ID (optional)</label>
+                    <input id="new-req-imdb" name="imdb_id" type="text" class="form-control" maxlength="20" placeholder="tt0133093">
+                </div>
+            </div>
+            <div>
+                <label for="new-req-desc" class="form-label">Details</label>
+                <textarea id="new-req-desc" name="description" class="form-control" rows="4" required minlength="10" placeholder="Specify preferred resolution, audio, subtitles, or edition..."></textarea>
+            </div>
+        </div>
+        <div class="dialog-footer">
+            <button type="button" class="btn-outline theme-secondary" data-bs-dismiss="dialog">Cancel</button>
+            <button type="submit" class="btn-solid theme-primary">Submit Request</button>
+        </div>
+    </form>
+</dialog>
+{/block}

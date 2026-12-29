@@ -1,0 +1,157 @@
+{default $achievements     = []}
+{default $achievementCount = 0}
+{default $isOwner          = false}
+{default $showCountry      = true}
+{default $showBirthday     = true}
+<div class="profile-overview" id="profile">
+
+					{if $user->wall()}
+					<section class="profile-status">
+						<div class="profile-status-head">
+							{if $isOwner}
+							<button type="button" class="btn-outline theme-secondary btn-sm" data-bs-toggle="dialog" data-bs-target="#editStatusModal"
+								aria-label="{=t('edit.status', 'account')}" title="{=t('edit.status', 'account')}">
+								<i class="bi bi-pencil-fill me-1"></i>{$lang->trans('edit.wall', [], 'account')}
+							</button>
+							{/if}
+						</div>
+						<div id="wallStatusContent" class="profile-status-copy">{$user->wall()|noescape}</div>
+						<div id="wallOn" class="profile-status-date">
+							{if $user->wallUpdated()}{$lang->trans('wall.on', ['%date%' => $user->wallUpdated()], 'account')|noescape}{/if}
+						</div>
+					</section>
+					{/if}
+
+					<div n:if="!($hideProfileGrid ?? false)" class="profile-data-grid">
+						<section class="profile-facts">
+							<dl class="profile-facts-list">
+								<div class="profile-fact">
+									<dt><i class="bi bi-calendar-check" aria-hidden="true"></i>{$lang->trans('joined', [], 'account')}</dt>
+									<dd>{$user->joined()|noescape}</dd>
+								</div>
+								{if $showCountry}
+								<div class="profile-fact">
+									<dt><i class="bi bi-geo-alt" aria-hidden="true"></i>{$lang->trans('country', [], 'account')}</dt>
+									<dd>{$user->country()|noescape}</dd>
+								</div>
+								{/if}
+								{if $user->dateofbirth() && $showBirthday}
+								<div class="profile-fact">
+									<dt><i class="bi bi-cake2" aria-hidden="true"></i>{$lang->trans('bday', [], 'account')}</dt>
+									<dd>{$user->dateofbirth()}</dd>
+								</div>
+								{/if}
+								<div class="profile-fact">
+									<dt><i class="bi bi-broadcast" aria-hidden="true"></i>{$lang->trans('on.off', [], 'account')}</dt>
+									<dd>{if $user->online() === 'Online'}{$user->online()}{else}{$user->lastActive($isOwner) ?: $user->online()}{/if}</dd>
+								</div>
+							</dl>
+						</section>
+						<section class="profile-activity" aria-label="{$lang->trans('profile', [], 'account')}">
+							<div class="profile-stat">
+								<i class="bi bi-cloud-arrow-up-fill" aria-hidden="true"></i>
+								<strong>{$numTorrents|number}</strong>
+								<span>{$lang->trans('tor.post', [], 'account')}</span>
+							</div>
+							<div class="profile-stat">
+								<i class="bi bi-chat-dots-fill" aria-hidden="true"></i>
+								<strong>{$numComments|number}</strong>
+								<span>{$lang->trans('comm.post', [], 'account')}</span>
+							</div>
+							<div class="profile-stat">
+								<i class="bi bi-journal-text" aria-hidden="true"></i>
+								<strong>{$numForumPosts|number}</strong>
+								<span>{$lang->trans('forum.post', [], 'account')}</span>
+							</div>
+							<div class="profile-stat">
+								<i class="bi bi-signpost-split-fill" aria-hidden="true"></i>
+								<strong>{$profileStats['forum_topics']|number}</strong>
+								<span>{$lang->trans('stat.forum.topics', [], 'account')}</span>
+							</div>
+							<div class="profile-stat">
+								<i class="bi bi-download" aria-hidden="true"></i>
+								<strong>{$profileStats['torrent_downloads']|number}</strong>
+								<span>{$lang->trans('stat.downloads', [], 'account')}</span>
+							</div>
+							<div class="profile-stat">
+								<i class="bi bi-pencil-square" aria-hidden="true"></i>
+								<strong>{$profileStats['blog_posts']|number}</strong>
+								<span>{$lang->trans('stat.blogs', [], 'account')}</span>
+							</div>
+							<div class="profile-stat">
+								<i class="bi bi-hand-thumbs-up-fill" aria-hidden="true"></i>
+								<strong>{$profileStats['upvotes']|number}</strong>
+								<span>{$lang->trans('stat.upvotes.received', [], 'account')}</span>
+							</div>
+							<div class="profile-stat">
+								<i class="bi bi-hand-thumbs-down-fill" aria-hidden="true"></i>
+								<strong>{$profileStats['downvotes']|number}</strong>
+								<span>{$lang->trans('stat.downvotes.received', [], 'account')}</span>
+							</div>
+							<div class="profile-stat">
+								<i class="bi bi-arrow-up-circle" aria-hidden="true"></i>
+								<strong>{$profileStats['votes_given']|number}</strong>
+								<span>{$lang->trans('stat.votes.given', [], 'account')}</span>
+							</div>
+						</section>
+					</div>
+
+					{* Achievements Section *}
+					{if $achievements}
+					<section class="profile-achievements mt-4">
+						<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+							<h2 class="h4 fw-bold m-0 d-flex align-items-center">
+								<i class="bi bi-award-fill fg-warning fs-4 me-2"></i>
+								{=t('achievements', 'account')}
+							</h2>
+							<span class="profile-count">
+								<i class="bi bi-award-fill fg-warning"></i> {$achievementCount} {=t('achievements.awarded', 'common')}
+							</span>
+						</div>
+						<dl class="achievement-categories-list">
+    						{foreach $achievements as $cat}
+        					{* the separator is a border on the group: an <hr> directly inside <dl> is invalid HTML *}
+        						<div class="category-group{if !$iterator->isLast()} mb-4 pb-4 border-bottom{/if}">
+									<dt class="d-flex align-items-center gap-2 mb-2">
+										<span class="badge achievement-badge caps achievement-{$cat['style_class']}">
+											<span class="icon-wrapper"><i class="bi bi-award-fill"></i></span> {$cat['name']}
+										</span>
+										<span class="fg-2 small">({count($cat['achievements'])} {=t('achievements.count', 'common')})</span>
+									</dt>
+									<dd class="ps-2">
+										<ul class="list-unstyled d-flex flex-row flex-wrap gap-3 m-0">
+										{foreach $cat['achievements'] as $ach}
+										{* each achievement is a small two-line item: badge on top, earned date underneath *}
+											{var $descHtml = ($ach['description'] ?? '') !== '' ? $ach['description']. '<br>' : ''}
+											{var $tip      = $descHtml . \JH\Common\Time::elapsed($ach['earned_at'])}
+											<li>
+												<span class="badge achievement-badge achievement-{$cat['style_class']}" tabindex="0"
+													data-bs-toggle="tooltip" data-bs-html="true" data-bs-custom-class="achievement-tip"
+													data-bs-title="{$tip}">
+													<span class="icon-wrapper"><i class="bi bi-award-fill"></i></span> {$ach['name']}
+												</span>
+											</li>
+										{/foreach}
+										</ul>
+									</dd>
+								</div>
+							{/foreach}
+						</dl>
+					</section>
+						{/if}
+
+					<section n:if="$isStaff" class="profile-staff-details mt-4">
+						<div class="row pb-1">
+							<div class="col-4 md:col-3 fw-bold">{$lang->trans('last.seen', [], 'account')}:</div>
+							<div class="col-8 md:col-9">{$user->lastbrowse()}</div>
+						</div>
+						<div class="row pb-1">
+							<div class="col-4 md:col-3 fw-bold">{$lang->trans('warns', [], 'account')}:</div>
+							<div class="col-8 md:col-9">{$user->warned()}</div>
+						</div>
+						<div class="row">
+							<div class="col-4 md:col-3 fw-bold">{$lang->trans('privacy.lvl', [], 'account')}:</div>
+							<div class="col-8 md:col-9">{$user->privacy()}</div>
+						</div>
+					</section>
+				</div>

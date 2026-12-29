@@ -1,0 +1,503 @@
+{block content}
+<div class="container py-3" style="max-width: 1040px;">
+    {* Header / Overview Card *}
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-body p-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
+            <div class="d-flex align-items-center gap-3">
+                <span class="d-inline-flex align-items-center justify-content-center rounded-3 bg-primary-subtle p-3">
+                    <i class="bi bi-braces-asterisk fs-3 fg-primary" aria-hidden="true"></i>
+                </span>
+                <div>
+                    <h1 class="h4 fw-bold mb-1">{$siteName} Read-Only JSON API <span class="badge badge-subtle theme-primary ms-1">v1</span></h1>
+                    <p class="small fg-2 mb-0">
+                        Tokenized read-only endpoints for {$moduleSummary ?? 'FAQ'}.
+                        Base URL: <code class="ms-1">{$siteUrl}/api/v1</code>
+                    </p>
+                </div>
+            </div>
+            <div class="d-flex flex-wrap gap-2" n:if="$apiEnabled ?? true">
+                {if $loggedIn}
+                    <a href="/accountsettings/" class="btn-solid theme-primary btn-sm">
+                        <i class="bi bi-key-fill me-1" aria-hidden="true"></i>Request / Manage API Keys
+                    </a>
+                {else}
+                    <a href="/login/?r=%2Fapi%2F" class="btn-solid theme-primary btn-sm">
+                        <i class="bi bi-box-arrow-in-right me-1" aria-hidden="true"></i>Sign in to Request Key
+                    </a>
+                {/if}
+                <a href="/api/v1/openapi.json" target="_blank" rel="noopener" class="btn-outline theme-secondary btn-sm">
+                    <i class="bi bi-filetype-json me-1" aria-hidden="true"></i>OpenAPI 3.1 Spec
+                </a>
+            </div>
+        </div>
+        <div class="card-footer bg-transparent border-top px-4 py-2 d-flex flex-wrap gap-2 small">
+            <a href="/api/#api-auth" class="badge badge-subtle theme-secondary text-decoration-none">Authentication</a>
+            <a href="/api/#api-scopes" class="badge badge-subtle theme-secondary text-decoration-none">Scopes &amp; Rate Limits</a>
+            <a n:if="($torrentsEnabled ?? true) && ($searchEnabled ?? true)" href="/api/#api-search" class="badge badge-subtle theme-secondary text-decoration-none">GET /api/v1/search</a>
+            <a n:if="$torrentsEnabled ?? true" href="/api/#api-torrent" class="badge badge-subtle theme-secondary text-decoration-none">GET /api/v1/torrents/{l}id{r}</a>
+            <a n:if="$torrentsEnabled ?? true" href="/api/#api-bookmarks" class="badge badge-subtle theme-secondary text-decoration-none">GET /api/v1/bookmarks</a>
+            <a n:if="$blogEnabled ?? true" href="/api/#api-blogs" class="badge badge-subtle theme-secondary text-decoration-none">GET /api/v1/blogs</a>
+            <a n:if="$communityEnabled ?? true" href="/api/#api-community" class="badge badge-subtle theme-secondary text-decoration-none">GET /api/v1/community/*</a>
+            <a href="/api/#api-faq" class="badge badge-subtle theme-secondary text-decoration-none">GET /api/v1/faq</a>
+            <a href="/api/v1/openapi.json" target="_blank" rel="noopener" class="badge badge-subtle theme-info text-decoration-none">OpenAPI JSON</a>
+            <a href="/api/#api-errors" class="badge badge-subtle theme-secondary text-decoration-none">Errors &amp; Examples</a>
+        </div>
+    </div>
+
+    {* Disabled Notice *}
+    <div n:if="!($apiEnabled ?? true)" class="alert theme-warning mb-4" role="status">
+        <i class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true"></i>
+        JSON API access is currently disabled by site administrators.
+    </div>
+
+    {* Authentication & Key Request Workflow *}
+    <section id="api-auth" class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-header bg-transparent border-bottom px-4 py-3">
+            <h2 class="h5 fw-bold mb-0"><i class="bi bi-shield-lock me-2 fg-primary" aria-hidden="true"></i>Authentication</h2>
+        </div>
+        <div class="card-body p-4 vstack gap-3">
+            <p class="mb-0">
+                All <code>/api/v1/*</code> endpoints return JSON with <code>Cache-Control: private, no-store</code> and require an approved personal API key.
+                Submit a request in <a href="/accountsettings/">Account Settings</a> (up to <strong>3 pending requests</strong> at a time); once approved by staff, send your token using any of the following methods:
+            </p>
+            <div class="row g-3">
+                <div class="col-12 md:col-4">
+                    <div class="border rounded-3 p-3 h-100">
+                        <div class="small fw-semibold text-uppercase fg-2 mb-1">Bearer Header <span class="badge badge-subtle theme-success ms-1">Recommended</span></div>
+                        <code>Authorization: Bearer &lt;token&gt;</code>
+                    </div>
+                </div>
+                <div class="col-12 md:col-4">
+                    <div class="border rounded-3 p-3 h-100">
+                        <div class="small fw-semibold text-uppercase fg-2 mb-1">Custom Header</div>
+                        <code>X-API-Key: &lt;token&gt;</code>
+                    </div>
+                </div>
+                <div class="col-12 md:col-4">
+                    <div class="border rounded-3 p-3 h-100">
+                        <div class="small fw-semibold text-uppercase fg-2 mb-1">Query Parameter</div>
+                        <code>?apikey=&lt;token&gt;</code>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {* Scopes & Rate Limits *}
+    <section id="api-scopes" class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-header bg-transparent border-bottom px-4 py-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <h2 class="h5 fw-bold mb-0"><i class="bi bi-sliders me-2 fg-primary" aria-hidden="true"></i>Scopes &amp; Rate Limits</h2>
+            <span class="badge badge-subtle theme-info">60 requests / 60s per endpoint</span>
+        </div>
+        <div class="card-body p-4">
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Scope</th>
+                            <th>Allowed Endpoint</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr n:foreach="$scopes as $scope">
+                            <td><code>{$scope}</code></td>
+                            <td>
+                                {if $scope === 'search'}<code>GET /api/v1/search</code>
+                                {elseif $scope === 'torrents'}<code>GET /api/v1/torrents/{l}id{r}</code>
+                                {elseif $scope === 'bookmarks'}<code>GET /api/v1/bookmarks</code>
+                                {elseif $scope === 'blogs'}<code>GET /api/v1/blogs</code>, <code>GET /api/v1/blogs/{l}id{r}</code>
+                                {elseif $scope === 'community'}<code>GET /api/v1/community/forums</code>, <code>GET /api/v1/community/topics</code>, <code>GET /api/v1/community/topics/{l}id{r}</code>
+                                {elseif $scope === 'faq'}<code>GET /api/v1/faq</code>, <code>GET /api/v1/faq/{l}id{r}</code>
+                                {/if}
+                            </td>
+                            <td class="fg-2 small">
+                                {if $scope === 'search'}Search torrents with pagination, category filter, and sorting.
+                                {elseif $scope === 'torrents'}Fetch detailed metadata for a single torrent by ID.
+                                {elseif $scope === 'bookmarks'}List your saved torrent bookmarks with pagination.
+                                {elseif $scope === 'blogs'}List and read published blog posts and site news.
+                                {elseif $scope === 'community'}List accessible forums, topics, and topic replies.
+                                {elseif $scope === 'faq'}List and read public FAQ categories and questions.
+                                {/if}
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    {* Endpoint 1: Search *}
+    <section n:if="($torrentsEnabled ?? true) && ($searchEnabled ?? true)" id="api-search" class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-header bg-transparent border-bottom px-4 py-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <h2 class="h5 fw-bold mb-0"><span class="badge badge-subtle theme-success me-2">GET</span><code>/api/v1/search</code></h2>
+            <span class="badge badge-subtle theme-secondary">Scope: <code>search</code></span>
+        </div>
+        <div class="card-body p-4 vstack gap-3">
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead>
+                        <tr><th>Parameter</th><th>Type</th><th>Default</th><th>Description</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><code>q</code></td><td>string</td><td><code>""</code></td><td class="small fg-2">Search keywords.</td></tr>
+                        <tr><td><code>category</code></td><td>integer</td><td><code>0</code></td><td class="small fg-2">Category ID filter (<code>0</code> = all categories).</td></tr>
+                        <tr><td><code>page</code></td><td>integer</td><td><code>1</code></td><td class="small fg-2">1-based page number (<code>&gt;= 1</code>).</td></tr>
+                        <tr><td><code>limit</code></td><td>integer</td><td><code>25</code></td><td class="small fg-2">Items per page (<code>1</code>&ndash;<code>50</code>).</td></tr>
+                        <tr><td><code>sort</code></td><td>string</td><td><code>added</code></td><td class="small fg-2">Sort field (e.g. <code>added</code>, <code>seeders</code>, <code>leechers</code>, <code>size</code>).</td></tr>
+                        <tr><td><code>order</code></td><td>string</td><td><code>desc</code></td><td class="small fg-2">Sort direction: <code>desc</code> or <code>asc</code>.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div>
+                <div class="small fw-semibold text-uppercase fg-2 mb-2">Example Response (200 OK)</div>
+                {syntax off}
+                <pre class="p-3 rounded-3 border bg-1 small mb-0 overflow-auto"><code>{
+  "ok": true,
+  "total": 42,
+  "page": 1,
+  "limit": 25,
+  "items": [
+    {
+      "id": 123,
+      "name": "Example.Release.1080p",
+      "category_id": 1,
+      "category": "Movies",
+      "size": 2147483648,
+      "seeders": 14,
+      "leechers": 2,
+      "added": 1765600000,
+      "download_url": ".../torrent/download/t123/"
+    }
+  ]
+}</code></pre>
+                {/syntax}
+            </div>
+        </div>
+    </section>
+
+    {* Endpoint 2: Torrent Detail *}
+    <section n:if="$torrentsEnabled ?? true" id="api-torrent" class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-header bg-transparent border-bottom px-4 py-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <h2 class="h5 fw-bold mb-0"><span class="badge badge-subtle theme-success me-2">GET</span><code>/api/v1/torrents/{l}id{r}</code></h2>
+            <span class="badge badge-subtle theme-secondary">Scope: <code>torrents</code></span>
+        </div>
+        <div class="card-body p-4 vstack gap-3">
+            <p class="small fg-2 mb-0">Path parameter <code>id</code> must be a positive integer torrent ID.</p>
+            <div>
+                <div class="small fw-semibold text-uppercase fg-2 mb-2">Example Response (200 OK)</div>
+                {syntax off}
+                <pre class="p-3 rounded-3 border bg-1 small mb-0 overflow-auto"><code>{
+  "ok": true,
+  "torrent": {
+    "id": 123,
+    "name": "Example.Release.1080p",
+    "category_id": 1,
+    "category": "Movies",
+    "size": 2147483648,
+    "numfiles": 3,
+    "seeders": 14,
+    "leechers": 2,
+    "views": 180,
+    "hits": 45,
+    "imdb": "tt1234567",
+    "tags": "1080p, x265",
+    "added": "2026-12-13 12:00:00",
+    "download_url": ".../torrent/download/t123/"
+  }
+}</code></pre>
+                {/syntax}
+            </div>
+        </div>
+    </section>
+
+    {* Endpoint 3: Bookmarks *}
+    <section n:if="$torrentsEnabled ?? true" id="api-bookmarks" class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-header bg-transparent border-bottom px-4 py-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <h2 class="h5 fw-bold mb-0"><span class="badge badge-subtle theme-success me-2">GET</span><code>/api/v1/bookmarks</code></h2>
+            <span class="badge badge-subtle theme-secondary">Scope: <code>bookmarks</code></span>
+        </div>
+        <div class="card-body p-4 vstack gap-3">
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead>
+                        <tr><th>Parameter</th><th>Type</th><th>Default</th><th>Description</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><code>page</code></td><td>integer</td><td><code>1</code></td><td class="small fg-2">1-based page number (<code>&gt;= 1</code>).</td></tr>
+                        <tr><td><code>limit</code></td><td>integer</td><td><code>25</code></td><td class="small fg-2">Items per page (<code>1</code>&ndash;<code>50</code>).</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div>
+                <div class="small fw-semibold text-uppercase fg-2 mb-2">Example Response (200 OK)</div>
+                {syntax off}
+                <pre class="p-3 rounded-3 border bg-1 small mb-0 overflow-auto"><code>{
+  "ok": true,
+  "total": 5,
+  "page": 1,
+  "limit": 25,
+  "items": [
+    {
+      "id": 123,
+      "name": "Example.Release.1080p",
+      "category_id": 1,
+      "size": 2147483648,
+      "seeders": 14,
+      "leechers": 2,
+      "added": "2026-12-13 12:00:00",
+      "download_url": ".../torrent/download/t123/"
+    }
+  ]
+}</code></pre>
+                {/syntax}
+            </div>
+        </div>
+    </section>
+
+    {* Endpoint 4: Blogs *}
+    <section n:if="$blogEnabled ?? true" id="api-blogs" class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-header bg-transparent border-bottom px-4 py-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <h2 class="h5 fw-bold mb-0"><span class="badge badge-subtle theme-success me-2">GET</span><code>/api/v1/blogs</code> &amp; <code>/api/v1/blogs/{l}id{r}</code></h2>
+            <span class="badge badge-subtle theme-secondary">Scope: <code>blogs</code></span>
+        </div>
+        <div class="card-body p-4 vstack gap-3">
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead>
+                        <tr><th>Parameter</th><th>Type</th><th>Default</th><th>Description</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><code>type</code></td><td>string</td><td><code>all</code></td><td class="small fg-2">Filter: <code>all</code>, <code>news</code> (site news), or <code>posts</code> (member blogs).</td></tr>
+                        <tr><td><code>author</code></td><td>integer</td><td><code>0</code></td><td class="small fg-2">Filter by author user ID.</td></tr>
+                        <tr><td><code>q</code></td><td>string</td><td><code>""</code></td><td class="small fg-2">Search title or body text.</td></tr>
+                        <tr><td><code>page</code></td><td>integer</td><td><code>1</code></td><td class="small fg-2">1-based page number (<code>&gt;= 1</code>).</td></tr>
+                        <tr><td><code>limit</code></td><td>integer</td><td><code>25</code></td><td class="small fg-2">Items per page (<code>1</code>&ndash;<code>50</code>).</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div>
+                <div class="small fw-semibold text-uppercase fg-2 mb-2">Example Response &mdash; GET /api/v1/blogs (200 OK)</div>
+                {syntax off}
+                <pre class="p-3 rounded-3 border bg-1 small mb-0 overflow-auto"><code>{
+  "ok": true,
+  "total": 12,
+  "page": 1,
+  "limit": 25,
+  "items": [
+    {
+      "id": 7,
+      "title": "Welcome to the New Release",
+      "excerpt": "Summary of site updates...",
+      "is_news": true,
+      "author_id": 1,
+      "author": "admin",
+      "views": 140,
+      "comments_enabled": true,
+      "posted_at": "2026-12-15 10:00:00",
+      "url": ".../blog/welcome-to-the-new-release-b7.html"
+    }
+  ]
+}</code></pre>
+                {/syntax}
+            </div>
+            <p class="small fg-2 mb-0"><code>GET /api/v1/blogs/{l}id{r}</code> returns <code>{l}"ok": true, "blog": {l}...{r}{r}</code> including the full <code>body</code> field.</p>
+        </div>
+    </section>
+
+    {* Endpoint 5: Community *}
+    <section n:if="$communityEnabled ?? true" id="api-community" class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-header bg-transparent border-bottom px-4 py-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <h2 class="h5 fw-bold mb-0"><span class="badge badge-subtle theme-success me-2">GET</span><code>/api/v1/community/*</code></h2>
+            <span class="badge badge-subtle theme-secondary">Scope: <code>community</code></span>
+        </div>
+        <div class="card-body p-4 vstack gap-3">
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead>
+                        <tr><th>Endpoint</th><th>Query Params</th><th>Description</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><code>GET /api/v1/community/forums</code></td><td class="small fg-2">&mdash;</td><td class="small fg-2">Lists all forums readable by the token owner.</td></tr>
+                        <tr><td><code>GET /api/v1/community/topics</code></td><td class="small fg-2"><code>forum</code> (slug or ID), <code>q</code>, <code>page</code>, <code>limit</code></td><td class="small fg-2">Lists recent topics across readable forums or within one forum.</td></tr>
+                        <tr><td><code>GET /api/v1/community/topics/{l}id{r}</code></td><td class="small fg-2"><code>page</code>, <code>limit</code></td><td class="small fg-2">Returns topic metadata and paginated posts/replies.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div>
+                <div class="small fw-semibold text-uppercase fg-2 mb-2">Example Response &mdash; GET /api/v1/community/topics (200 OK)</div>
+                {syntax off}
+                <pre class="p-3 rounded-3 border bg-1 small mb-0 overflow-auto"><code>{
+  "ok": true,
+  "total": 34,
+  "page": 1,
+  "limit": 25,
+  "items": [
+    {
+      "id": 15,
+      "forum_id": 2,
+      "forum_slug": "general",
+      "forum_name": "General Discussion",
+      "subject": "Site Feedback Thread",
+      "author_id": 1,
+      "author": "admin",
+      "locked": false,
+      "sticky": true,
+      "views": 89,
+      "reply_count": 4,
+      "last_post_at": "2026-12-15 12:30:00",
+      "url": ".../community/topic/site-feedback-thread-15/1/"
+    }
+  ]
+}</code></pre>
+                {/syntax}
+            </div>
+        </div>
+    </section>
+
+    {* Endpoint 6: FAQ *}
+    <section id="api-faq" class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-header bg-transparent border-bottom px-4 py-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <h2 class="h5 fw-bold mb-0"><span class="badge badge-subtle theme-success me-2">GET</span><code>/api/v1/faq</code> &amp; <code>/api/v1/faq/{l}id{r}</code></h2>
+            <span class="badge badge-subtle theme-secondary">Scope: <code>faq</code></span>
+        </div>
+        <div class="card-body p-4 vstack gap-3">
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead>
+                        <tr><th>Endpoint</th><th>Path Params</th><th>Description</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><code>GET /api/v1/faq</code></td><td class="small fg-2">&mdash;</td><td class="small fg-2">Lists top questions and all published FAQ categories.</td></tr>
+                        <tr><td><code>GET /api/v1/faq/{l}id{r}</code></td><td class="small fg-2"><code>id</code> (integer)</td><td class="small fg-2">Returns a single FAQ question, answer, and vote summary.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div>
+                <div class="small fw-semibold text-uppercase fg-2 mb-2">Example Response &mdash; GET /api/v1/faq/{l}id{r} (200 OK)</div>
+                {syntax off}
+                <pre class="p-3 rounded-3 border bg-1 small mb-0 overflow-auto"><code>{
+  "ok": true,
+  "faq": {
+    "id": 1,
+    "question": "How do I reset my password?",
+    "answer": "Use the forgot password link on the login page."
+  },
+  "votes": {
+    "up": 12,
+    "down": 1,
+    "score": 11
+  }
+}</code></pre>
+                {/syntax}
+            </div>
+        </div>
+    </section>
+
+    {* Errors & Code Examples *}
+    <section id="api-errors" class="card border-0 shadow-sm rounded-4">
+        <div class="card-header bg-transparent border-bottom px-4 py-3">
+            <h2 class="h5 fw-bold mb-0"><i class="bi bi-terminal me-2 fg-primary" aria-hidden="true"></i>Status Codes &amp; Quick Examples</h2>
+        </div>
+        <div class="card-body p-4 vstack gap-3">
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead><tr><th>HTTP Status</th><th>Meaning</th></tr></thead>
+                    <tbody>
+                        <tr><td><code>200</code></td><td class="small fg-2">Request succeeded (<code>"ok": true</code>).</td></tr>
+                        <tr><td><code>400</code></td><td class="small fg-2">Invalid request parameter (e.g. non-positive resource ID).</td></tr>
+                        <tr><td><code>401</code></td><td class="small fg-2">Missing API key header or query parameter.</td></tr>
+                        <tr><td><code>403</code></td><td class="small fg-2">Invalid, revoked, or insufficient-scope API key.</td></tr>
+                        <tr><td><code>404</code></td><td class="small fg-2">Resource or endpoint not found.</td></tr>
+                        <tr><td><code>429</code></td><td class="small fg-2">Rate limit exceeded (60 requests / 60s).</td></tr>
+                        <tr><td><code>503</code></td><td class="small fg-2">API or search backend temporarily unavailable.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div>
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <span class="small fw-semibold text-uppercase fg-2">curl Example</span>
+                    <button type="button" class="btn-outline theme-secondary btn-sm" data-copy-target="#api-curl-example">
+                        <i class="bi bi-clipboard me-1" aria-hidden="true"></i>Copy
+                    </button>
+                </div>
+                {if ($torrentsEnabled ?? true) && ($searchEnabled ?? true)}
+                <pre id="api-curl-example" class="p-3 rounded-3 border bg-1 small mb-0 overflow-auto"><code>curl -sS -H "Authorization: Bearer YOUR_API_TOKEN" \
+  "{$siteUrl}/api/v1/search?q=ubuntu&amp;limit=10"</code></pre>
+                {elseif $torrentsEnabled ?? true}
+                <pre id="api-curl-example" class="p-3 rounded-3 border bg-1 small mb-0 overflow-auto"><code>curl -sS -H "Authorization: Bearer YOUR_API_TOKEN" \
+  "{$siteUrl}/api/v1/torrents/123"</code></pre>
+                {elseif $blogEnabled ?? true}
+                <pre id="api-curl-example" class="p-3 rounded-3 border bg-1 small mb-0 overflow-auto"><code>curl -sS -H "Authorization: Bearer YOUR_API_TOKEN" \
+  "{$siteUrl}/api/v1/blogs?limit=10"</code></pre>
+                {elseif $communityEnabled ?? true}
+                <pre id="api-curl-example" class="p-3 rounded-3 border bg-1 small mb-0 overflow-auto"><code>curl -sS -H "Authorization: Bearer YOUR_API_TOKEN" \
+  "{$siteUrl}/api/v1/community/topics?limit=10"</code></pre>
+                {else}
+                <pre id="api-curl-example" class="p-3 rounded-3 border bg-1 small mb-0 overflow-auto"><code>curl -sS -H "Authorization: Bearer YOUR_API_TOKEN" \
+  "{$siteUrl}/api/v1/faq"</code></pre>
+                {/if}
+            </div>
+            <div>
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <span class="small fw-semibold text-uppercase fg-2">Python Example</span>
+                    <button type="button" class="btn-outline theme-secondary btn-sm" data-copy-target="#api-python-example">
+                        <i class="bi bi-clipboard me-1" aria-hidden="true"></i>Copy
+                    </button>
+                </div>
+                {if ($torrentsEnabled ?? true) && ($searchEnabled ?? true)}
+                <pre id="api-python-example" class="p-3 rounded-3 border bg-1 small mb-0 overflow-auto"><code>import requests
+
+resp = requests.get(
+    "{$siteUrl}/api/v1/torrents/123",
+    headers={l}"Authorization": "Bearer YOUR_API_TOKEN"{r},
+    timeout=10,
+)
+resp.raise_for_status()
+print(resp.json()["torrent"]["name"])</code></pre>
+                {elseif $torrentsEnabled ?? true}
+                <pre id="api-python-example" class="p-3 rounded-3 border bg-1 small mb-0 overflow-auto"><code>import requests
+
+resp = requests.get(
+    "{$siteUrl}/api/v1/bookmarks",
+    headers={l}"Authorization": "Bearer YOUR_API_TOKEN"{r},
+    timeout=10,
+)
+resp.raise_for_status()
+print(resp.json()["items"])</code></pre>
+                {elseif $blogEnabled ?? true}
+                <pre id="api-python-example" class="p-3 rounded-3 border bg-1 small mb-0 overflow-auto"><code>import requests
+
+resp = requests.get(
+    "{$siteUrl}/api/v1/blogs/1",
+    headers={l}"Authorization": "Bearer YOUR_API_TOKEN"{r},
+    timeout=10,
+)
+resp.raise_for_status()
+print(resp.json()["blog"]["title"])</code></pre>
+                {elseif $communityEnabled ?? true}
+                <pre id="api-python-example" class="p-3 rounded-3 border bg-1 small mb-0 overflow-auto"><code>import requests
+
+resp = requests.get(
+    "{$siteUrl}/api/v1/community/forums",
+    headers={l}"Authorization": "Bearer YOUR_API_TOKEN"{r},
+    timeout=10,
+)
+resp.raise_for_status()
+print(resp.json()["items"])</code></pre>
+                {else}
+                <pre id="api-python-example" class="p-3 rounded-3 border bg-1 small mb-0 overflow-auto"><code>import requests
+
+resp = requests.get(
+    "{$siteUrl}/api/v1/faq/1",
+    headers={l}"Authorization": "Bearer YOUR_API_TOKEN"{r},
+    timeout=10,
+)
+resp.raise_for_status()
+print(resp.json()["faq"]["question"])</code></pre>
+                {/if}
+            </div>
+        </div>
+    </section>
+</div>
+{/block}

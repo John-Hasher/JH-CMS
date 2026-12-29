@@ -1,0 +1,11 @@
+{var $title = t('not.found', 'error')}
+{var $robots = 'NOINDEX, NOFOLLOW'}
+{var $show_blocks = false}
+
+{block content}
+    <div class="text-center py-5">
+        <h1 class="display-1">{$code ?? 404}</h1>
+        <p class="lead">{=t('not.found', 'error')}</p>
+        <a href="/home/" class="btn-solid theme-primary">{=t('home', 'common')}</a>
+    </div>
+{/block}

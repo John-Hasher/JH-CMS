@@ -1,0 +1,60 @@
+{default $canMessage = true}
+{default $pmBlockedTitle = null}
+{default $isFollowing = false}
+{default $followerCount = 0}
+<header class="profile-hero mb-3">
+	{var $profileOnline = $user->online() === 'Online'}
+	<div class="profile-identity">
+		<div class="profile-avatar-wrap">
+			<span class="avatar avatar-xl profile-avatar">
+				<img src="{$avatar}" class="avatar-img" alt="{=t('profile.image', 'account')}" title="{$name}" loading="lazy" decoding="async">
+				<span n:class="'avatar-status', $profileOnline ? 'status-online' : 'status-offline'"
+					role="img" aria-label="{$profileOnline ? 'Online' : 'Offline'}"></span>
+			</span>
+		</div>
+		<div class="profile-identity-copy">
+			<div class="profile-name-row">
+				<h1 class="profile-name">{$name}</h1>
+				<span n:if="!($hideReputation ?? false)" class="profile-reputation" title="{=t('reputation', 'account')}">
+					{$user->rep()|noescape}
+				</span>
+			</div>
+			<p class="profile-rank mb-0">{$user->rank()|noescape}</p>
+			<div class="small fg-2 mt-1">
+				<i class="bi bi-people me-1" aria-hidden="true"></i><span data-follower-count="{$id}">{$followerCount}</span> followers
+			</div>
+		</div>
+		<div n:if="!$isOwner" class="profile-actions">
+			<button n:if="($current_user['id'] ?? 0) > 0" type="button"
+				n:class="'btn-sm', $isFollowing ? 'btn-solid theme-primary' : 'btn-outline theme-primary'"
+				data-action="toggle-follow" data-user-id="{$id}" data-username="{$name}"
+				aria-pressed="{$isFollowing ? 'true' : 'false'}">
+				<i n:class="'bi me-1', $isFollowing ? 'bi-person-check-fill' : 'bi-person-plus'" aria-hidden="true"></i>
+				<span data-follow-label>{$isFollowing ? 'Following' : 'Follow'}</span>
+			</button>
+			{if !($hideMessageBtn ?? false)}
+			<a n:if="$canMessage" href="/messages/{$name|escapeUrl}/" title="{=t('pm', 'account')}" class="btn-solid theme-primary btn-sm">
+				<i class="bi bi-envelope-fill me-1"></i> {=t('pm', 'account')}
+			</a>
+			<button n:if="!$canMessage" type="button" class="btn-outline theme-secondary btn-sm disabled" disabled title="{$pmBlockedTitle}" aria-label="{$pmBlockedTitle}">
+				<i class="bi bi-envelope-slash-fill me-1"></i> {=t('pm', 'account')}
+			</button>
+			{/if}
+			<span n:if="$friendBtn && !($hideFriendBtn ?? false)" title="{$friendBtn['title']}">
+				<button type="button" id="add_friend"
+					n:class="'btn-outline theme-primary btn-sm', $friendBtn['disabled'] ? disabled"
+					n:attr="disabled: $friendBtn['disabled']"
+					{if !$friendBtn['disabled']}data-action="add-friend" data-user-id="{$id}"{/if}>
+					<i class="bi bi-person-add me-1"></i> {=t('add.friend', 'account')}
+				</button>
+			</span>
+			<button n:if="!($hideReportBtn ?? false)" type="button" class="btn-outline theme-warning btn-sm" data-action="rep-item" data-item-id="{$id}" data-item-type="user"
+				aria-label="{=t('report.user', 'account')}" title="{=t('report.user', 'account')}">
+				<i class="bi bi-flag-fill"></i>
+			</button>
+		</div>
+	</div>
+</header>
+{if $isOwner}
+    {include _wall_modal.latte}
+{/if}

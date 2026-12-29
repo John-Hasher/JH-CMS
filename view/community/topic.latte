@@ -1,0 +1,215 @@
+{block content}
+{include '../main/_breadcrumb.latte',
+    ariaLabel: t('breadcrumb', 'common'),
+    class: 'small mb-3 text-break',
+    items: [
+        ['label' => t('title', 'community'), 'url' => '/community/'],
+        ['label' => $forum['name'], 'url' => '/community/' . $forum['slug'] . '/'],
+        ['label' => $topic['subject']],
+    ]
+}
+
+<header class="card bg-subtle-primary border-0 rounded-9 mb-4">
+    <div class="card-body p-3 sm:p-4">
+        <div class="d-flex flex-wrap align-items-start justify-content-between gap-3">
+            <div class="text-break">
+                <div class="small fg-primary fw-semibold mb-2">
+                    <i class="bi bi-chat-square-text me-1" aria-hidden="true"></i>{$forum['name']}
+                </div>
+                <h1 class="h3 fw-bold mb-0">{$topic['subject']}</h1>
+                <div n:if="$topic['sticky'] === 'yes' || $topic['locked'] === 'yes'" class="d-flex flex-wrap gap-2 mt-3">
+                    <span n:if="$topic['sticky'] === 'yes'" class="badge theme-primary"><i class="bi bi-pin-angle-fill me-1" aria-hidden="true"></i>{=t('pinned', 'community')}</span>
+                    <span n:if="$topic['locked'] === 'yes'" class="badge theme-secondary"><i class="bi bi-lock-fill me-1" aria-hidden="true"></i>{=t('locked', 'community')}</span>
+                </div>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <a n:if="$site_config['rss_enabled'] ?? true" href="/rss/community/topic/{$topic['id']}/" target="_blank" rel="noopener" class="btn-outline theme-secondary btn-sm" title="Topic RSS">
+                    <i class="bi bi-rss-fill fg-warning me-1" aria-hidden="true"></i>RSS
+                </a>
+                <button type="button" id="topic-share-button" class="btn-outline theme-primary btn-sm"
+                        data-copy-success="{=t('share.copied', 'community')}" data-copy-failed="{=t('share.copy.failed', 'community')}"
+                        aria-describedby="topic-share-status"><i class="bi bi-share me-1" aria-hidden="true"></i>{=t('share.topic', 'community')}</button>
+                <a n:if="$canEditTopic" href="/community/topic/{$topicSlugId}/edit/" class="btn-outline theme-secondary btn-sm">
+                    <i class="bi bi-pencil me-1"></i>{=t('forum.topic.edit', 'staff')}
+                </a>
+                <form n:if="$canDeleteTopic" method="post" action="/community/topic/{$topicSlugId}/delete/" class="d-inline" data-confirm="{=t('forum.topic.delete.confirm', 'staff')}">
+                    <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                    <button type="submit" class="btn-outline theme-danger btn-sm"><i class="bi bi-trash me-1"></i>{=t('forum.topic.delete', 'staff')}</button>
+                </form>
+                <a href="/community/{$forum['slug']}/" class="btn-outline theme-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>{=t('back.to.forum', 'community')}</a>
+            </div>
+        </div>
+        <div id="topic-share-status" class="small fg-secondary mt-2" role="status" aria-live="polite"></div>
+    </div>
+</header>
+
+<div n:if="$error" class="alert theme-danger" role="alert">{$error}</div>
+
+<article n:foreach="$posts as $post"
+         id="post{$post['id']}"
+         class="community-topic-post card shadow-sm rounded-9 mb-3">
+    <div class="card-body p-3 sm:p-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 border-bottom pb-3 mb-3">
+            <div class="d-flex align-items-center gap-3" style="min-width: 0;">
+                <span class="position-relative flex-shrink-0">
+                    <img src="{$post['user_avatar']}" class="rounded-circle"
+                         style="width:48px;height:48px;object-fit:cover;"
+                         alt="{=t('profile.image', 'account')}"
+                         loading="lazy" decoding="async">
+                    <span class="position-absolute bottom-0 end-0">{$post['user_status']|noescape}</span>
+                </span>
+                <div style="min-width: 0;">
+                    <div class="d-flex align-items-baseline fw-semibold">
+                        <span class="text-break" style="min-width: 0;">{$post['user']|noescape}</span><sup class="text-nowrap ms-1">{$post['user_rep']|noescape}</sup>
+                    </div>
+                    <div class="small fg-secondary">{=t('topic.posed', 'community')} {$post['added_time_tag']|noescape}</div>
+                </div>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <span class="d-inline-flex align-items-center gap-1" data-post-votes="{$post['id']}">
+                    <button type="button" n:class="'btn-outline btn-sm', $post['votes']['mine'] === 1 ? 'theme-success' : 'theme-secondary'" data-vote="up" title="{=t('vote.up', 'community')}" aria-label="{=t('vote.up', 'community')}" n:attr="disabled: !$post['can_vote']">
+                        <i class="bi bi-hand-thumbs-up-fill" aria-hidden="true"></i> <span data-count="up">{$post['votes']['up']}</span>
+                    </button>
+                    <button type="button" n:class="'btn-outline btn-sm', $post['votes']['mine'] === -1 ? 'theme-danger' : 'theme-secondary'" data-vote="down" title="{=t('vote.down', 'community')}" aria-label="{=t('vote.down', 'community')}" n:attr="disabled: !$post['can_vote']">
+                        <i class="bi bi-hand-thumbs-down-fill" aria-hidden="true"></i> <span data-count="down">{$post['votes']['down']}</span>
+                    </button>
+                </span>
+                <a n:if="$canWrite" href="{$post['quote_url']}" class="btn-outline theme-secondary btn-sm" title="{=t('quote.post', 'community')}">
+                    <i class="bi bi-chat-quote me-1" aria-hidden="true"></i>{=t('quote', 'community')}
+                </a>
+                <button n:if="$post['can_report']" type="button" class="btn-outline theme-warning btn-sm" title="{=t('report.post', 'community')}"
+                        data-action="rep-item" data-item-id="{$post['id']}" data-item-type="forum_post" data-report-token="{$csrfToken}">
+                    <i class="bi bi-flag me-1" aria-hidden="true"></i>
+                </button>
+                <a n:if="$post['can_edit']" href="{$post['edit_url']}" class="btn-outline theme-secondary btn-sm">
+                    <i class="bi bi-pencil me-1"></i>{=t('forum.topic.edit', 'staff')}
+                </a>
+                <a n:if="$post['can_add_poll']" href="{$post['add_poll_url']}" class="btn-outline theme-primary btn-sm">
+                    <i class="bi bi-bar-chart-fill me-1" aria-hidden="true"></i>{=t('add.to.post', 'polls')}
+                </a>
+            </div>
+        </div>
+        <div class="community-post" style="overflow-wrap:anywhere;">
+            {$post['body_html']|noescape}
+        </div>
+        {include '../main/_attachments.latte', attachments: $post['attachments'] ?? []}
+        <div n:if="$post['poll_html'] !== ''">{$post['poll_html']|noescape}</div>
+        <div n:if="$post['signature_html'] !== ''" class="community-signature small fg-secondary border-top mt-3 pt-3" style="overflow-wrap:anywhere;">
+            {$post['signature_html']|noescape}
+        </div>
+        <div n:if="$post['edited_time_tag'] !== ''" class="small fg-secondary border-top pt-3 mt-3">
+            <i class="bi bi-pencil me-1" aria-hidden="true"></i>{=t('topic.edited', 'community')} {$post['edited_time_tag']|noescape}
+        </div>
+    </div>
+</article>
+
+<section id="topic-share" class="card shadow-sm rounded-9 mb-4" aria-label="{=t('share.topic', 'community')}">
+    <div class="card-body bg-1 rounded-9 p-3 sm:p-4">
+        <div class="fw-semibold small mb-3"><i class="bi bi-share-fill me-1" aria-hidden="true"></i>{=t('share.topic', 'community')}</div>
+        <div class="row align-items-center g-3">
+            <div class="col-12 md:col-6">
+                <div class="input-group input-group-sm">
+                    <label class="input-group-text" for="topic-bbcode">{=t('bbcode', 'blog')}</label>
+                    <input class="user-select-all form-control form-control-sm font-monospace" id="topic-bbcode"
+                           data-select-on-focus data-action="select-all" readonly value="[topic={$topic['id']}]">
+                </div>
+            </div>
+            <div class="col-12 md:col-6 small fg-secondary text-break">{$sharePreview|noescape}</div>
+        </div>
+        {if $canExternalShare ?? false}
+            {include '../main/_external_share_widget.latte',
+                pageUrl: $shareUrl,
+                widgetUrl: $widgetUrl,
+                altText: $topic['subject'],
+                idPrefix: 'topic'
+            }
+        {/if}
+    </div>
+</section>
+
+{$paginationHtml|noescape}
+
+<section n:if="$canWrite" id="reply" class="card shadow-sm rounded-9 mt-4">
+    <div class="card-body p-3 sm:p-4">
+        <h2 class="h5 fw-semibold mb-3"><i class="bi bi-reply-fill fg-primary me-2" aria-hidden="true"></i>{=t('reply', 'community')}</h2>
+        <form method="post" enctype="multipart/form-data" action="{$topicUrl}">
+            <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+            <div class="mb-3">
+                <label for="body" class="form-label">{=t('message', 'community')}</label>
+                {$replyBox|noescape}
+            </div>
+            {include '../main/_attachment_input.latte',
+                attachmentsEnabled: $attachmentsEnabled ?? false,
+                attachmentMaxMb: $attachmentMaxMb ?? 15,
+                attachmentMaxCount: $attachmentMaxCount ?? 3,
+                attachmentInputId: 'reply-attachments'
+            }
+            <button type="submit" class="btn-solid theme-primary"><i class="bi bi-reply-fill me-1"></i>{=t('post.reply', 'community')}</button>
+        </form>
+    </div>
+</section>
+{/block}
+{block js}
+document.addEventListener('click', async function (event) {
+    const button = event.target.closest('[data-post-votes] button[data-vote]');
+    if (!button || button.disabled) return;
+    const box = button.closest('[data-post-votes]');
+    if (!(await authuser())) { pinfo(0); return; }
+    box.querySelectorAll('button').forEach(function (b) { b.disabled = true; });
+    try {
+        const data = await postJSON(jh_host + '/vote/forum/', { p: box.dataset.postVotes, a: button.dataset.vote });
+        if (data.status == '1') {
+            box.querySelector('[data-count="up"]').textContent = data.up;
+            box.querySelector('[data-count="down"]').textContent = data.down;
+            box.querySelector('[data-vote="up"]').className = 'btn-outline btn-sm ' + (data.mine === 1 ? 'theme-success' : 'theme-secondary');
+            box.querySelector('[data-vote="down"]').className = 'btn-outline btn-sm ' + (data.mine === -1 ? 'theme-danger' : 'theme-secondary');
+        } else if (data.message) {
+            pinfo(1, '<i class="bi bi-info"></i> Error', data.message, 1);
+        } else {
+            pinfo(2);
+        }
+    } catch (error) {
+        pinfo(2);
+    } finally {
+        box.querySelectorAll('button').forEach(function (b) { b.disabled = false; });
+    }
+});
+
+(function () {
+    const reply = document.getElementById('body');
+    if (reply && reply.value !== '' && location.hash === '#reply') {
+        reply.focus();
+        reply.setSelectionRange(reply.value.length, reply.value.length);
+    }
+})();
+
+(function () {
+    const button = document.getElementById('topic-share-button');
+    const input = document.getElementById('topic-bbcode');
+    const status = document.getElementById('topic-share-status');
+
+    button.addEventListener('click', async function () {
+        status.textContent = '';
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            try {
+                await navigator.clipboard.writeText(input.value);
+                status.textContent = button.dataset.copySuccess;
+                return;
+            } catch (error) {
+                console.error('Clipboard copy failed:', error);
+            }
+        }
+
+        input.focus({ preventScroll: true });
+        input.select();
+        let copied = false;
+        try {
+            copied = document.execCommand('copy');
+        } catch (error) {
+            console.error('Fallback copy failed:', error);
+        }
+        button.focus({ preventScroll: true });
+        status.textContent = copied ? button.dataset.copySuccess : button.dataset.copyFailed;
+    });
+})();
+{/block}

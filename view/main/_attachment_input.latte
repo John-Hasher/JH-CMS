@@ -1,0 +1,30 @@
+{default $attachmentsEnabled = true}
+{default $attachmentMaxMb = 15}
+{default $attachmentMaxCount = 3}
+{default $existingAttachments = []}
+{default $attachmentInputId = 'attachments'}
+
+<div n:if="$attachmentsEnabled" class="mb-3">
+    <label for="{$attachmentInputId}" class="form-label small fw-semibold">
+        <i class="bi bi-file-earmark-zip me-1" aria-hidden="true"></i>Attachments (<code>.zip</code> only)
+    </label>
+    <input type="file"
+           class="form-control form-control-sm"
+           id="{$attachmentInputId}"
+           name="attachments[]"
+           accept=".zip,application/zip"
+           multiple>
+    <div class="form-text small fg-2">
+        Up to {$attachmentMaxCount} files, max {$attachmentMaxMb} MB each. Archives are scanned for safety.
+    </div>
+
+    <div n:if="!empty($existingAttachments)" class="mt-2 d-flex flex-column gap-1">
+        <div class="small fw-semibold fg-2">Current attachments (check to remove):</div>
+        <label n:foreach="$existingAttachments as $att" class="d-flex align-items-center gap-2 small p-2 rounded-3 bg-1 border">
+            <input type="checkbox" class="form-check-input m-0" name="remove_attachments[]" value="{$att['id']}">
+            <i class="bi bi-file-earmark-zip-fill fg-primary" aria-hidden="true"></i>
+            <span class="fw-semibold text-break">{$att['original_name']}</span>
+            <span class="fg-2">({$att['size_formatted']})</span>
+        </label>
+    </div>
+</div>

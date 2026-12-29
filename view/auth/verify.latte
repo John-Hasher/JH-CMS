@@ -1,0 +1,12 @@
+{var $title = t('account.verify','auth')}
+
+{block content}
+{embed '../main/frame.latte', caption: $title}
+{block body}
+{if $verify}
+    <meta http-equiv="refresh" content="4;url=/login/">
+    <h5>{=t('account.verified',domain: 'auth')}</h5>
+{/if}
+{/block}
+{/embed}
+{/block}

@@ -1,0 +1,35 @@
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <div>
+        <h4 class="fw-bold m-0"><i class="bi bi-eye-fill fg-primary me-2"></i>{$watchedUser['username'] ?? ('#' . $watchedUser['user_id'])}</h4>
+        <p class="fg-2 mb-0">{=t('watchlist.log.help', 'staff', ['%limit%' => $limit])}</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{$base}" class="btn-outline theme-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>{=t('watchlist.back', 'staff')}</a>
+        <form method="post" action="{$base}clear/{$watchedUser['user_id']}/">
+            <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+            <button type="submit" class="btn-outline theme-danger btn-sm" data-confirm="{=t('watchlist.clear.confirm', 'staff')}"><i class="bi bi-trash me-1"></i>{=t('watchlist.clear', 'staff')}</button>
+        </form>
+    </div>
+</div>
+
+<div class="table-responsive border rounded-3">
+    <table class="table table-sm table-hover align-middle mb-0">
+        <thead><tr class="small fg-2">
+            <th class="ps-3">{=t('watchlist.time', 'staff')}</th>
+            <th>{=t('watchlist.method', 'staff')}</th>
+            <th>{=t('watchlist.page', 'staff')}</th>
+            <th>{=t('watchlist.fields', 'staff')}</th>
+            <th>IP</th>
+        </tr></thead>
+        <tbody>
+            <tr n:foreach="$entries as $e">
+                <td class="ps-3 text-nowrap small">{$e['created_at']}</td>
+                <td><span class="badge theme-secondary">{$e['method']}</span></td>
+                <td class="text-break small">{$e['path']}</td>
+                <td class="text-break small fg-2">{$e['fields']}</td>
+                <td class="small">{\JH\Network\GeoIp::flagHtml((string) ($e['ip'] ?? ''))|noescape}{$e['ip']}</td>
+            </tr>
+            <tr n:if="!$entries"><td colspan="5" class="text-center fg-2 py-4">{=t('watchlist.log.empty', 'staff')}</td></tr>
+        </tbody>
+    </table>
+</div>

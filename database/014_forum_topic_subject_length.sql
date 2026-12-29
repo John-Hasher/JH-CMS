@@ -1,0 +1,2 @@
+ALTER TABLE `forum_topics`
+    MODIFY COLUMN `subject` VARCHAR(260) DEFAULT NULL;

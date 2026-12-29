@@ -1,0 +1,152 @@
+{if $mode === 'list'}
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+        <div>
+            <h4 class="fw-bold mb-1"><i class="bi bi-chat-square-text-fill fg-primary me-2"></i>{=t('forum.manage.title', 'staff')}</h4>
+            <p class="fg-2 mb-0">{=t('forum.manage.description', 'staff')}</p>
+        </div>
+        <div n:if="$canManageForums" class="d-flex gap-2">
+            <a href="{$base}new-group/" class="btn-outline theme-primary"><i class="bi bi-folder-plus me-1"></i>{=t('forum.group.new', 'staff')}</a>
+            <a href="{$base}new-section/" class="btn-solid theme-primary"><i class="bi bi-plus-lg me-1"></i>{=t('forum.section.new', 'staff')}</a>
+        </div>
+    </div>
+
+    <section n:if="$canManageForums" class="mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h5 class="fw-semibold m-0">{=t('forum.groups', 'staff')}</h5>
+            <form id="forumGroupsReorderForm" method="post" action="{$base}reorder-groups/" class="d-none">
+                <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                <button type="submit" class="btn-solid theme-primary btn-sm"><i class="bi bi-check-lg me-1"></i>{=t('reorder.save', 'staff')}</button>
+            </form>
+        </div>
+        <div class="table-responsive border rounded-3">
+            <table class="table table-hover align-middle mb-0">
+                <thead><tr><th>{=t('forum.name', 'staff')}</th><th>{=t('forum.access', 'staff')}</th><th>{=t('forum.sections', 'staff')}</th><th class="text-end">{=t('forum.actions', 'staff')}</th></tr></thead>
+                <tbody data-sortable data-reorder-bar="#forumGroupsReorderForm">
+                    <tr n:foreach="$groups as $group">
+                        <td>
+                            <i class="bi bi-grip-vertical fg-2 me-1 sortable-handle" style="cursor: grab;" aria-hidden="true"></i>
+                            <input type="hidden" form="forumGroupsReorderForm" name="order[{$group['id']}]" value="{$group['sort']}" data-sort-input>
+                            <strong>{$group['name']}</strong><div class="small fg-2">{$group['description']}</div>
+                        </td>
+                        <td class="small">{=t('forum.read.role', 'staff')} {$group['minclassread']} · {=t('forum.write.role', 'staff')} {$group['minclasswrite']} · {=t($group['guest_read'] === 'yes' ? 'forum.guests.allowed' : 'forum.guests.denied', 'staff')}</td>
+                        <td>{$group['section_count']}</td>
+                        <td class="text-end text-nowrap">
+                            <a class="btn-outline theme-secondary btn-sm" href="{$base}edit-group/{$group['id']}/" aria-label="{=t('forum.group.edit', 'staff')}"><i class="bi bi-pencil"></i></a>
+                            <form method="post" action="{$base}delete-group/{$group['id']}/" class="d-inline"><input type="hidden" name="{$csrfKey}" value="{$csrfToken}"><button class="btn-outline theme-danger btn-sm" type="submit" aria-label="{=t('forum.group.delete', 'staff')}" n:attr="disabled: $group['section_count'] > 0"><i class="bi bi-trash"></i></button></form>
+                        </td>
+                    </tr>
+                    <tr n:if="!$groups"><td colspan="4" class="text-center fg-2 py-4">{=t('forum.groups.empty', 'staff')}</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section n:if="$canManageForums" class="mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h5 class="fw-semibold m-0">{=t('forum.sections', 'staff')}</h5>
+            <form id="forumSectionsReorderForm" method="post" action="{$base}reorder-sections/" class="d-none">
+                <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                <button type="submit" class="btn-solid theme-primary btn-sm"><i class="bi bi-check-lg me-1"></i>{=t('reorder.save', 'staff')}</button>
+            </form>
+        </div>
+        <div class="table-responsive border rounded-3">
+            <table class="table table-hover align-middle mb-0">
+                <thead><tr><th>{=t('forum.name', 'staff')}</th><th>{=t('forum.group', 'staff')}</th><th>{=t('forum.slug', 'staff')}</th><th>{=t('forum.topics', 'staff')}</th><th class="text-end">{=t('forum.actions', 'staff')}</th></tr></thead>
+                <tbody data-sortable data-reorder-bar="#forumSectionsReorderForm">
+                    <tr n:foreach="$sections as $section">
+                        <td>
+                            <i class="bi bi-grip-vertical fg-2 me-1 sortable-handle" style="cursor: grab;" aria-hidden="true"></i>
+                            <input type="hidden" form="forumSectionsReorderForm" name="order[{$section['id']}]" value="{$section['sort']}" data-sort-input>
+                            <strong>{$section['name']}</strong><div class="small fg-2">{$section['description']}</div>
+                        </td>
+                        <td>{$section['group_name']}</td><td><code>{$section['slug']}</code></td><td>{$section['topic_count']}</td>
+                        <td class="text-end text-nowrap">
+                            <a class="btn-outline theme-secondary btn-sm" href="{$base}edit-section/{$section['id']}/" aria-label="{=t('forum.section.edit', 'staff')}"><i class="bi bi-pencil"></i></a>
+                            <form method="post" action="{$base}delete-section/{$section['id']}/" class="d-inline"><input type="hidden" name="{$csrfKey}" value="{$csrfToken}"><button class="btn-outline theme-danger btn-sm" type="submit" aria-label="{=t('forum.section.delete', 'staff')}" n:attr="disabled: $section['topic_count'] > 0"><i class="bi bi-trash"></i></button></form>
+                        </td>
+                    </tr>
+                    <tr n:if="!$sections"><td colspan="5" class="text-center fg-2 py-4">{=t('forum.sections.empty', 'staff')}</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h5 class="fw-semibold m-0">{=t('forum.topics.manage', 'staff')}</h5>
+            <form method="get" action="{$base}" class="d-flex gap-2">
+                <input type="search" name="q" value="{$topicSearch}" class="form-control form-control-sm" placeholder="{=t('forum.topic.search.placeholder', 'staff')}" aria-label="{=t('forum.topic.search', 'staff')}">
+                <button class="btn-outline theme-secondary btn-sm" type="submit" aria-label="{=t('forum.topic.search', 'staff')}"><i class="bi bi-search"></i></button>
+            </form>
+        </div>
+        <div class="table-responsive border rounded-3">
+            <table class="table table-hover align-middle mb-0">
+                <thead><tr><th>{=t('forum.topic.title', 'staff')}</th><th>{=t('forum.section', 'staff')}</th><th>{=t('forum.topic.access', 'staff')}</th><th class="text-end">{=t('forum.actions', 'staff')}</th></tr></thead>
+                <tbody>
+                    <tr n:foreach="$topics as $topic">
+                        <td>{$topic['subject']}</td><td>{$topic['forum_name']}</td><td class="small">{$topic['guest_read']}: {$topic['minclassread'] ?? 'inherit'}</td>
+                        <td class="text-end text-nowrap">
+                            <a n:if="$canEditTopics" class="btn-outline theme-secondary btn-sm" href="{$base}edit-topic/{$topic['id']}/" aria-label="{=t('forum.topic.edit', 'staff')}"><i class="bi bi-pencil"></i></a>
+                            <form n:if="$canDeleteTopics" method="post" action="{$base}delete-topic/{$topic['id']}/" class="d-inline"><input type="hidden" name="{$csrfKey}" value="{$csrfToken}"><button class="btn-outline theme-danger btn-sm" type="submit" aria-label="{=t('forum.topic.delete', 'staff')}"><i class="bi bi-trash"></i></button></form>
+                        </td>
+                    </tr>
+                    <tr n:if="!$topics"><td colspan="4" class="text-center fg-2 py-4">{=t('forum.topics.empty', 'staff')}</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+{else}
+    <div class="mb-4">
+        <a href="{$base}" class="btn-outline theme-secondary btn-sm mb-3"><i class="bi bi-arrow-left me-1"></i>{=t('forum.back', 'staff')}</a>
+        <h4 class="fw-bold">{=t($mode === 'group-form' ? ($group['id'] ? 'forum.group.edit.title' : 'forum.group.new.title') : ($mode === 'section-form' ? ($section['id'] ? 'forum.section.edit.title' : 'forum.section.new.title') : 'forum.topic.edit.title'), 'staff')}</h4>
+    </div>
+    <div n:if="$errors" class="alert theme-danger" role="alert"><ul class="mb-0"><li n:foreach="$errors as $error">{$error}</li></ul></div>
+
+    <form n:if="$mode === 'group-form'" method="post" action="{$formAction}" class="vstack gap-3">
+        <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+        <div><label class="form-label" for="group-name">{=t('forum.name', 'staff')}</label><input id="group-name" class="form-control" name="name" maxlength="60" required value="{$group['name']}"></div>
+        <div><label class="form-label" for="group-description">{=t('forum.description', 'staff')}</label><textarea id="group-description" class="form-control" name="description" maxlength="200" rows="2">{$group['description']}</textarea></div>
+        <div class="row g-3">
+            <div class="md:col-4"><label class="form-label" for="group-read">{=t('forum.min.read', 'staff')}</label><select id="group-read" name="minclassread" class="form-control"><option n:foreach="$roles as $role" value="{$role['id']}" n:attr="selected: (int) $group['minclassread'] === (int) $role['id']">{$role['name']} ({$role['id']})</option></select></div>
+            <div class="md:col-4"><label class="form-label" for="group-write">{=t('forum.min.write', 'staff')}</label><select id="group-write" name="minclasswrite" class="form-control"><option n:foreach="$roles as $role" value="{$role['id']}" n:attr="selected: (int) $group['minclasswrite'] === (int) $role['id']">{$role['name']} ({$role['id']})</option></select></div>
+            <div class="md:col-2"><label class="form-label" for="group-guests">{=t('forum.guest.read', 'staff')}</label><select id="group-guests" name="guest_read" class="form-control"><option value="yes" n:attr="selected: $group['guest_read'] === 'yes'">{=t('forum.guests.allowed', 'staff')}</option><option value="no" n:attr="selected: $group['guest_read'] === 'no'">{=t('forum.guests.denied', 'staff')}</option></select></div>
+            <div class="md:col-2"><label class="form-label" for="group-sort">{=t('forum.sort', 'staff')}</label><input id="group-sort" name="sort" type="number" min="0" max="65535" class="form-control" value="{$group['sort']}"></div>
+        </div>
+        <div><button class="btn-solid theme-primary" type="submit">{=t('forum.save', 'staff')}</button></div>
+    </form>
+
+    <form n:if="$mode === 'section-form'" method="post" action="{$formAction}" class="vstack gap-3">
+        <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+        <div><label class="form-label" for="section-group">{=t('forum.group', 'staff')}</label><select id="section-group" name="group_id" class="form-control" required><option n:foreach="$groups as $group" value="{$group['id']}" n:attr="selected: (int) $section['group_id'] === (int) $group['id']">{$group['name']}</option></select></div>
+        <div class="row g-3"><div class="md:col-6"><label class="form-label" for="section-name">{=t('forum.name', 'staff')}</label><input id="section-name" name="name" maxlength="60" class="form-control" required value="{$section['name']}"></div><div class="md:col-6"><label class="form-label" for="section-slug">{=t('forum.slug', 'staff')}</label><input id="section-slug" name="slug" maxlength="100" class="form-control" value="{$section['slug']}" placeholder="{=t('forum.slug.placeholder', 'staff')}"></div></div>
+        <div><label class="form-label" for="section-description">{=t('forum.description', 'staff')}</label><textarea id="section-description" name="description" maxlength="200" rows="2" class="form-control">{$section['description']}</textarea></div>
+        <div class="row g-3">
+            <div class="md:col-4"><label class="form-label" for="section-read">{=t('forum.min.read', 'staff')}</label><select id="section-read" name="minclassread" class="form-control"><option n:foreach="$roles as $role" value="{$role['id']}" n:attr="selected: (int) $section['minclassread'] === (int) $role['id']">{$role['name']} ({$role['id']})</option></select></div>
+            <div class="md:col-4"><label class="form-label" for="section-write">{=t('forum.min.write', 'staff')}</label><select id="section-write" name="minclasswrite" class="form-control"><option n:foreach="$roles as $role" value="{$role['id']}" n:attr="selected: (int) $section['minclasswrite'] === (int) $role['id']">{$role['name']} ({$role['id']})</option></select></div>
+            <div class="md:col-2"><label class="form-label" for="section-guests">{=t('forum.guest.read', 'staff')}</label><select id="section-guests" name="guest_read" class="form-control"><option value="yes" n:attr="selected: $section['guest_read'] === 'yes'">{=t('forum.guests.allowed', 'staff')}</option><option value="no" n:attr="selected: $section['guest_read'] === 'no'">{=t('forum.guests.denied', 'staff')}</option></select></div>
+            <div class="md:col-2"><label class="form-label" for="section-sort">{=t('forum.sort', 'staff')}</label><input id="section-sort" name="sort" type="number" min="0" max="255" class="form-control" value="{$section['sort']}"></div>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <input type="hidden" name="allow_new_topics" value="no">
+            <div class="switch">
+                <input id="section-new-topics" type="checkbox" role="switch" switch name="allow_new_topics" value="yes" n:attr="checked: $section['allow_new_topics'] === 'yes'">
+            </div>
+            <label for="section-new-topics">{=t('forum.new.topics', 'staff')}</label>
+        </div>
+        <div><button class="btn-solid theme-primary" type="submit">{=t('forum.save', 'staff')}</button></div>
+    </form>
+
+    <form n:if="$mode === 'topic-form'" method="post" action="{$formAction}" class="vstack gap-3">
+        <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+        <div><label class="form-label" for="topic-subject">{=t('forum.topic.title', 'staff')}</label><input id="topic-subject" name="subject" maxlength="260" class="form-control" required value="{$topic['subject']}"></div>
+        <div><label class="form-label" for="topic-section">{=t('forum.section', 'staff')}</label><select id="topic-section" name="forumid" class="form-control"><option n:foreach="$sections as $section" value="{$section['id']}" n:attr="selected: (int) $topic['forumid'] === (int) $section['id']">{$section['group_name']} / {$section['name']}</option></select></div>
+        <div class="row g-3">
+            <div class="md:col-4"><label class="form-label" for="topic-read">{=t('forum.min.read.override', 'staff')}</label><select id="topic-read" name="minclassread" class="form-control"><option value="inherit" n:attr="selected: $topic['minclassread'] === null">{=t('forum.inherit', 'staff')}</option><option n:foreach="$roles as $role" value="{$role['id']}" n:attr="selected: (int) $topic['minclassread'] === (int) $role['id']">{$role['name']} ({$role['id']})</option></select></div>
+            <div class="md:col-4"><label class="form-label" for="topic-write">{=t('forum.min.write.override', 'staff')}</label><select id="topic-write" name="minclasswrite" class="form-control"><option value="inherit" n:attr="selected: $topic['minclasswrite'] === null">{=t('forum.inherit', 'staff')}</option><option n:foreach="$roles as $role" value="{$role['id']}" n:attr="selected: (int) $topic['minclasswrite'] === (int) $role['id']">{$role['name']} ({$role['id']})</option></select></div>
+            <div class="md:col-4"><label class="form-label" for="topic-guests">{=t('forum.guest.override', 'staff')}</label><select id="topic-guests" name="guest_read" class="form-control"><option value="inherit" n:attr="selected: $topic['guest_read'] === 'inherit'">{=t('forum.inherit', 'staff')}</option><option value="yes" n:attr="selected: $topic['guest_read'] === 'yes'">{=t('forum.guests.allowed', 'staff')}</option><option value="no" n:attr="selected: $topic['guest_read'] === 'no'">{=t('forum.guests.denied', 'staff')}</option></select></div>
+            <div class="md:col-6"><label class="form-label" for="topic-locked">{=t('forum.topic.locked', 'staff')}</label><select id="topic-locked" name="locked" class="form-control"><option value="no" n:attr="selected: $topic['locked'] === 'no'">{=t('forum.no', 'staff')}</option><option value="yes" n:attr="selected: $topic['locked'] === 'yes'">{=t('forum.yes', 'staff')}</option></select></div>
+            <div class="md:col-6"><label class="form-label" for="topic-sticky">{=t('forum.topic.sticky', 'staff')}</label><select id="topic-sticky" name="sticky" class="form-control"><option value="no" n:attr="selected: $topic['sticky'] === 'no'">{=t('forum.no', 'staff')}</option><option value="yes" n:attr="selected: $topic['sticky'] === 'yes'">{=t('forum.yes', 'staff')}</option></select></div>
+        </div>
+        <div><button class="btn-solid theme-primary" type="submit">{=t('forum.save', 'staff')}</button></div>
+    </form>
+{/if}

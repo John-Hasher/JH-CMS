@@ -1,0 +1,53 @@
+<ul class="nav nav-underline profile-nav">
+    <li n:if="!in_array('friends', $hiddenTabs ?? [], true)" class="nav-item flex-shrink-0">
+        {var $label = $lang->trans('profile', [], 'account')}
+        <a href="{$base}" title="{$label}" aria-label="{$label}"
+           aria-current="{$tab === 'profile' ? 'page' : null}"
+           n:class="'nav-link profile-nav-link', $tab === 'profile' ? active">
+            <i class="bi bi-person-fill" aria-hidden="true"></i><span>{$label}</span>
+        </a>
+    </li>
+    <li n:if="!in_array('friends', $hiddenTabs ?? [], true)" class="nav-item flex-shrink-0">
+        {var $label = $lang->trans('friends', [], 'account')}
+        <a href="{$base}friends/" title="{$label}" aria-label="{$label}"
+           aria-current="{$tab === 'friends' ? 'page' : null}"
+           n:class="'nav-link profile-nav-link', $tab === 'friends' ? active">
+            <i class="bi bi-people-fill" aria-hidden="true"></i><span>{$label}</span>
+            <i n:if="$pendingBadge" class="bi bi-circle-fill text-warning ms-1" style="font-size: 8px;"></i>
+        </a>
+    </li>
+    <li n:if="$hasBlog && ($site_config['blog_enabled'] ?? true) && !in_array('blog', $hiddenTabs ?? [], true)" class="nav-item flex-shrink-0">
+        {var $label = $lang->trans('blog', [], 'account')}
+        <a href="{$base}blog/" title="{$label}" aria-label="{$label}"
+           aria-current="{$tab === 'blog' ? 'page' : null}"
+           n:class="'nav-link profile-nav-link', $tab === 'blog' ? active">
+            <i class="bi bi-book" aria-hidden="true"></i><span>{$label}</span>
+        </a>
+    </li>
+    {if ($site_config['torrents_enabled'] ?? true) && $user->can('torrents.upload') && !in_array('uploads', $hiddenTabs ?? [], true)}
+    <li n:if="!in_array('friends', $hiddenTabs ?? [], true)" class="nav-item flex-shrink-0">
+        {var $label = $lang->trans('uploads', [], 'account')}
+        <a href="{$base}uploads/" title="{$label}" aria-label="{$label}"
+           aria-current="{$tab === 'uploads' ? 'page' : null}"
+           n:class="'nav-link profile-nav-link', $tab === 'uploads' ? active">
+            <i class="bi bi-cloud-arrow-up-fill" aria-hidden="true"></i><span>{$label}</span>
+        </a>
+    </li>
+    {/if}
+    <li n:if="$isStaff" class="nav-item flex-shrink-0">
+        {var $label = $lang->trans('staff', [], 'account')}
+        <a href="{$base}prcontrol/" title="{$label}" aria-label="{$label}"
+           aria-current="{$tab === 'prcontrol' ? 'page' : null}"
+           n:class="'nav-link profile-nav-link', $tab === 'prcontrol' ? active">
+            <i class="bi bi-person-fill-gear" aria-hidden="true"></i><span>{$label}</span>
+        </a>
+    </li>
+    <li n:if="($isStaff || $isOwner) && !($hideReputation ?? false) && !in_array('reputation', $hiddenTabs ?? [], true)" class="nav-item flex-shrink-0">
+        {var $label = $lang->trans('reputation', [], 'account')}
+        <a href="{$base}reputation/" title="{$label}" aria-label="{$label}"
+           aria-current="{$tab === 'reputation' ? 'page' : null}"
+           n:class="'nav-link profile-nav-link', $tab === 'reputation' ? active">
+            <i class="bi bi-star-fill" aria-hidden="true"></i><span>{$label}</span>
+        </a>
+    </li>
+</ul>

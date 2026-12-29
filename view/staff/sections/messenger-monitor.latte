@@ -1,0 +1,138 @@
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <h4 class="fw-bold m-0"><i class="bi bi-inboxes fg-primary me-2"></i>{=t('messenger.monitor.title', 'staff')}</h4>
+    <div class="d-flex align-items-center gap-2">
+        <span n:if="$workerPaused ?? false" class="badge theme-warning"><i class="bi bi-pause-circle me-1" aria-hidden="true"></i>Paused</span>
+        <span n:if="$monitor['workerOnline']" class="badge theme-success">{=t('messenger.monitor.worker.online', 'staff')}</span>
+        <span n:if="!$monitor['workerOnline']" class="badge theme-danger">{=t('messenger.monitor.worker.offline', 'staff')}</span>
+        <form method="post" action="{$base}toggle-pause/" class="d-inline">
+            <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+            <button type="submit" n:class="($workerPaused ?? false) ? 'btn-solid theme-success' : 'btn-outline theme-warning', 'btn-sm'">
+                <i n:class="'bi', ($workerPaused ?? false) ? 'bi-play-fill' : 'bi-pause-fill', 'me-1'" aria-hidden="true"></i>
+                {if $workerPaused ?? false}Resume Worker{else}Pause Worker{/if}
+            </button>
+        </form>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm rounded-4 mb-3">
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-12 md:col-4">
+                <div class="small fg-2">{=t('messenger.monitor.worker', 'staff')}</div>
+                <div class="fw-semibold">{if $monitor['workerOnline']}PID {$monitor['workerPid']}{else}{=t('messenger.monitor.no.heartbeat', 'staff')}{/if}</div>
+            </div>
+            <div class="col-12 md:col-4">
+                <div class="small fg-2">{=t('messenger.monitor.heartbeat', 'staff')}</div>
+                <div class="fw-semibold">{if $monitor['heartbeatTime'] > 0}{date('Y-m-d H:i:s', $monitor['heartbeatTime'])}{else}&mdash;{/if}</div>
+            </div>
+            <div class="col-12 md:col-4">
+                <div class="small fg-2">{=t('messenger.monitor.driver', 'staff')}</div>
+                <div class="fw-semibold text-uppercase">{$monitor['driver'] ?? 'doctrine'}</div>
+            </div>
+            <div n:if="$monitor['error']" class="col-12">
+                <div class="alert theme-danger mb-0" role="status">{$monitor['error']}</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm rounded-4 mb-3">
+    <div class="card-header bg-transparent fw-semibold">{=t('messenger.monitor.queue', 'staff')}</div>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <tbody>
+                <tr>
+                    <th scope="row" class="ps-3 fg-2 fw-normal">{=t('messenger.monitor.ready', 'staff')}</th>
+                    <td class="pe-3">{$monitor['ready']}</td>
+                </tr>
+                <tr>
+                    <th scope="row" class="ps-3 fg-2 fw-normal">{=t('messenger.monitor.delayed', 'staff')}</th>
+                    <td class="pe-3">{$monitor['delayed']}</td>
+                </tr>
+                <tr>
+                    <th scope="row" class="ps-3 fg-2 fw-normal">{=t('messenger.monitor.reserved', 'staff')}</th>
+                    <td class="pe-3">{$monitor['reserved']}</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm rounded-4 mb-3">
+    <div class="card-header bg-transparent fw-semibold">
+        <i class="bi bi-layers fg-primary me-2"></i>{=t('messenger.queues.heading', 'staff')}
+    </div>
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-6 md:col-4 xl:col-2">
+                <div class="small fg-2">{=t('messenger.queues.mail', 'staff')}</div>
+                <div class="fs-5 fw-bold">{$queues['mail']}</div>
+            </div>
+            <div class="col-6 md:col-4 xl:col-2">
+                <div class="small fg-2">{=t('messenger.queues.push', 'staff')}</div>
+                <div class="fs-5 fw-bold">{$queues['push']}</div>
+            </div>
+            <div class="col-6 md:col-4 xl:col-2">
+                <div class="small fg-2">{=t('messenger.queues.scrape', 'staff')}</div>
+                <div class="fs-5 fw-bold">{$queues['scrape']}</div>
+            </div>
+            <div class="col-6 md:col-4 xl:col-2">
+                <div class="small fg-2">{=t('messenger.queues.failed', 'staff')}</div>
+                <div n:class="fs-5, fw-bold, $queues['failed'] > 0 ? fg-danger : ''">{$queues['failed']}</div>
+            </div>
+            <div class="col-6 md:col-4 xl:col-2">
+                <div class="small fg-2">{=t('messenger.queues.search', 'staff')}</div>
+                <div class="fs-5 fw-bold">{$queues['search_queue']}</div>
+            </div>
+            <div class="col-6 md:col-4 xl:col-2">
+                <div class="small fg-2">{=t('messenger.queues.saved', 'staff')}</div>
+                <div class="fs-5 fw-bold">{$queues['saved_searches']}</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div n:if="!empty($scheduledJobs)" class="card border-0 shadow-sm rounded-4 mb-3">
+    <div class="card-header bg-transparent fw-semibold">
+        <i class="bi bi-calendar-event fg-primary me-2" aria-hidden="true"></i>Scheduled Tasks &amp; Next Runs
+    </div>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead>
+                <tr class="small fg-2">
+                    <th class="ps-3">Task</th>
+                    <th>Cron</th>
+                    <th>Interval</th>
+                    <th>Previous Run</th>
+                    <th class="pe-3">Next Run</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr n:foreach="$scheduledJobs as $job">
+                    <td class="ps-3 fw-semibold">{$job['name']}</td>
+                    <td><code>{$job['expression']}</code></td>
+                    <td class="small fg-2">{$job['interval']}</td>
+                    <td class="small font-monospace fg-2">{$job['prevRun'] ?? '—'}</td>
+                    <td class="pe-3 small font-monospace">{$job['nextRun'] ?? '—'}</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm rounded-4">
+    <div class="card-header bg-transparent fw-semibold">
+        <i class="bi bi-play-circle fg-primary me-2"></i>{=t('messenger.actions.heading', 'staff')}
+    </div>
+    <div class="card-body d-flex flex-wrap gap-2">
+        {foreach ['search_queue' => 'bi-arrow-repeat', 'saved_searches' => 'bi-bell', 'search_cache' => 'bi-eraser'] as $job => $icon}
+            <form method="post" action="{$base}run/" class="d-inline">
+                <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                <input type="hidden" name="job" value="{$job}">
+                <button type="submit" class="btn-outline theme-primary btn-sm">
+                    <i class="bi {$icon} me-1"></i>{=t('messenger.actions.' . $job, 'staff')}
+                </button>
+            </form>
+        {/foreach}
+    </div>
+</div>

@@ -1,0 +1,243 @@
+{* Page metadata: child templates set these with {var $title = ...}, {var $show_blocks = false}, etc. *}
+{default $locale = 'en'}
+{default $theme_mode = 'light'}
+{default $title = ''}
+{default $description = null}
+{default $robots = 'INDEX, FOLLOW'}
+{default $body_class = ''}
+{default $show_nav = true}
+{default $show_blocks = true}
+{default $show_md_block = true}
+{default $frame_caption = ''}
+{default $frame_border = true}
+{default $inline_css = ''}
+{var $sidebar = $show_blocks && !empty($site_config['RIGHTNAV'])}
+{var $sbExpanded = ($right_sidebar_state ?? 'expanded') !== 'collapsed'}
+{var $siteEffect = (string) ($site_config['site_effect'] ?? 'none')}
+{var $siteEffectIntensity = (string) ($site_config['site_effect_intensity'] ?? 'medium')}
+<!DOCTYPE html>
+<html lang="{$locale}" dir="{in_array($locale, ['ar', 'he', 'fa', 'ur'], true) ? 'rtl' : 'ltr'}" data-bs-theme="{$theme_mode}">
+<head>
+    <meta charset="{$site_config['CHARSET'] ?? 'utf-8'}">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="{$description ?? $site_config['description'] ?? ''}">
+    <meta name="robots" content="{$robots}">
+    <meta name="external-link-whitelist" content="{$site_config['external_link_whitelist'] ?? ''}">
+    <base href="{$site_config['SITEURL']}">
+    <title>{$site_config['SITENAME']}{if $title !== ''} . {$title}{/if}</title>
+    {block vendor_styles}{/block}
+    {include 'main/head_assets.latte'}
+    {block head}{/block}
+<style>
+{if $sidebar}
+{* Below lg the right block is an overlay panel, so the content always keeps the full width *}
+@media (max-width: 991.98px) {
+    #rightSidebarCol {
+        position: fixed;
+        top: 4rem;
+        bottom: 0;
+        right: 0;
+        max-width: 85vw;
+        z-index: 1025;
+        box-shadow: -.5rem 0 1rem rgba(0, 0, 0, .25);
+    }
+    #rightSidebar {
+        height: 100%;
+    }
+    #rightSidebar.show {
+        overflow: visible;
+    }
+    #rightSidebar .right-sidebar-inner {
+        height: 100%;
+        max-height: 100%;
+        width: min(260px, 85vw) !important;
+        overflow-y: auto;
+        overflow-x: hidden;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
+        touch-action: pan-y;
+        border-radius: 0;
+    }
+    /* Hidden until the script below has set the correct state (no flash of an open panel) */
+    #rightSidebar:not(.js-ready) { display: none; }
+}
+@media (max-width: 767.98px) {
+    #rightSidebarCol {
+        bottom: calc(3.75rem + env(safe-area-inset-bottom));
+    }
+}
+{/if}
+{$inline_css|noescape}
+</style>
+</head>
+<body n:class="$body_class" n:attr="data-site-effect: $siteEffect !== 'none' ? $siteEffect : null, data-site-effect-intensity: $siteEffect !== 'none' ? $siteEffectIntensity : null">
+
+{if $show_nav}
+    {include 'main/nav.latte', sidebar: $sidebar}
+{/if}
+
+<main class="container-fluid py-3 site-main-shell">
+    <div class="infobar">
+        <div n:if="!($site_config['SITE_ONLINE'] ?? true)" class="alert theme-warning text-center py-2 mb-2" role="status">
+            <strong>{=t('maintenance.mode', 'common')}</strong> {$site_config['OFFLINEMSG'] ?? t('site.temporarily.offline', 'common')}
+        </div>
+        <div n:if="($app_debug ?? false) && permission('admin.full')" class="alert theme-danger text-center py-2 mb-2" role="alert">
+            <i class="bi bi-bug-fill me-1" aria-hidden="true"></i>
+            <strong>{=t('debug.mode.title', 'common')}</strong> {=t('debug.mode.notice', 'common')}
+        </div>
+        <div n:if="!empty($site_notice)" class="alert theme-info d-flex align-items-center justify-content-center gap-2 text-center py-2 mb-2" role="status">
+            <i class="bi bi-megaphone-fill flex-shrink-0" aria-hidden="true"></i>
+            <div class="site-notice-body">{$site_notice|noescape}</div>
+        </div>
+        {block infobar}{/block}
+    </div>
+
+    <div class="row g-3 align-items-start flex-nowrap">
+        <div class="{$sidebar ? 'col flex-grow-1' : 'col-12'}" style="min-width: 0;">
+
+            {block flashes}
+                {foreach ($app_flashes ?? []) as $type => $messages}
+                    {foreach $messages as $msg}
+                        <div class="alert theme-{$type}" role="alert">
+                            {$msg}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="{=t('close', 'common')}"></button>
+                        </div>
+                    {/foreach}
+                {/foreach}
+            {/block}
+
+            {if $show_blocks && $show_md_block && !empty($site_config['MIDDLENAV'])}
+                <div class="mt-3">{=load_blocks('middle_top')|noescape}</div>
+            {/if}
+
+            {* beginFrame()/endFrame() *}
+            <div class="content-frame mb-1">
+                <h4 n:if="$frame_caption !== ''" n:class="'fs-lg fw-semibold', $frame_border ? 'border-bottom pb-2 mb-3'">{$frame_caption}</h4>
+                <div class="frame-body">
+                    {block content}{/block}
+                </div>
+            </div>
+
+            {if $show_blocks && $show_md_block && !empty($site_config['MIDDLENAV'])}
+                {=load_blocks('middle_bottom')|noescape}
+            {/if}
+        </div>
+
+        {* Right sidebar: inline from lg up, overlay panel below lg *}
+        <div n:if="$sidebar" id="rightSidebarCol" class="col-auto p-0 flex-shrink-0">
+            <div n:class="collapse, collapse-horizontal, $sbExpanded ? show" id="rightSidebar"
+                 data-expanded="{$sbExpanded ? 'true' : 'false'}">
+                <div class="border-start bg-body p-3 right-sidebar-inner"
+                     style="width: 260px;">
+                    {=load_blocks('right')|noescape}
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+{block footer}
+    {include 'main/footer.latte'}
+{/block}
+
+{block scripts}
+    {include 'main/scripts.latte'}
+
+    {* Legacy Template::addFooterScript() file queue, remove once every page is on Latte *}
+{=footer_js(false)|noescape}
+    {block page_scripts}{/block}
+
+    {* One inline script for everything page-specific: legacy queue, sidebar cookie, then the page's {block js} *}
+    {* The tags are printed raw on purpose: Latte then treats this area as HTML, so pages can override {block js} without a <script> tag of their own *}
+    {* Keep every JS "{" followed by a space or newline in here, or Latte reads it as a tag *}
+{var $js_open = '<script nonce="' . htmlspecialchars((string) ($csp_nonce ?? ''), \ENT_QUOTES, 'UTF-8') . '">'}
+{$js_open|noescape}
+    const jh_glightbox_css = {json_encode(\JH\Theme\Functions::asset('/static/css/glightbox.min.css'), \JSON_HEX_TAG | \JSON_HEX_AMP | \JSON_HEX_APOS | \JSON_HEX_QUOT)|noescape};
+    const jh_glightbox_js  = {json_encode(\JH\Theme\Functions::asset('/static/js/glightbox.min.js'), \JSON_HEX_TAG | \JSON_HEX_AMP | \JSON_HEX_APOS | \JSON_HEX_QUOT)|noescape};
+    const jh_csp_nonce     = {json_encode((string) ($csp_nonce ?? ''), \JSON_HEX_TAG | \JSON_HEX_AMP | \JSON_HEX_APOS | \JSON_HEX_QUOT)|noescape};
+
+    let lightboxInstance = null;
+    let lightboxLoading = false;
+    let boundCount = 0;
+    const lightboxOpts = { selector: '.glightbox', touchNavigation: true, loop: true, zoomable: true };
+
+    const createOrReload = () => {
+        const count = document.querySelectorAll('.glightbox').length;
+        if (!count) return;
+        if (!lightboxInstance) {
+            lightboxInstance = GLightbox(lightboxOpts);
+        } else if (count !== boundCount) {
+            lightboxInstance.reload();
+        }
+        boundCount = count;
+    };
+
+    const initLightbox = () => {
+        if (!document.querySelector('.glightbox')) return;
+        if (typeof GLightbox === 'function') { createOrReload(); return; }
+        if (lightboxLoading) return;
+        lightboxLoading = true;
+        if (!document.querySelector('link[href*="/static/css/glightbox.min.css"]')) {
+            const link = document.createElement('link');
+            link.rel = 'stylesheet';
+            link.href = jh_glightbox_css;
+            document.head.appendChild(link);
+        }
+        const script = document.createElement('script');
+        script.src = jh_glightbox_js;
+        if (jh_csp_nonce) {
+            script.nonce = jh_csp_nonce;
+            script.setAttribute('nonce', jh_csp_nonce);
+        }
+        script.onload = () => { lightboxLoading = false; createOrReload(); };
+        script.onerror = () => { lightboxLoading = false; };
+        document.head.appendChild(script);
+    };
+
+    window.jhRefreshLightbox = initLightbox;
+    document.addEventListener('htmx:afterSwap', initLightbox);
+    document.addEventListener('DOMContentLoaded', initLightbox);
+    window.addEventListener('load', initLightbox);
+    const jh_host   = {json_encode((string) ($site_config['SITEURL'] ?? ''), \JSON_HEX_TAG | \JSON_HEX_AMP | \JSON_HEX_APOS | \JSON_HEX_QUOT)|noescape};
+    const jh_a      = {json_encode((string) ($jh_token ?? ''), \JSON_HEX_TAG | \JSON_HEX_AMP | \JSON_HEX_APOS | \JSON_HEX_QUOT)|noescape};
+    const jh_locale = {json_encode((string) ($locale ?? 'en'), \JSON_HEX_TAG | \JSON_HEX_AMP | \JSON_HEX_APOS | \JSON_HEX_QUOT)|noescape};
+    const jh_tago = {
+{foreach [
+    'prefixAgo' => 'pf.ago', 'prefixFromNow' => 'pf.from.now', 'suffixAgo' => 'ago', 'suffixFromNow' => 'from.now',
+    'inPast' => 'in.past', 'seconds' => 'ta.seconds', 'minute' => 'ta.minute', 'minutes' => 'ta.minutes',
+    'hour' => 'ta.hour', 'hours' => 'ta.hours', 'day' => 'ta.day', 'days' => 'ta.days',
+    'month' => 'ta.month', 'months' => 'ta.months', 'year' => 'ta.year', 'years' => 'ta.years',
+    'wordSeparator' => 'ta.seperator'
+] as $key => $tkey}
+        {$key}: '{=t($tkey, 'time')}',
+{/foreach}
+    };
+    {if $sidebar}
+    (function () {
+        const el = document.getElementById('rightSidebar');
+        if (!el) return;
+        const mq  = window.matchMedia('(max-width: 991.98px)');
+        const btn = document.querySelector('[data-bs-target="#rightSidebar"]');
+        const sync = () => {
+            const open = mq.matches ? false : el.dataset.expanded === 'true';
+            el.classList.add('js-ready');
+            el.classList.toggle('show', open);
+            if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        };
+        const remember = (e, state) => {
+            if (e.target !== el || mq.matches) return;
+            el.dataset.expanded = state === 'expanded' ? 'true' : 'false';
+            document.cookie = 'right_sidebar=' + state + '; path=/; max-age=31536000; SameSite=Lax';
+        };
+        el.addEventListener('shown.bs.collapse',  e => remember(e, 'expanded'));
+        el.addEventListener('hidden.bs.collapse', e => remember(e, 'collapsed'));
+        sync();
+        mq.addEventListener('change', sync);
+    })();
+        {/if}
+        {=footer_js(true)|noescape}
+        {block js}{/block}
+{='</script>'|noescape}
+{/block}
+</body>
+</html>

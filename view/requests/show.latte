@@ -1,0 +1,66 @@
+{var $frame_caption = $title}
+
+{block content}
+<div class="container pb-5">
+    {include '../main/_breadcrumb.latte',
+        items: [
+            ['label' => 'Torrent Requests', 'url' => '/requests/'],
+            ['label' => '#' . $req['id']],
+        ]
+    }
+
+    <div class="card border-0 shadow-sm rounded-4">
+        <div class="card-body p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
+                <div>
+                    <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+                        <h1 class="h3 fw-bold mb-0">{$req['title']}</h1>
+                        <span n:class="'badge badge-subtle', $req['status'] === 'filled' ? 'theme-success' : 'theme-warning'">{$req['status']|firstUpper}</span>
+                    </div>
+                    <div class="small fg-2">
+                        Requested by <strong>{$req['username'] ?: ('User #' . $req['user_id'])}</strong>
+                        &middot; {$req['category_name'] ?: 'General'}
+                        &middot; {$req['created_at']}
+                        <span n:if="!empty($req['imdb_id'])"> &middot; IMDb: {$req['imdb_id']}</span>
+                    </div>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    {if $loggedIn && $req['status'] === 'open'}
+                    <form method="post" action="/requests/{$req['id']}/vote/">
+                        <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                        <button type="submit" n:class="$req['has_voted'] ? 'btn-solid theme-primary' : 'btn-outline theme-primary'">
+                            <i class="bi bi-hand-thumbs-up-fill me-1" aria-hidden="true"></i>
+                            {$req['has_voted'] ? 'Voted' : 'Upvote'} ({$req['votes_count']})
+                        </button>
+                    </form>
+                    {else}
+                    <span class="badge badge-subtle theme-primary fs-6"><i class="bi bi-hand-thumbs-up-fill me-1"></i>{$req['votes_count']} votes</span>
+                    {/if}
+                    <form n:if="$canDelete" method="post" action="/requests/{$req['id']}/delete/" data-confirm="Delete this request?">
+                        <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                        <button type="submit" class="btn-outline theme-danger btn-sm">Delete</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="border rounded-3 p-3 bg-body-tertiary mb-4" style="white-space: pre-wrap;">{$req['description']}</div>
+
+            {if $req['status'] === 'filled' && !empty($req['filled_torrent_id'])}
+            <div class="alert theme-success mb-0">
+                <strong>Filled</strong> by {$req['filled_by_name'] ?: ('User #' . $req['filled_by'])} on {$req['filled_at']}:
+                <a href="/torrent-t{$req['filled_torrent_id']}.html" class="fw-bold">{$req['filled_torrent_name'] ?: ('Torrent #' . $req['filled_torrent_id'])}</a>
+            </div>
+            {elseif $loggedIn && $req['status'] === 'open'}
+            <form method="post" action="/requests/{$req['id']}/fill/" class="border-top pt-3">
+                <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                <label for="fill-torrent-id" class="form-label fw-semibold">Fill this request</label>
+                <div class="input-group" style="max-width: 460px;">
+                    <input id="fill-torrent-id" name="torrent_id" type="text" class="form-control" required placeholder="Torrent ID or URL (e.g. 42 or /...-t42.html)">
+                    <button type="submit" class="btn-solid theme-success">Mark Filled & Notify Voters</button>
+                </div>
+            </form>
+            {/if}
+        </div>
+    </div>
+</div>
+{/block}

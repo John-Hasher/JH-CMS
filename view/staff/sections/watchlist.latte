@@ -1,0 +1,40 @@
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <div>
+        <h4 class="fw-bold m-0"><i class="bi bi-eye-fill fg-primary me-2"></i>{=t('watchlist.title', 'staff')}</h4>
+        <p class="fg-2 mb-0">{=t('watchlist.description', 'staff')}</p>
+    </div>
+</div>
+
+<div class="table-responsive border rounded-3">
+    <table class="table table-hover align-middle mb-0">
+        <thead><tr class="small fg-2">
+            <th class="ps-3">{=t('watchlist.user', 'staff')}</th>
+            <th>{=t('watchlist.reason', 'staff')}</th>
+            <th>{=t('watchlist.added', 'staff')}</th>
+            <th class="text-center">{=t('watchlist.actions', 'staff')}</th>
+            <th>{=t('watchlist.last', 'staff')}</th>
+            <th class="text-end pe-3"></th>
+        </tr></thead>
+        <tbody>
+            <tr n:foreach="$watched as $w">
+                <td class="ps-3">
+                    <a href="/user/{$w['username']|escapeUrl}/prcontrol/" class="fw-semibold text-decoration-none">{$w['username'] ?? ('#' . $w['user_id'])}</a>
+                    <span n:if="$w['banned']" class="badge theme-danger ms-1">{=t('watchlist.banned', 'staff')}</span>
+                    <span n:if="$w['deleted']" class="badge theme-secondary ms-1">{=t('watchlist.deleted', 'staff')}</span>
+                </td>
+                <td class="small">{$w['reason']}</td>
+                <td class="small text-nowrap">{$w['created_at']}<br><span class="fg-2">{$w['added_by_name']}</span></td>
+                <td class="text-center">{$w['actions']}</td>
+                <td class="small text-nowrap">{$w['last_action'] ?? '-'}</td>
+                <td class="text-end pe-3 text-nowrap">
+                    <a href="{$base}log/{$w['user_id']}/" class="btn-outline theme-info btn-sm"><i class="bi bi-list-ul me-1"></i>{=t('watchlist.view', 'staff')}</a>
+                    <form method="post" action="{$base}remove/{$w['user_id']}/" class="d-inline">
+                        <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                        <button type="submit" class="btn-outline theme-danger btn-sm" data-confirm="{=t('watchlist.remove.confirm', 'staff')}"><i class="bi bi-eye-slash"></i></button>
+                    </form>
+                </td>
+            </tr>
+            <tr n:if="!$watched"><td colspan="6" class="text-center fg-2 py-4">{=t('watchlist.empty', 'staff')}</td></tr>
+        </tbody>
+    </table>
+</div>

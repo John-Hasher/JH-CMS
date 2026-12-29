@@ -1,0 +1,163 @@
+{* staff/sections/users.latte: fragment included by panel.latte *}
+
+{if $view === 'list'}
+
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <div class="d-flex align-items-center gap-2">
+        <h4 class="fw-bold m-0"><i class="bi bi-people-fill fg-primary me-2"></i>{=t('users.title', 'staff')}</h4>
+        <span class="badge badge-subtle theme-secondary rounded-pill">{=t('users.total.badge', 'staff', ['%count%' => $total])}</span>
+    </div>
+    <div class="d-flex flex-wrap align-items-center gap-2" style="max-width: 30rem;">
+        <a href="{$base}export/{if $q !== ''}?q={$q|escapeUrl}{/if}" class="btn-outline theme-secondary btn-sm flex-shrink-0">
+            <i class="bi bi-filetype-csv me-1"></i>{=t('export.csv', 'staff')}
+        </a>
+        <form method="get" action="{$base}" class="d-flex gap-2 flex-grow-1">
+            <div class="input-group input-group-sm">
+                <input type="search" class="form-control" name="q" value="{$q}" placeholder="{=t('username.search.placeholder', 'staff')}" aria-label="{=t('username.search.aria', 'staff')}" maxlength="64">
+                <button class="btn-outline theme-secondary" type="submit" aria-label="{=t('search', 'staff')}"><i class="bi bi-search"></i></button>
+            </div>
+            <a n:if="$q !== ''" href="{$base}" class="btn-outline theme-secondary btn-sm">{=t('clear', 'common')}</a>
+        </form>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr class="small fg-2">
+                    <th class="ps-4">{=t('user', 'staff')}</th>
+                    <th>{=t('role', 'staff')}</th>
+                    <th class="d-none md:d-table-cell">{=t('status', 'staff')}</th>
+                    <th class="text-end pe-4"></th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr n:foreach="$users as $u">
+                    <td class="ps-4">
+                        <span class="fw-semibold">{$u['username']}</span>
+                        <span class="badge badge-subtle theme-secondary rounded-pill ms-1">#{$u['id']}</span>
+                    </td>
+                    <td>
+                        {if $u['role_name'] !== null}{$u['role_name']}{else}<span class="fg-danger">{=t('user.no.role', 'staff', ['%class%' => $u['class']])}</span>{/if}
+                    </td>
+                    <td class="d-none md:d-table-cell fg-2">
+                        {$u['status']}
+                        <span n:if="($u['enabled'] ?? 'yes') === 'no'" class="badge badge-subtle theme-secondary rounded-pill ms-1">{=t('accounts.disabled', 'staff')}</span>
+                        <span n:if="(int) ($u['banned'] ?? 0) === 1" class="badge badge-subtle theme-danger rounded-pill ms-1">{=t('watchlist.banned', 'staff')}</span>
+                        <span n:if="(int) ($u['deleted'] ?? 0) === 1" class="badge badge-subtle theme-danger rounded-pill ms-1">{=t('watchlist.deleted', 'staff')}</span>
+                    </td>
+                    <td class="text-end pe-4">
+                        <div class="d-inline-flex flex-wrap justify-content-end gap-1">
+                            <a n:if="$canEditAccount" href="{$accountBase}edit/{$u['id']}/" class="btn-outline theme-primary btn-sm rounded-pill px-3">
+                                <i class="bi bi-person-lines-fill me-1"></i>{=t('accounts.edit.btn', 'staff')}
+                            </a>
+                            {if (int) $u['id'] === $me}
+                                <span class="small fg-2 align-self-center px-2">{=t('you', 'staff')}</span>
+                            {else}
+                                <a href="{$base}edit/{$u['id']}/" class="btn-outline theme-secondary btn-sm rounded-pill px-3">
+                                    <i class="bi bi-pencil-square me-1"></i>{=t('user.manage', 'staff')}
+                                </a>
+                            {/if}
+                        </div>
+                    </td>
+                </tr>
+                <tr n:if="!$users">
+                    <td colspan="4" class="text-center fg-2 py-4">{=t('users.empty', 'staff')}</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{include '../../main/_pager.latte',
+    mode: 'window',
+    page: $page,
+    pages: $totalPages,
+    arrows: true,
+    pill: true,
+    prevLabel: t('pagination.prev', 'staff'),
+    nextLabel: t('pagination.next', 'staff'),
+    summary: t('logs.page', 'staff', ['%page%' => $page, '%pages%' => $totalPages]),
+    ariaLabel: t('users.pages.aria', 'staff'),
+    pageUrl: fn($p) => $base . '?' . http_build_query(array_filter(['q' => $q, 'page' => $p > 1 ? $p : null]))
+}
+
+{elseif $view === 'form'}
+
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <h4 class="fw-bold m-0">
+        <i class="bi bi-person-gear fg-primary me-2"></i>{$target['username']}
+        <span class="badge badge-subtle theme-secondary rounded-pill fs-6 ms-1">#{$target['id']}</span>
+    </h4>
+    <div class="d-flex flex-wrap gap-2">
+        <a n:if="$canEditAccount" href="{$accountEditUrl}" class="btn-outline theme-primary btn-sm rounded-pill px-3">
+            <i class="bi bi-person-lines-fill me-1"></i>{=t('accounts.edit.btn', 'staff')}
+        </a>
+        <a href="{$base}" class="btn-outline theme-secondary btn-sm rounded-pill px-3"><i class="bi bi-arrow-left me-1"></i> {=t('users.all', 'staff')}</a>
+    </div>
+</div>
+
+<div n:if="$errors" class="alert theme-danger" role="alert">
+    <ul class="mb-0 ps-3">
+        <li n:foreach="$errors as $e">{$e}</li>
+    </ul>
+</div>
+
+<div n:if="$isSelf" class="alert theme-secondary" role="alert">
+    <i class="bi bi-lock-fill me-1"></i> {=t('user.self.lockout', 'staff')}
+</div>
+<div n:if="!$isSelf && !$manageable" class="alert theme-secondary" role="alert">
+    <i class="bi bi-lock-fill me-1"></i> {=t('user.view.only', 'staff')}
+</div>
+
+<form method="post" action="{$base}edit/{$target['id']}/">
+    <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+
+    {* ---- Role ---- *}
+    <div class="card border-0 shadow-sm rounded-4 mb-3">
+        <div class="card-body p-4">
+            <h6 class="fw-bold mb-3">{=t('role', 'staff')}</h6>
+            <div class="md:col-6 lg:col-4">
+                <label for="u_role" class="form-label small fw-bold">{=t('role.assigned', 'staff')}</label>
+                <select class="form-control" id="u_role" name="role" n:attr="disabled => !$editable">
+                    <option n:foreach="$roles as $r" value="{$r['id']}" n:attr="selected => (int) $r['id'] === (int) $target['class']">{$r['name']}</option>
+                </select>
+                <div class="form-text">{=t('roles.assignable.help', 'staff')}</div>
+            </div>
+        </div>
+    </div>
+
+    {* ---- Overrides ---- *}
+    <h6 class="fw-bold mb-1">{=t('overrides.title', 'staff')}</h6>
+    <p class="small fg-2">{=t('overrides.help', 'staff', ['%grant%' => t('grant', 'staff'), '%revoke%' => t('revoke', 'staff'), '%inherit%' => t('inherit', 'staff')])}</p>
+
+    <div class="row g-3">
+        <div n:foreach="$groups as $category => $items" class="col-12 xl:col-6">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-header bg-transparent border-0 pt-3 fw-semibold">{$category}</div>
+                <div class="card-body pt-0">
+                    <div n:foreach="$items as $p" class="d-flex align-items-center justify-content-between gap-2 py-1">
+                        <label class="small" for="o_{$p['id']}">
+                            {$p['label']}
+                            <span n:if="$p['inherited']" class="badge badge-subtle theme-success rounded-pill ms-1" title="{=t('role.grants.title', 'staff')}">{=t('role.badge', 'staff')}</span>
+                        </label>
+                        <select class="form-control form-control-sm w-auto" id="o_{$p['id']}" name="ovr[{$p['perm_key']}]"
+                                n:attr="disabled => !$editable || !$p['changeable']">
+                            <option value="" n:attr="selected => $p['state'] === null">{=t('inherit', 'staff')}</option>
+                            <option value="1" n:attr="selected => $p['state'] === 1">{=t('grant', 'staff')}</option>
+                            <option value="0" n:attr="selected => $p['state'] === 0">{=t('revoke', 'staff')}</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div n:if="$editable" class="mt-4">
+        <button type="submit" class="btn-solid theme-primary rounded-pill px-4"><i class="bi bi-check-lg me-1"></i> {=t('save.changes', 'staff')}</button>
+        <span class="small fg-2 ms-2">{=t('user.session.notice', 'staff')}</span>
+    </div>
+</form>
+
+{/if}

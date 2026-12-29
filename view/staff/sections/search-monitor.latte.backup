@@ -1,0 +1,70 @@
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <h4 class="fw-bold m-0"><i class="bi bi-search fg-primary me-2"></i>{=t('search.monitor.title', 'staff')}</h4>
+    <div class="d-flex align-items-center gap-2">
+        <span n:if="$monitor['connected']" class="badge theme-success">{=t('search.monitor.online', 'staff')}</span>
+        <span n:if="!$monitor['connected']" class="badge theme-danger">{=t('search.monitor.offline', 'staff')}</span>
+        <a n:if="$canEditSettings" href="{$settingsUrl}" class="btn-outline theme-primary btn-sm">
+            <i class="bi bi-sliders me-1"></i>{=t('search.monitor.settings', 'staff')}
+        </a>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm rounded-4 mb-3">
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-12 md:col-4">
+                <div class="small fg-2">{=t('search.monitor.endpoint', 'staff')}</div>
+                <div class="fw-semibold">{$monitor['host']}:{$monitor['port']}</div>
+            </div>
+            <div class="col-12 md:col-4">
+                <div class="small fg-2">{=t('search.monitor.index', 'staff')}</div>
+                <div class="fw-semibold">{$monitor['index']}</div>
+            </div>
+            <div n:if="$monitor['error']" class="col-12">
+                <div class="alert theme-danger mb-0" role="status">{$monitor['error']}</div>
+            </div>
+            <div n:if="$monitor['indexError']" class="col-12">
+                <div class="alert theme-warning mb-0" role="status">{$monitor['indexError']}</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-12 xl:col-6">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-header bg-transparent fw-semibold">{=t('search.monitor.server', 'staff')}</div>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <tbody>
+                        <tr n:foreach="$monitor['serverStatus'] as $metric">
+                            <th scope="row" class="ps-3 fg-2 fw-normal">{$metric['name']}</th>
+                            <td class="pe-3 text-break">{$metric['value']}</td>
+                        </tr>
+                        <tr n:if="!$monitor['serverStatus']">
+                            <td class="fg-2 p-3">{=t('search.monitor.no.server.metrics', 'staff')}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 xl:col-6">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-header bg-transparent fw-semibold">{=t('search.monitor.index.status', 'staff')}</div>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <tbody>
+                        <tr n:foreach="$monitor['indexStatus'] as $metric">
+                            <th scope="row" class="ps-3 fg-2 fw-normal">{$metric['name']}</th>
+                            <td class="pe-3 text-break">{$metric['value']}</td>
+                        </tr>
+                        <tr n:if="!$monitor['indexStatus']">
+                            <td class="fg-2 p-3">{=t('search.monitor.no.index.metrics', 'staff')}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

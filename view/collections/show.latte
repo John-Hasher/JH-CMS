@@ -1,0 +1,91 @@
+{var $frame_caption = $title}
+
+{block content}
+<div class="container pb-5">
+    {include '../main/_breadcrumb.latte',
+        items: [
+            ['label' => 'Collections', 'url' => '/collections/'],
+            ['label' => $collection['title']],
+        ]
+    }
+
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-body p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+                <div>
+                    <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+                        <h1 class="h3 fw-bold mb-0">{$collection['title']}</h1>
+                        <span class="badge badge-subtle theme-secondary">{$collection['visibility']|firstUpper}</span>
+                    </div>
+                    <p n:if="!empty($collection['description'])" class="fg-2 mb-2">{$collection['description']}</p>
+                    <div class="small fg-2">
+                        Curated by <strong>{$collection['username'] ?: ('User #' . $collection['user_id'])}</strong>
+                        &middot; {$collection['items_count']} items
+                    </div>
+                </div>
+                <form n:if="$canManage" method="post" action="/collections/{$collection['id']}/delete/" data-confirm="Delete this collection?">
+                    <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                    <button type="submit" class="btn-outline theme-danger btn-sm">Delete Collection</button>
+                </form>
+            </div>
+
+            <form n:if="$canManage" method="post" action="/collections/{$collection['id']}/add/" class="border-top pt-3 mt-3">
+                <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                <input type="hidden" name="redirect" value="/collections/{$collection['slug']}/">
+                <div class="row g-2 align-items-end">
+                    <div class="col-12 md:col-4">
+                        <label for="add-tid" class="form-label small mb-1">Add Torrent ID</label>
+                        <input id="add-tid" name="torrent_id" type="number" min="1" class="form-control" required placeholder="e.g. 42">
+                    </div>
+                    <div class="col-12 md:col-6">
+                        <label for="add-note" class="form-label small mb-1">Note (optional)</label>
+                        <input id="add-note" name="note" type="text" maxlength="255" class="form-control" placeholder="e.g. Part 1 / 4K Remux">
+                    </div>
+                    <div class="col-12 md:col-2 d-grid">
+                        <button type="submit" class="btn-solid theme-primary">Add</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr class="small fg-2">
+                        <th class="ps-3">Torrent</th>
+                        <th>Category</th>
+                        <th class="text-center">S / L</th>
+                        <th class="pe-3 text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr n:foreach="$collection['items'] as $item">
+                        <td class="ps-3">
+                            <a href="/torrent-t{$item['id']}.html" class="fw-semibold text-decoration-none">{$item['name']}</a>
+                            <div n:if="!empty($item['note'])" class="small fg-2">{$item['note']}</div>
+                        </td>
+                        <td>{$item['category_name'] ?: '—'}</td>
+                        <td class="text-center text-nowrap">
+                            <span class="badge badge-subtle theme-success">{$item['seeders']}</span> /
+                            <span class="badge badge-subtle theme-danger">{$item['leechers']}</span>
+                        </td>
+                        <td class="pe-3 text-end">
+                            <form n:if="$canManage" method="post" action="/collections/{$collection['id']}/remove/" class="d-inline">
+                                <input type="hidden" name="{$csrfKey}" value="{$csrfToken}">
+                                <input type="hidden" name="torrent_id" value="{$item['id']}">
+                                <input type="hidden" name="redirect" value="/collections/{$collection['slug']}/">
+                                <button type="submit" class="btn-outline theme-danger btn-sm">Remove</button>
+                            </form>
+                        </td>
+                    </tr>
+                    <tr n:if="!$collection['items']">
+                        <td colspan="4" class="text-center py-4 fg-2">This collection has no torrents yet.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{/block}
