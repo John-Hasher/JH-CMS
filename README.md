@@ -231,7 +231,6 @@ This project relies on open-source libraries and assets (all AGPL-3.0 compatible
 
 This project is **free and open-source** under AGPL-3.0. If it helps you or your community, consider supporting development:
 
-- **GitHub Sponsors**: `https://github.com/sponsors/John-Hasher`
 - **Ko-fi**: `https://ko-fi.com/jhash213`
 
 ### Paid Services (Optional)
