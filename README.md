@@ -4,8 +4,12 @@
 ![PHP: 8.5%2B](https://img.shields.io/badge/PHP-8.5%2B%20%7C%208.6.1-777BB4.svg)
 ![Status: Production Ready](https://img.shields.io/badge/Status-Production%20Ready-success.svg)
 ![PSR: PSR-1 | PSR-4 | PSR-12](https://img.shields.io/badge/PSR-PSR--1%20%7C%20PSR--4%20%7C%20PSR--12-4F5B93.svg)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-jhsoftworks.xyz-10b981.svg)](https://jhsoftworks.xyz)
+[![Support on Ko-fi](https://img.shields.io/badge/Ko--fi-Support-FF5E5B.svg?logo=ko-fi&logoColor=white)](https://ko-fi.com/jhash213)
 
 A modern, high-performance, self-hosted **P2P file distribution and community portal** built with PHP 8.5+ (tested on 8.6.1), Latte templates, Symfony components, Redis, and Manticore Search. Designed for distributing legitimate open-source releases, Linux ISOs, datasets, and indie media alongside a full community platform. BitTorrent can also be disabled completely in the Staff Panel to run solely as a standalone community portal.
+
+**Live Demo:** [https://jhsoftworks.xyz](https://jhsoftworks.xyz) · **Support:** [Ko-fi](https://ko-fi.com/jhash213)
 
 ---
 
