@@ -99,13 +99,14 @@
     },
     "autoload": {
         "psr-4": {
-            "JH\\": "app/"
+            "JH\\": "backend/app/"
         },
         "files": [
-            "app/helper.php"
+            "backend/app/helper.php"
         ]
     },
     "config": {
+        "vendor-dir": "backend/vendor",
         "platform": {
             "php": "8.6.1"
         },

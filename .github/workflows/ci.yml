@@ -45,12 +45,12 @@ jobs:
         uses: actions/cache@v6
         with:
           path: backend/vendor
-          key: composer-${{ runner.os }}-php85-${{ hashFiles('backend/composer.lock') }}
+          key: composer-${{ runner.os }}-php85-${{ hashFiles('composer.lock') }}
           restore-keys: |
             composer-${{ runner.os }}-php85-
 
       - name: Install Composer dependencies
-        run: composer install --working-dir=backend --no-dev --no-interaction --prefer-dist
+        run: composer install --no-dev --no-interaction --prefer-dist
 
       - name: Prepare test environment & database schema
         run: |
@@ -75,4 +75,4 @@ jobs:
           php -l public_html/index.php
 
       - name: Composer security audit
-        run: composer audit --working-dir=backend --no-dev --no-interaction
+        run: composer audit --no-dev --no-interaction

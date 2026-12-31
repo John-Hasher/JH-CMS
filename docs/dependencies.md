@@ -6,7 +6,7 @@ Complete reference of all backend PHP packages, frontend bundled libraries, buil
 
 ---
 
-## 1. Backend PHP Dependencies (`backend/composer.json`)
+## 1. Backend PHP Dependencies (`composer.json`)
 
 ### Routing, HTTP & Core Framework
 | Package | Constraint | Purpose |

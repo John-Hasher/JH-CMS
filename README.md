@@ -57,23 +57,31 @@ A modern, high-performance, self-hosted **P2P file distribution and community po
 
 ## Quick Start
 
-### Option A: One-Command Local Setup (Docker Compose)
+### Option A: Composer (`create-project`)
+Once published on Packagist, install JH CMS and all PHP dependencies with a single command, then run the guided CLI installer:
+```bash
+composer create-project john-hasher/jh-cms jh-cms
+cd jh-cms
+php bin/install.php
+```
+
+### Option B: One-Command Local Setup (Docker Compose)
 Starts PHP 8.5 FPM, Nginx, MariaDB 11 (auto-imports `database/schema.sql`), Redis 7, Manticore Search, and the background worker:
 ```bash
 git clone https://github.com/John-Hasher/JH-CMS.git
 cd JH-CMS
 docker compose up -d --build
-docker compose exec app composer --working-dir=backend install --optimize-autoloader
+docker compose exec app composer install --optimize-autoloader
 docker compose exec app php bin/install.php --db-host=db --db-user=jh --db-pass=jh_local_password --db-name=jh_cms --cache=redis --redis-host=redis --search-host=manticore --site-url=http://localhost:8080
 ```
 Open `http://localhost:8080` in your browser.
 
-### Option B: Guided CLI Installer (Bare Metal / VPS)
+### Option C: Guided CLI Installer (Bare Metal / VPS)
 After cloning and installing Composer dependencies, run the interactive installer to check PHP extensions, generate `backend/DB.env` with a fresh `APP_KEY`, import `database/schema.sql`, configure site settings, create your Administrator account, and initialize Manticore Search:
 ```bash
 git clone https://github.com/John-Hasher/JH-CMS.git
 cd JH-CMS
-composer --working-dir=backend install --no-dev --optimize-autoloader
+composer install --no-dev --optimize-autoloader
 php bin/install.php
 ```
 Pass `--non-interactive` with flags (see `php bin/install.php --help`) for automated provisioning.
@@ -84,7 +92,7 @@ Pass `--non-interactive` with flags (see `php bin/install.php --help`) for autom
 ```bash
 git clone https://github.com/John-Hasher/JH-CMS.git
 cd JH-CMS
-composer --working-dir=backend install --no-dev --optimize-autoloader
+composer install --no-dev --optimize-autoloader
 ```
 
 ### 2. Configure Environment
@@ -198,7 +206,7 @@ Common flags:
 
 This project relies on open-source libraries and assets (all AGPL-3.0 compatible). For the full list with version constraints, see [`docs/dependencies.md`](docs/dependencies.md); for bundled asset attribution and notices, see [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md).
 
-### Backend PHP Packages (`backend/composer.json`)
+### Backend PHP Packages (`composer.json`)
 - **Core & HTTP**: `nikic/fast-route`, `symfony/http-foundation`, `symfony/http-client`, `symfony/web-link`, `symfony/config`, `symfony/dependency-injection`, `symfony/event-dispatcher`, `symfony/string`, `symfony/var-exporter`, `vlucas/phpdotenv`
 - **Templating & i18n**: `latte/latte`, `symfony/translation`, `symfony/intl`, `symfony/polyfill-intl-idn`
 - **Database, Queues & Caching**: `doctrine/dbal`, `symfony/messenger`, `symfony/doctrine-messenger`, `symfony/redis-messenger`, `symfony/scheduler`, `dragonmantank/cron-expression`, `symfony/cache`, `symfony/lock`

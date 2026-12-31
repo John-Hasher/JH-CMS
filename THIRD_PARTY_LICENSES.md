@@ -2,7 +2,7 @@
 
 This repository includes or bundles the following third-party open-source software, fonts, icons, and emoji assets. All are compatible with the project's **GNU AGPL-3.0-only** license (see [`LICENSE`](LICENSE)).
 
-Backend PHP packages declared in [`backend/composer.json`](backend/composer.json) are installed separately via Composer under their respective open-source licenses (MIT, BSD-2-Clause, BSD-3-Clause, Apache-2.0, and LGPL-2.1-only).
+Backend PHP packages declared in [`composer.json`](composer.json) are installed separately via Composer under their respective open-source licenses (MIT, BSD-2-Clause, BSD-3-Clause, Apache-2.0, and LGPL-2.1-only).
 
 ---
 

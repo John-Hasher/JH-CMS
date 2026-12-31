@@ -155,9 +155,10 @@ final class ServerInfoSection extends Section
 
     private function runComposerAudit(Context $ctx): Result
     {
-        $backendDir = rtrim(Config::folder(), '/\\') . '/backend';
-        $auditFile = rtrim(Config::folder(), '/\\') . '/cache/composer_audit.json';
-        $cmd = 'composer audit --working-dir=' . escapeshellarg($backendDir) . ' --format=json --no-interaction';
+        $root = rtrim(Config::folder(), '/\\');
+        $composerDir = is_file($root . '/composer.json') ? $root : $root . '/backend';
+        $auditFile = $root . '/cache/composer_audit.json';
+        $cmd = 'composer audit --working-dir=' . escapeshellarg($composerDir) . ' --format=json --no-interaction';
         $out = [];
         $code = 0;
         @exec($cmd . ' 2>&1', $out, $code);
@@ -181,7 +182,8 @@ final class ServerInfoSection extends Section
     private static function collectSecurityInfo(): array
     {
         $root = rtrim(Config::folder(), '/\\');
-        $composerJson = @json_decode((string) @file_get_contents($root . '/backend/composer.json'), true);
+        $composerPath = is_file($root . '/composer.json') ? $root . '/composer.json' : $root . '/backend/composer.json';
+        $composerJson = @json_decode((string) @file_get_contents($composerPath), true);
         $hasRoave = \is_array($composerJson) && isset($composerJson['require-dev']['roave/security-advisories']);
         $hasPhpunit = \is_array($composerJson) && isset($composerJson['require-dev']['phpunit/phpunit']);
         $auditRaw = @file_get_contents($root . '/cache/composer_audit.json');

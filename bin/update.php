@@ -317,7 +317,7 @@ $say('');
 $say('[6/6] Post-update reminders:');
 $say('  - Reload/restart PHP-FPM (or flush OPcache) in your control panel.');
 $say('  - Restart the background worker: php bin/process.php');
-$say('  - Confirm backend/vendor/ matches backend/composer.lock (composer install --no-dev --optimize-autoloader).');
+$say('  - Confirm backend/vendor/ matches composer.lock (composer install --no-dev --optimize-autoloader).');
 $say('  - Verify health in Staff Panel -> Server Info & Search Monitor.');
 $say('');
 $say($dryRun ? '=== Dry Run Complete (no changes made) ===' : '=== Update Complete ===');
