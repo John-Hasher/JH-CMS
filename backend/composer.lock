@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "73c35bdd970b6d3d00d55dcd3e0b8b9d",
+    "content-hash": "68418da180bee92da5077a0745854895",
     "packages": [
         {
             "name": "amphp/amp",
@@ -13709,7 +13709,9 @@
     },
     "prefer-stable": false,
     "prefer-lowest": false,
-    "platform": {},
+    "platform": {
+        "php": ">=8.5"
+    },
     "platform-dev": {},
     "platform-overrides": {
         "php": "8.6.1"

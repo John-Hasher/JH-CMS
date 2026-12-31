@@ -1,6 +1,41 @@
 {
+    "name": "john-hasher/jh-cms",
+    "description": "Self-hosted PHP 8.5+ Community CMS with optional BitTorrent P2P file distribution and Manticore Search.",
+    "type": "project",
     "license": "AGPL-3.0-only",
+    "homepage": "https://jhsoftworks.xyz",
+    "keywords": [
+        "cms",
+        "community",
+        "forum",
+        "blog",
+        "bittorrent",
+        "p2p",
+        "manticore-search",
+        "self-hosted",
+        "php"
+    ],
+    "authors": [
+        {
+            "name": "John-Hasher",
+            "email": "admin@jhsoftworks.xyz",
+            "homepage": "https://github.com/John-Hasher"
+        }
+    ],
+    "support": {
+        "email": "admin@jhsoftworks.xyz",
+        "issues": "https://github.com/John-Hasher/JH-CMS/issues",
+        "source": "https://github.com/John-Hasher/JH-CMS",
+        "security": "https://github.com/John-Hasher/JH-CMS/blob/main/SECURITY.md"
+    },
+    "funding": [
+        {
+            "type": "ko-fi",
+            "url": "https://ko-fi.com/jhash213"
+        }
+    ],
     "require": {
+        "php": ">=8.5",
         "nikic/fast-route": "^1.3",
         "bacon/bacon-qr-code": "^3.1",
         "pragmarx/recovery": "^0.2.1",
@@ -62,14 +97,14 @@
         "symfony/var-exporter": "^8.2",
         "symfony/string": "^8.2"
     },
-"autoload": {
-    "psr-4": {
-        "JH\\": "app/"
-    },
+    "autoload": {
+        "psr-4": {
+            "JH\\": "app/"
+        },
         "files": [
             "app/helper.php"
         ]
-},
+    },
     "config": {
         "platform": {
             "php": "8.6.1"
